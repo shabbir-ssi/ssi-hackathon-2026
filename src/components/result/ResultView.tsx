@@ -7,6 +7,7 @@ import { AuditFlow } from "./AuditFlow";
 import { CubePanel } from "./CubePanel";
 import { DomainChip } from "./DomainChip";
 import { EvalsPanel } from "./EvalsPanel";
+import { FailureMessage } from "./FailureMessage";
 import { auditFlow, flowSummary } from "./flow-data";
 import { FindingsPanel } from "./FindingsPanel";
 import { GuardrailsPanel } from "./GuardrailsPanel";
@@ -53,19 +54,35 @@ function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
   ];
 }
 
-function NotFinished({ error }: { error?: string }) {
+function NotFinished({ error, spentUsd }: { error?: string; spentUsd: number }) {
   return (
-    <p className="rounded-md bg-bad-soft p-4 text-bad">
-      This audit didn’t finish: {error ?? "unknown error"}. Unused budget was released.
-    </p>
+    <div role="alert" className="rounded-lg bg-bad-soft p-4 sm:p-5">
+      <FailureMessage error={error} spentUsd={spentUsd} />
+    </div>
+  );
+}
+
+/** While a run is queued or running, and after it failed: the live view (it shows where a failure stopped). */
+function liveView(data: ResultData, run: Run) {
+  const pending = data.status === "queued" || data.status === "running";
+  if (!pending && data.status !== "failed") return undefined;
+  if (!run) return pending ? null : undefined;
+  const failedError = data.status === "failed" ? (data.error ?? "the audit failed") : undefined;
+  return (
+    <LiveProgress
+      runId={run.runId}
+      startedAt={data.startedAt}
+      packLabels={Object.fromEntries([...PACKS.values()].map((p) => [p.id, p.label]))}
+      failedError={failedError}
+    />
   );
 }
 
 export function ResultView({ data }: { data: ResultData }) {
   const run = data.source.kind === "run" ? data.source : null;
-  if (data.status === "queued" || data.status === "running")
-    return run ? <LiveProgress runId={run.runId} /> : null;
-  if (!data.audit) return <NotFinished error={data.error} />;
+  const live = liveView(data, run);
+  if (live !== undefined) return live;
+  if (!data.audit) return <NotFinished error={data.error} spentUsd={data.costUsd} />;
   const audit = data.audit;
   const nodes = auditFlow(data.steps, audit);
   return (
