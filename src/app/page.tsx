@@ -68,7 +68,7 @@ function Hero() {
           Two keys on every number
         </p>
         <h1 className="font-heading text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-[3.25rem]">
-          Find what’s wrong with a business file, and ask it questions you can trust.
+          Find what’s wrong with a business data file, and ask it questions you can trust.
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
           {PRODUCT.description[0]} {PRODUCT.description[1]}

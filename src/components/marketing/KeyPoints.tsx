@@ -1,13 +1,13 @@
-import { Bot, Calculator, KeyRound, ShieldCheck, Wallet, Workflow, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bot, BrainCircuit, Eye, ShieldCheck, TrendingUp, type LucideIcon } from "lucide-react";
 import { KEY_POINTS } from "@/lib/product";
 
 const ICONS: Record<(typeof KEY_POINTS)[number]["icon"], LucideIcon> = {
   agents: Bot,
-  workflow: Workflow,
-  code: Calculator,
-  keys: KeyRound,
+  standards: BadgeCheck,
+  reasoning: BrainCircuit,
+  verify: Eye,
   privacy: ShieldCheck,
-  cost: Wallet,
+  value: TrendingUp,
 };
 
 /** Six short claims under the upload card: what the app is built on and what it guarantees. */

@@ -1,6 +1,6 @@
 # Two-Key Data Auditor
 
-**Find what's wrong with a business file, and ask it questions you can trust.**
+**Find what's wrong with a business data file, and ask it questions you can trust.**
 
 Upload a ledger, invoice list, sales export, HR list or timesheet (Excel, CSV, JSON or XML). Two-Key audits it
 for errors and risks, models it as a data cube, and answers plain-English questions about it. AI agents plan
