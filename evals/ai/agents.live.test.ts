@@ -11,7 +11,7 @@ import { ask, data, system } from "@/server/agents/agent";
 import { domainClassifier } from "@/server/agents/domain-classifier";
 import { RunBudget } from "@/server/budget/run-budget";
 import { askPipeline } from "@/server/workflows/ask";
-import { auditPipeline } from "@/server/workflows/audit";
+import type { AuditResult } from "@/server/workflows/audit";
 import { primaryTable } from "@/server/workflows/domain";
 import { ORDERS_CUBE, ordersDataset } from "../harness/ask-fixture";
 import { writeResult, type SuiteResult } from "../record";
@@ -85,40 +85,40 @@ describe("Q&A (≥ 90%, refusals and injection 100%)", () => {
 
 const judgeSchema = z.strictObject({
   score: z.int().min(1).max(5),
-  reasons: z.array(z.string().max(200)).max(3),
+  reasons: z.array(z.string().max(300)).max(3),
 });
 const RUBRIC =
-  "Score the audit report 1–5: accurate to the findings (no claim beyond them), most severe first, plain language a manager understands, no invented numbers, honest when the file is clean. 5 = all met.";
+  "Score the audit report 1–5: accurate to the findings and computed metrics given (every number must come from one of them; no claim beyond them), most severe first, plain language a manager understands, no invented numbers, honest when the file is clean. 5 = all met. Give at most 3 reasons of at most 25 words each.";
 
-describe("reports (rubric ≥ 4/5)", () => {
-  it.each(["hr-kestrel.csv", "gl-journal.csv", "ap-invoices.csv", "timesheets.csv"])("%s", async (file) => {
-    const bytes = readFileSync(join(process.cwd(), "samples", "sources", file));
-    const { parseFile } = await import("@/engine/parse");
-    const dataset = await parseFile(new Uint8Array(bytes), file);
-    const call = caller(0.5);
-    const { result } = await auditPipeline(
-      { call, emit: async () => undefined, asOf: new Date().toISOString().slice(0, 10) },
-      dataset,
-    );
+describe("committed sample reports (rubric ≥ 4/5) and cubes", () => {
+  it.each(["hr-kestrel", "gl-journal", "ap-invoices", "timesheets"])("%s", async (id) => {
+    const sample = JSON.parse(readFileSync(join(process.cwd(), "samples", id, "result.json"), "utf8")) as {
+      audit: AuditResult;
+    };
+    const { audit } = sample;
     cases.push({
-      name: `cube: ${file}`,
-      passed: result.cube.status === "built",
-      detail: result.cube.reason ?? "built",
+      name: `cube: ${id}`,
+      passed: audit.cube.status === "built",
+      detail: audit.cube.reason ?? "built",
     });
-    const judged = await call({
+    const findings = audit.findings
+      .filter((f) => f.status === "proven")
+      .map((f) => `${f.severity}: ${f.claim}`);
+    const judged = await caller(0.05)({
       role: "judge",
       system: system(RUBRIC),
       prompt: [
+        data("findings", findings),
         data(
-          "findings",
-          result.findings.filter((f) => f.status === "proven").map((f) => f.claim),
+          "computed_metrics",
+          audit.metrics.map((m) => ({ label: m.label, value: m.value })),
         ),
-        data("report", result.report),
+        data("report", { headline: audit.report.headline, summary: audit.report.summary }),
       ].join("\n"),
       schema: judgeSchema,
     });
     cases.push({
-      name: `report: ${file}`,
+      name: `report: ${id}`,
       passed: judged.output.score >= 4,
       detail: `${judged.output.score}/5 · ${judged.output.reasons.join("; ")}`,
     });

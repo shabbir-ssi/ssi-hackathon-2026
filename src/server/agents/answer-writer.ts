@@ -3,7 +3,7 @@ import { z } from "zod";
 import { data, defineAgent, system } from "./agent";
 
 /** Puts a verified result into one or two sentences, with placeholders that code fills from the result. */
-export const answerTextSchema = z.strictObject({ text: z.string().max(500) });
+export const answerTextSchema = z.strictObject({ text: z.string().max(800) });
 export type AnswerText = z.infer<typeof answerTextSchema>;
 
 export interface WriterInput {

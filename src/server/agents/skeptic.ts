@@ -11,7 +11,7 @@ export const verdictsSchema = z.strictObject({
         id: z.string(),
         verdict: z.enum(["keep", "downgrade", "reject"]),
         severity: z.enum(SEVERITIES).nullable(),
-        reason: z.string().min(3).max(240),
+        reason: z.string().min(3).max(400),
       }),
     )
     .max(60),
@@ -35,7 +35,7 @@ export const skeptic = defineAgent<SkepticInput, Verdicts>({
   role: "skeptic",
   schema: verdictsSchema,
   system: system(
-    "Act as a sceptical senior auditor. For each finding decide: keep it; downgrade it (give the lower severity) when it is real but matters less than stated; or reject it when the evidence does not support the claim or it is an expected feature of this kind of data (for example weekend entries in a business that trades at weekends). Give a short reason every time. You may never raise a severity.",
+    "Act as a sceptical senior auditor. For each finding decide: keep it; downgrade it (give the lower severity) when it is real but matters less than stated; or reject it when the evidence does not support the claim or it is an expected feature of this kind of data (for example weekend entries in a business that trades at weekends). Give a reason of at most 20 words every time. You may never raise a severity.",
   ),
   prompt: ({ card, findings }) => [data("findings", findings), data("data_card", card)].join("\n"),
 });

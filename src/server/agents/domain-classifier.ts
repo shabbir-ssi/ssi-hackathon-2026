@@ -7,7 +7,7 @@ import { data, defineAgent, system } from "./agent";
 export const domainChoiceSchema = z.strictObject({
   pack: z.enum(PACK_IDS),
   confidence: z.number().min(0).max(1),
-  reasons: z.array(z.string().max(160)).min(1).max(3),
+  reasons: z.array(z.string().max(300)).min(1).max(3),
 });
 export type DomainChoice = z.infer<typeof domainChoiceSchema>;
 

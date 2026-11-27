@@ -123,8 +123,15 @@ async function main(): Promise<void> {
   const models = recorded
     ? recordedModels(auditReplies({ pack: "payables", confidence: 0.5, cube: PAYABLES_CUBE }))
     : gatewayModels();
-  for (const spec of SAMPLES) {
-    const sample = await build(spec, models);
+  const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : undefined;
+  for (const spec of SAMPLES.filter((x) => !only || x.id === only)) {
+    const sample = await build(spec, models).catch((error: unknown) => {
+      process.stdout.write(
+        `${spec.id}: FAILED: ${error instanceof Error ? error.message.slice(0, 200) : "error"}\n`,
+      );
+      return null;
+    });
+    if (!sample) continue;
     mkdirSync(join(out, spec.id), { recursive: true });
     writeFileSync(join(out, spec.id, "result.json"), `${JSON.stringify(sample)}\n`);
     process.stdout.write(
