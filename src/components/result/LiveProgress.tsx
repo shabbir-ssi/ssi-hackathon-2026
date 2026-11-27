@@ -6,7 +6,7 @@ import { LiveCounters } from "./LiveCounters";
 import { LiveFeed } from "./LiveFeed";
 import { LiveNow } from "./LiveNow";
 import { LiveTracker } from "./LiveTracker";
-import { useReduceMotion } from "./use-reduce-motion";
+import { useReduceMotion } from "@/components/ui/use-reduce-motion";
 import { useNow, useRunStream } from "./use-run-stream";
 
 /**

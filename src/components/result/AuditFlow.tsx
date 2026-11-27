@@ -6,7 +6,7 @@ import { AuditFlowStep } from "./AuditFlowStep";
 import { FlowLegend } from "./FlowLegend";
 import type { FlowNode } from "./flow-data";
 import { seconds, usd } from "./types";
-import { useReduceMotion } from "./use-reduce-motion";
+import { useReduceMotion } from "@/components/ui/use-reduce-motion";
 
 /**
  * How this audit ran, start to end, in one compact row (spec §5.3 graph joined to the run's steps).
