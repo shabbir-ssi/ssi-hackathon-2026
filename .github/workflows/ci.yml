@@ -37,8 +37,9 @@ jobs:
       - run: bun run test
       - run: bun run evals:ci
       - run: bun run dupes
+      # Shortcuts: .only, a test skipped by name, ts-ignore, todo. A conditional skip (e.g. one browser) is allowed.
       - name: Secret and shortcut grep
         run: |
           ! grep -rnE "sk-[A-Za-z0-9]{20,}" src evals tests || (echo "possible key committed" && exit 1)
           ! grep -rnE "NEXT_PUBLIC_[A-Z_]*(KEY|SECRET|TOKEN|PASSWORD|DATABASE)" src || (echo "secret exposed to the browser" && exit 1)
-          ! grep -rnE "@ts-ignore|@ts-nocheck|\.only\(|\.skip\(|it\.todo\(" src evals tests || (echo "shortcut found" && exit 1)
+          ! grep -rnE "@ts-ignore|@ts-nocheck|\.only\(|\.skip\(\s*[\"']|it\.todo\(" src evals tests || (echo "shortcut found" && exit 1)
