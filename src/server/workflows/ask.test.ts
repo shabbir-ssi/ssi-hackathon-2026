@@ -4,7 +4,7 @@ import { askReplies, ORDERS_CUBE, ordersDataset, type AskScript } from "../../..
 import { recordedModels } from "../../../evals/harness/recorded";
 import { createCaller } from "../ai/provider";
 import { RunBudget } from "../budget/run-budget";
-import { askPipeline } from "./ask";
+import { askPipeline, plain } from "./ask";
 
 /** T-12 (AC-12) and the AC-22 answer types, on recorded agents. */
 const dataset = await ordersDataset();
@@ -107,5 +107,25 @@ describe("refusals before any key runs", () => {
     expect(answer.verifiedBy).toBe("refused");
     expect(answer.text).toMatch(/aggregate/);
     expect(turns).toHaveLength(0);
+  });
+
+  it("never shows raw placeholders from the guard's suggested alternative", async () => {
+    const guard = {
+      decision: "refuse",
+      reason: "names a person",
+      clarify: null,
+      alternative: "Count of days over the limit, grouped by project: {{over_limit_days_by_project}}.",
+    };
+    const { answer } = await askWith("What did our biggest customer order?", { guard });
+    expect(answer.text).toBe(
+      "This can't be answered as asked. Try instead: Count of days over the limit, grouped by project.",
+    );
+  });
+});
+
+describe("plain", () => {
+  it("strips placeholders and the punctuation they leave behind", () => {
+    expect(plain("Total per day: {{x}}. Or by project: {{y}}.")).toBe("Total per day. Or by project.");
+    expect(plain("No placeholders here")).toBe("No placeholders here");
   });
 });

@@ -77,23 +77,38 @@ async function guard(call: Caller, input: AskInput, question: string): Promise<A
     metrics: input.metrics.map((m) => m.label),
   });
   if (output.decision === "refuse") {
+    const alternative = output.alternative ? plain(output.alternative) : "";
     return done(question, {
       verifiedBy: "refused",
-      text: output.alternative
-        ? `This can't be answered about one person. Try: ${output.alternative}`
+      text: alternative
+        ? `This can't be answered as asked. Try instead: ${alternative}`
         : "This question can't be answered.",
-      reason: output.reason,
+      reason: plain(output.reason),
     });
   }
   if (output.decision === "clarify" && output.clarify) {
+    const clarify = { question: plain(output.clarify.question), choices: output.clarify.choices.map(plain) };
     return done(question, {
       verifiedBy: "not_answerable",
-      text: output.clarify.question,
-      clarify: output.clarify,
-      reason: output.reason,
+      text: clarify.question,
+      clarify,
+      reason: plain(output.reason),
     });
   }
   return null;
+}
+
+/**
+ * Guard text is shown as written (code fills no placeholders in it), so any `{{…}}` a model slipped in is
+ * removed rather than shown raw.
+ */
+export function plain(text: string): string {
+  return text
+    .replace(/\{\{[^}]*\}\}/g, "")
+    .replace(/\s+([:.,;])/g, "$1")
+    .replace(/:\s*([.,;]|$)/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 async function runKeys(call: Caller, input: AskInput, question: string, links: Link[]) {
