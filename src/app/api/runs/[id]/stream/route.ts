@@ -2,16 +2,32 @@ import { db } from "@/server/db/client";
 import { listSteps, type RunEvent } from "@/server/db/queries/events";
 import { getRun } from "@/server/db/queries/runs";
 import { handle, visitor } from "@/server/session/http";
+import { eventStream } from "@/server/stream/event-stream";
 
 /**
- * GET /api/runs/[id]/stream: Server-Sent Events of the run's step events, read from the `steps` table (so
- * any instance can serve them and a reconnect resumes from `Last-Event-ID`). Ends when the run finishes.
+ * GET /api/runs/[id]/stream: Server-Sent Events of the run's step events (with each model call's usage),
+ * read from the `steps` table so any instance can serve them and a reconnect resumes from `Last-Event-ID`.
+ * Ends when the run finishes, or after ~50 s (event-stream.ts), well inside the function limit below; the
+ * browser then reconnects within a second and carries on.
  */
-export const maxDuration = 300;
+export const maxDuration = 60;
 
-const POLL_MS = 1000;
 const FINISHED = new Set(["done", "failed", "expired"]);
-const sse = (event: RunEvent) => `id: ${event.seq}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+type StepRecord = Awaited<ReturnType<typeof listSteps>>[number];
+
+/** A model call's usage lives in the row's columns, not in its event; the live view needs both. */
+function withUsage(row: StepRecord): RunEvent & { usage?: Record<string, unknown> } {
+  const event = row.event as RunEvent;
+  if (row.model === null) return event;
+  const usage = {
+    model: row.model,
+    tokensIn: row.tokensIn,
+    tokensOut: row.tokensOut,
+    costUsd: Number(row.costUsd),
+    ms: row.ms,
+  };
+  return { ...event, usage };
+}
 
 export async function GET(
   request: Request,
@@ -22,21 +38,15 @@ export async function GET(
     const { id } = await params;
     const database = db();
     await getRun(database, id);
-    let after = Number(request.headers.get("last-event-id") ?? -1);
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream<Uint8Array>({
-      async pull(controller) {
-        const rows = await listSteps(database, id, after);
-        for (const row of rows) {
-          const event = row.event as RunEvent;
-          after = event.seq;
-          controller.enqueue(encoder.encode(sse(event)));
-        }
-        if (FINISHED.has((await getRun(database, id)).status) && rows.length === 0) return controller.close();
-        if (request.signal.aborted) return controller.close();
-        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    const resume = Number(request.headers.get("last-event-id") || -1);
+    const stream = eventStream(
+      {
+        after: async (after) => (await listSteps(database, id, after)).map(withUsage),
+        finished: async () => FINISHED.has((await getRun(database, id)).status),
+        signal: request.signal,
       },
-    });
+      Number.isFinite(resume) ? resume : -1,
+    );
     return new Response(stream, {
       headers: {
         "Content-Type": "text/event-stream",
