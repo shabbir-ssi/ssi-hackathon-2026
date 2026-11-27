@@ -1,20 +1,20 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { PasscodeError, QuotaError } from "@/lib/errors";
+import { QuotaError } from "@/lib/errors";
 import type { Db } from "../db/client";
 import { reserve, settle } from "../budget/budget";
 
 /**
- * Per-visitor daily quotas (spec §5.7, AC-25): 5 audits and 30 questions a day, 5 wrong passcodes an hour.
+ * Per-visitor daily quotas (spec §5.7, AC-25): 5 audits and 30 questions a day. (The passcode and its
+ * wrong-attempt counter were removed, §9 #32; the unused `passcode_fails` column stays, so no migration.)
  * Each counter is one INSERT … ON CONFLICT … WHERE statement, so concurrent requests cannot overshoot.
  */
-export const LIMITS = { audits: 5, questions: 30, passcodeFails: 5 } as const;
+export const LIMITS = { audits: 5, questions: 30 } as const;
 type Counter = keyof typeof LIMITS;
 
 const COLUMN: Record<Counter, string> = {
   audits: "audits",
   questions: "questions",
-  passcodeFails: "passcode_fails",
 };
 
 export const utcDay = (now: Date) => now.toISOString().slice(0, 10);
@@ -65,12 +65,4 @@ export async function admit(database: Db, { visitor, kind, capUsd, now }: Ticket
 export async function readmit(database: Db, { visitor, kind, capUsd, now }: Ticket): Promise<void> {
   await settle(database, capUsd, 0);
   await unbump(database, visitor, kind, now);
-}
-
-/** Counts a wrong passcode against the visitor's hourly key; throws a 429 once the hour's 5 are used. */
-export async function recordPasscodeFailure(database: Db, hourlyVisitor: string, now: Date): Promise<never> {
-  if (!(await bump(database, hourlyVisitor, "passcodeFails", now))) {
-    throw new QuotaError("Too many wrong passcodes. Try again in an hour.");
-  }
-  throw new PasscodeError();
 }

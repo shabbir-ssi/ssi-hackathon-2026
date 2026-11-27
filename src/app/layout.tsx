@@ -1,3 +1,4 @@
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p className="font-mono">{PRODUCT.short}</p>
           </div>
         </footer>
+        {/* Vercel Speed Insights: real-user performance metrics; a no-op outside Vercel (spec §9 #32). */}
+        <SpeedInsights />
       </body>
     </html>
   );

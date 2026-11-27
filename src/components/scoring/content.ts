@@ -103,7 +103,7 @@ export const FILTER: FilterCheck[] = [
       { text: "Caps: $0.50 per audit, $0.05 per question." },
       { text: "Global stop: spend can never pass the stop line." },
       {
-        text: "Passcode, then 5 audits and 30 questions a day per visitor.",
+        text: "5 audits and 30 questions a day per visitor.",
       },
       { text: "Token limit, timeout and temperature per agent role." },
       {

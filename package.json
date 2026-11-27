@@ -25,6 +25,7 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
     "@ai-sdk/workflow": "^2.0.115",
+    "@vercel/speed-insights": "^2.1.1",
     "ai": "^7.0.183",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",

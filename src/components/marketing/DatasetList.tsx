@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
-import { DATASETS } from "./datasets";
+import { DATASETS, DATASETS_ID } from "./datasets";
 
 /** Free public datasets to try, in a collapsed section: "Name (Type) - download", grouped by domain. */
 export function DatasetList() {
   const count = DATASETS.reduce((n, g) => n + g.items.length, 0);
   return (
-    <details className="group rounded-lg border border-line bg-surface">
+    <details id={DATASETS_ID} className="group scroll-mt-20 rounded-lg border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <span>
           Free public datasets to try{" "}
@@ -40,9 +40,9 @@ export function DatasetList() {
         ))}
       </div>
       <p className="border-t border-line px-4 py-3 text-xs text-muted">
-        Public data from government open-data portals and well-known fictional samples. Large portal datasets
-        link a 50,000-row slice to fit the 100,000-row upload limit. Check each source&apos;s licence before
-        reusing it elsewhere.
+        Public data from government open-data portals and well-known fictional samples. Portal datasets link a
+        10,000-row slice so audits stay quick; trim larger files to 10,000 rows before uploading. Check each
+        source&apos;s licence before reusing it elsewhere.
       </p>
     </details>
   );
