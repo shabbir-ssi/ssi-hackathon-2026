@@ -9,7 +9,8 @@ import { optionalCalls } from "@/engine/tools/candidates";
 import type { ToolCall } from "@/engine/verify/verifier";
 import { getPack, PACKS, packSignal, runPack, type PackId, type PackRun } from "@/packs";
 import { headcountSnapshot } from "@/packs/hr/headcount";
-import { SchemaFailure, type Caller } from "../ai/provider";
+import { BudgetError } from "@/lib/errors";
+import type { Caller } from "../ai/provider";
 import { ask } from "../agents/agent";
 import { cubeArchitect } from "../agents/cube-architect";
 import { domainClassifier } from "../agents/domain-classifier";
@@ -53,10 +54,15 @@ export function applySemantics(dataset: Dataset, semantics: ColumnSemantics): Da
  * overflows the token limit even after retries), the audit continues on the physical types alone.
  */
 async function typeColumns(deps: AuditDeps, raw: Dataset, card: string): Promise<Dataset> {
-  const typing = await ask(deps.call, semanticTyper, { card }).catch((error: unknown) =>
-    error instanceof SchemaFailure ? null : Promise.reject(error),
-  );
-  if (!typing) await deps.emit("semantics.skipped", "semantic_typer", { reason: "no usable reply" });
+  // Any failure (invalid or cut-off replies, a timeout, a gateway error) skips the hints; only the spending cap
+  // stops the audit here, because every later step would hit it too.
+  let reason = "";
+  const typing = await ask(deps.call, semanticTyper, { card }).catch((error: unknown) => {
+    if (error instanceof BudgetError) throw error;
+    reason = error instanceof Error ? error.message.slice(0, 200) : "no usable reply";
+    return null;
+  });
+  if (!typing) await deps.emit("semantics.skipped", "semantic_typer", { reason });
   return applySemantics(raw, typing?.output ?? { columns: [] });
 }
 

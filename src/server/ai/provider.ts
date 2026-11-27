@@ -165,6 +165,36 @@ function checkInput(request: AgentRequest<unknown>): void {
   }
 }
 
+/**
+ * A call that failed without a usable reply (timeout, gateway or network error). It carries the attempt's record
+ * so it is still saved (and shown in the live activity) before the original error stops the run.
+ */
+export class CallFailure extends Error {
+  constructor(
+    readonly record: CallRecord,
+    readonly original: unknown,
+  ) {
+    super(record.error ?? "the call failed");
+  }
+}
+
+/** The record of an attempt that produced no reply: no tokens or cost are known, only the time and the error. */
+function failedRecord(
+  base: Pick<CallRecord, "role" | "model" | "tier">,
+  started: number,
+  error: unknown,
+): CallRecord {
+  return {
+    ...base,
+    tokensIn: 0,
+    tokensOut: 0,
+    costUsd: 0,
+    ms: Date.now() - started,
+    ok: false,
+    error: errorText(error),
+  };
+}
+
 async function attempt<T>(
   request: AgentRequest<T>,
   tier: Tier,
@@ -176,7 +206,12 @@ async function attempt<T>(
   );
   const started = Date.now();
   try {
-    const result = await generate(request, tier, options, maxOutputTokens);
+    const result = await generate(request, tier, options, maxOutputTokens).catch((error: unknown) => {
+      throw new CallFailure(
+        failedRecord({ role: request.role, model: options.models.name(tier), tier }, started, error),
+        error,
+      );
+    });
     const usage = {
       inputTokens: result.usage.inputTokens ?? 0,
       outputTokens: result.usage.outputTokens ?? 0,
@@ -223,6 +258,10 @@ export function createCaller(options: CallerOptions) {
         await options.onCall?.(result);
         return result;
       } catch (error) {
+        if (error instanceof CallFailure) {
+          await options.onCall?.(error.record);
+          throw error.original;
+        }
         if (!(error instanceof SchemaFailure)) throw error;
         last = error;
         // A reply cut off at the limit gets one doubled limit on the next attempt (never above TOKEN_LIMIT).

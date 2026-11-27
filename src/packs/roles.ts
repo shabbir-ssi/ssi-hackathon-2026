@@ -6,6 +6,18 @@ import type { Mapping, Pack, Role } from "./types";
 const typeOk = (role: Role, physical: string) =>
   !role.type || (Array.isArray(role.type) ? role.type.includes(physical as never) : role.type === physical);
 
+/** "InvoiceDate", "customerID", "Due Date" → "invoice_date", "customer_id", "due_date", so camelCase headers match. */
+export function snakeCase(name: string): string {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+    .replace(/[\s\-.]+/g, "_")
+    .toLowerCase();
+}
+
+const nameMatches = (role: Role, id: string, header: string) =>
+  role.names.test(id) || role.names.test(header) || role.names.test(snakeCase(header));
+
 export function mapRoles(roles: readonly Role[], table: Table): Mapping {
   const used = new Set<string>();
   const map: Record<string, string> = {};
@@ -15,7 +27,7 @@ export function mapRoles(roles: readonly Role[], table: Table): Mapping {
         !used.has(c.id) &&
         !c.specialCategory &&
         typeOk(role, c.physical) &&
-        (role.names.test(c.id) || role.names.test(c.header)),
+        nameMatches(role, c.id, c.header),
     );
     if (column) {
       map[role.id] = column.id;

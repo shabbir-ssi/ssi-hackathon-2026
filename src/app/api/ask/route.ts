@@ -9,7 +9,8 @@ import { answerQuestion } from "@/server/workflows/ask-context";
  * the stored answer at no cost; otherwise the question passes code screening, then quota and budget, then
  * the two-key flow.
  */
-export const maxDuration = 60;
+// Agent calls may take up to 90 s (Haiku) or 120 s (Sonnet) with 20k-token replies, so allow Vercel's 300 s ceiling.
+export const maxDuration = 300;
 
 const bodySchema = z
   .strictObject({

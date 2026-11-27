@@ -84,6 +84,24 @@ describe("audit workflow on recorded agents", () => {
     expect(types.at(-1)).toBe("run.finished");
   });
 
+  it("finishes without column meanings when the semantic typer times out (seen on production)", async () => {
+    const uploadId = await upload("invoices.csv");
+    await reserve(database, CAPS.audit);
+    const runId = await createRun(database, uploadId, CAPS.audit);
+    const replies = auditReplies({ pack: "payables", cube: PAYABLES_CUBE });
+    const models = recordedModels((turn) => {
+      if (turn.system.includes("For every column listed"))
+        throw new Error("The operation was aborted due to timeout");
+      return replies(turn);
+    });
+    await executeAudit(database, runId, models);
+
+    expect((await getRun(database, runId)).status).toBe("done");
+    const steps = await listSteps(database, runId);
+    const skipped = steps.find((s) => (s.event as { type: string }).type === "semantics.skipped");
+    expect((skipped?.event as { data?: { reason?: string } }).data?.reason).toMatch(/timeout/);
+  });
+
   it("marks the run failed, keeps its events and still settles when an agent breaks", async () => {
     const uploadId = await upload("invoices.csv");
     await reserve(database, CAPS.audit);
