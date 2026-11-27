@@ -9,7 +9,7 @@ import { optionalCalls } from "@/engine/tools/candidates";
 import type { ToolCall } from "@/engine/verify/verifier";
 import { getPack, PACKS, packSignal, runPack, type PackId, type PackRun } from "@/packs";
 import { headcountSnapshot } from "@/packs/hr/headcount";
-import type { Caller } from "../ai/provider";
+import { SchemaFailure, type Caller } from "../ai/provider";
 import { ask } from "../agents/agent";
 import { cubeArchitect } from "../agents/cube-architect";
 import { domainClassifier } from "../agents/domain-classifier";
@@ -48,9 +48,21 @@ export function applySemantics(dataset: Dataset, semantics: ColumnSemantics): Da
   };
 }
 
+/**
+ * Column meanings are hints, not a gate: if the typer's replies stay unusable (e.g. a very wide workbook
+ * overflows the token limit even after retries), the audit continues on the physical types alone.
+ */
+async function typeColumns(deps: AuditDeps, raw: Dataset, card: string): Promise<Dataset> {
+  const typing = await ask(deps.call, semanticTyper, { card }).catch((error: unknown) =>
+    error instanceof SchemaFailure ? null : Promise.reject(error),
+  );
+  if (!typing) await deps.emit("semantics.skipped", "semantic_typer", { reason: "no usable reply" });
+  return applySemantics(raw, typing?.output ?? { columns: [] });
+}
+
 export async function prepare(deps: AuditDeps, raw: Dataset): Promise<Prepared> {
   const first = buildDataCard(await buildFactSheet(raw));
-  const typed = applySemantics(raw, (await ask(deps.call, semanticTyper, { card: first.text })).output);
+  const typed = await typeColumns(deps, raw, first.text);
   const sheet = await buildFactSheet(typed);
   const card = buildDataCard(sheet);
   const table = primaryTable(typed.tables);
@@ -131,12 +143,16 @@ export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRu
     };
     return (await ask(deps.call, cubeArchitect, input)).output;
   }, ctx.table);
+  const shape = outcome.ok
+    ? { dimensions: outcome.definition.dimensions.length, measures: outcome.definition.measures.length }
+    : {};
   for (const a of outcome.attempts) {
-    await deps.emit(
-      a.problems.length ? "cube.rejected" : "cube.built",
-      a.problems.length ? "cube_builder" : "cube_builder",
-      { attempt: a.attempt, problems: a.problems },
-    );
+    const built = a.problems.length === 0;
+    await deps.emit(built ? "cube.built" : "cube.rejected", "cube_builder", {
+      attempt: a.attempt,
+      problems: a.problems,
+      ...(built ? shape : {}),
+    });
   }
   const derived = run.pack === "hr" ? hrHeadcountCube(run, ctx, deps.asOf) : undefined;
   if (!outcome.ok)
@@ -181,9 +197,5 @@ export async function planAudit(deps: AuditDeps, ctx: Prepared, cube: CubeResult
     extraCalls: output.extraCalls.filter((id) => known.has(id)),
     specialists: [...new Set(["domain" as const, ...output.specialists])],
   };
-  await deps.emit("audit.planned", "orchestrator", {
-    specialists: plan.specialists,
-    extraCalls: plan.extraCalls.length,
-  });
   return { plan, optional };
 }

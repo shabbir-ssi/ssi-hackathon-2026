@@ -47,7 +47,8 @@ const strong = (maxOutputTokens: number, timeoutMs = 60_000): RoleConfig => ({
 
 export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
   table_finder: fast(600),
-  semantic_typer: fast(1200),
+  // ~25 output tokens per column: 4,000 covers ~160 columns (~320 after the doubled retry), wide workbooks too.
+  semantic_typer: fast(4000),
   domain_classifier: fast(400),
   cube_architect: strong(2000),
   orchestrator: strong(1200),
