@@ -13,16 +13,19 @@ export function Table<R extends Record<string, unknown>>({
   rows,
   caption,
   empty = "No rows.",
+  wrap = false,
 }: {
   columns: Column<R>[];
   rows: R[];
   caption?: string;
   empty?: string;
+  /** Let long text wrap on wide screens; the box still scrolls on phones. */
+  wrap?: boolean;
 }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <div className="max-w-full overflow-x-auto rounded-md border border-line">
-      <table className="w-full min-w-max border-collapse text-sm">
+      <table className={`w-full border-collapse text-sm ${wrap ? "min-w-3xl" : "min-w-max"}`}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead className="bg-sunken text-left text-xs text-muted">
           <tr>
