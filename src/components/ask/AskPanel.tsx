@@ -6,12 +6,16 @@ import { Toast } from "@/components/ui/Toast";
 import { PasscodeForm } from "@/components/upload/PasscodeForm";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
 import { AnswerCard } from "./AnswerCard";
+import type { AskTarget } from "./ask-history";
+import { useAskHistory } from "./use-ask-history";
 
-/** Ask the data: suggested questions, a box for your own, and every answer with its proof. */
-type Target = { uploadId: string } | { sampleId: string };
+/**
+ * Ask the data: suggested questions, a box for your own, and every answer with its proof. Answers are kept
+ * in this browser (localStorage, 72 hours) so they are still listed after a refresh.
+ */
 
-function useAsk(target: Target) {
-  const [answers, setAnswers] = useState<AnswerResponse[]>([]);
+function useAsk(target: AskTarget) {
+  const { entries, add } = useAskHistory(target);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needPasscode, setNeedPasscode] = useState<string | null>(null);
@@ -28,7 +32,7 @@ function useAsk(target: Target) {
     if (res.status === 401) return (setNeedPasscode(text), false);
     const body = (await res.json()) as AnswerResponse & { error?: { message: string } };
     if (!res.ok) return (setError(body.error?.message ?? "That question couldn't be answered."), false);
-    setAnswers((list) => [body, ...list]);
+    add(body);
     return true;
   }
 
@@ -38,7 +42,7 @@ function useAsk(target: Target) {
     if (pending) void ask(pending);
   }
 
-  return { answers, busy, error, needPasscode, ask, retryAfterPasscode };
+  return { entries, busy, error, needPasscode, ask, retryAfterPasscode };
 }
 
 function Suggestions({
@@ -67,9 +71,9 @@ function Suggestions({
   );
 }
 
-export function AskPanel({ target, suggestions }: { target: Target; suggestions: string[] }) {
+export function AskPanel({ target, suggestions }: { target: AskTarget; suggestions: string[] }) {
   const [question, setQuestion] = useState("");
-  const { answers, busy, error, needPasscode, ask, retryAfterPasscode } = useAsk(target);
+  const { entries, busy, error, needPasscode, ask, retryAfterPasscode } = useAsk(target);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -98,8 +102,8 @@ export function AskPanel({ target, suggestions }: { target: Target; suggestions:
       <Suggestions items={suggestions} disabled={busy} onPick={(q) => void ask(q)} />
       <Toast message={error} tone="bad" />
       <div className="space-y-3">
-        {answers.map((a, i) => (
-          <AnswerCard key={`${a.question}-${i}`} answer={a} />
+        {entries.map((e) => (
+          <AnswerCard key={`${e.savedAt}-${e.answer.question}`} answer={e.answer} />
         ))}
       </div>
     </div>
