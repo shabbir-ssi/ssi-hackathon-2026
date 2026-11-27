@@ -54,10 +54,10 @@ export const FILTER: FilterCheck[] = [
     evidence: [
       {
         text: "Built by one owner from one written spec.",
-        link: gh("docs/specs/SPEC-S-0001-two-key-app.md"),
+        link: page("/spec", "Spec"),
       },
       {
-        text: "Every change is in the public commit history.",
+        text: "Every change went through a pull request in the repo history.",
         link: page(`${REPO_URL}/commits/main`, "commits"),
       },
     ],
@@ -291,7 +291,7 @@ export const MOVES: WinningMove[] = [
     evidence: [
       {
         text: "The build plan finished the audit flow before starting Ask.",
-        link: gh("docs/specs/SPEC-S-0001-two-key-app.md"),
+        link: page("/spec", "Spec"),
       },
     ],
   },
