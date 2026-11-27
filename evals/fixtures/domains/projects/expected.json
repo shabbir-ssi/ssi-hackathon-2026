@@ -1,0 +1,32 @@
+{
+  "table": "timesheets",
+  "asOf": "2026-06-30",
+  "checks": {
+    "More than 24 hours per person per day": {
+      "rows": [
+        1
+      ]
+    },
+    "Hours on closed projects": {
+      "rows": [
+        7
+      ]
+    },
+    "Weekend entries": {
+      "rows": [
+        4
+      ]
+    },
+    "Unapproved entries": {
+      "rows": [
+        5
+      ]
+    }
+  },
+  "metrics": {
+    "hours": 81,
+    "billable_utilization": 95.3125,
+    "realization": 74.72924187725631,
+    "margin": 32.45614035087719
+  }
+}

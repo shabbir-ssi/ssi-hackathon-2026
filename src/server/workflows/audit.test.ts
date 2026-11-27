@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { encodeDataset } from "@/engine/dataset/codec";
+import { parseFile } from "@/engine/parse";
+import { auditReplies, PAYABLES_CUBE } from "../../../evals/harness/audit-replies";
+import { recordedModels } from "../../../evals/harness/recorded";
+import { budgetState, reserve } from "../budget/budget";
+import { CAPS } from "../budget/run-budget";
+import type { Db } from "../db/client";
+import { listSteps } from "../db/queries/events";
+import { listCubes, listFindings } from "../db/queries/results";
+import { createRun, getRun } from "../db/queries/runs";
+import { insertUpload } from "../db/queries/uploads";
+import { resetTables, testDb } from "../db/test-db";
+import { executeAudit, type AuditResult } from "./audit";
+
+let database: Db;
+beforeAll(async () => {
+  database = await testDb();
+});
+afterEach(async () => resetTables(database));
+
+async function upload(file: string): Promise<string> {
+  const bytes = readFileSync(join(process.cwd(), "evals", "fixtures", "domains", "payables", file));
+  const dataset = await parseFile(new Uint8Array(bytes), file);
+  const { base64 } = await encodeDataset(dataset);
+  const { id } = await insertUpload(database, {
+    fileName: file,
+    sha256: dataset.sha256,
+    format: "csv",
+    gz: Buffer.from(base64, "base64"),
+  });
+  return id;
+}
+
+describe("audit workflow on recorded agents", () => {
+  it("proves the planted duplicate payment, grounds the report, records every call and settles the budget", async () => {
+    const uploadId = await upload("invoices.csv");
+    await reserve(database, CAPS.audit);
+    const runId = await createRun(database, uploadId, CAPS.audit);
+    const models = recordedModels(auditReplies({ pack: "payables", cube: PAYABLES_CUBE }));
+    await executeAudit(database, runId, models);
+
+    const run = await getRun(database, runId);
+    const report = run.report as AuditResult;
+    expect(run.status).toBe("done");
+    expect(report.domain).toMatchObject({ pack: "payables", askUser: false });
+    expect(report.cube.status).toBe("built");
+    const duplicate = report.findings.find((f) => f.title.startsWith("Duplicate payments"));
+    expect(duplicate).toMatchObject({ status: "proven", severity: "high", hits: 1 });
+    expect(report.report.ok).toBe(true);
+    expect(report.report.headline).toMatch(/^\d+ findings need attention\.$/);
+
+    const steps = await listSteps(database, runId);
+    const calls = steps.filter((s) => s.model);
+    expect(calls.length).toBe(models.turns.length);
+    expect(Number(run.costUsd)).toBeCloseTo(
+      calls.reduce((n, s) => n + Number(s.costUsd), 0),
+      6,
+    );
+    expect((steps.at(-1)?.event as { type: string }).type).toBe("run.finished");
+
+    expect((await listFindings(database, runId)).length).toBe(report.findings.length);
+    expect(await listCubes(database, uploadId)).toHaveLength(1);
+    const budget = await budgetState(database);
+    expect(budget.reserved).toBe(0);
+    expect(budget.spent).toBeCloseTo(Number(run.costUsd), 6);
+  });
+
+  it("marks the run failed, keeps its events and still settles when an agent breaks", async () => {
+    const uploadId = await upload("invoices.csv");
+    await reserve(database, CAPS.audit);
+    const runId = await createRun(database, uploadId, CAPS.audit);
+    const models = recordedModels(() => {
+      throw new Error("gateway down");
+    });
+    await expect(executeAudit(database, runId, models)).rejects.toThrow("gateway down");
+    expect((await getRun(database, runId)).status).toBe("failed");
+    expect((await budgetState(database)).reserved).toBe(0);
+  });
+});

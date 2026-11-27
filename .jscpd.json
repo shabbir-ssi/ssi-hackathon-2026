@@ -1,0 +1,8 @@
+{
+  "threshold": 0,
+  "minTokens": 60,
+  "reporters": ["console"],
+  "ignore": ["**/*.test.ts", "**/*.test.tsx", "**/node_modules/**"],
+  "absolute": false,
+  "gitignore": true
+}

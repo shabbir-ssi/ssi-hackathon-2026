@@ -1,0 +1,124 @@
+import { BarChart } from "@/components/charts/BarChart";
+import { LineChart } from "@/components/charts/LineChart";
+import { Badge, type Tone } from "@/components/ui/Badge";
+import { Table } from "@/components/ui/Table";
+import type { Cell } from "@/engine/dataset/types";
+import type { AnswerResponse } from "@/server/workflows/ask-context";
+
+/** One answer with its proof: verdict, result, both keys side by side, and the working in the footer. */
+const VERDICT: Record<AnswerResponse["verifiedBy"], { label: string; tone: Tone }> = {
+  two_keys: { label: "Verified by two keys", tone: "code" },
+  one_path: { label: "Verified by one path", tone: "warn" },
+  refused: { label: "Refused", tone: "bad" },
+  not_answerable: { label: "Needs more", tone: "neutral" },
+};
+
+function Chart({ answer }: { answer: AnswerResponse }) {
+  const rows = answer.result?.rows ?? [];
+  const cols = answer.result?.columns ?? [];
+  const labelCol = cols.find((c) => typeof rows[0]?.[c] === "string");
+  const valueCol = cols.find((c) => typeof rows[0]?.[c] === "number");
+  if (!labelCol || !valueCol || rows.length < 2) return null;
+  const points = rows.map((r) => ({ label: String(r[labelCol]), value: Number(r[valueCol] ?? 0) }));
+  if (answer.trend)
+    return (
+      <LineChart label={`${valueCol} by month`} data={points.map((p) => ({ x: p.label, y: p.value }))} />
+    );
+  return <BarChart label={`${valueCol} by ${labelCol}`} data={points} />;
+}
+
+function Keys({ answer }: { answer: AnswerResponse }) {
+  if (!answer.keys) return null;
+  const { plan, sql, agree, detail } = answer.keys;
+  const planText = [
+    plan.kind,
+    plan.target,
+    plan.groupBy.length ? `by ${plan.groupBy.join(", ")}` : "",
+    ...plan.filters.map((f) => `${f.dimension} = ${f.values.join("/")}`),
+  ];
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div className="min-w-0 rounded-md bg-sunken p-3">
+        <div className="mb-1 text-xs font-medium text-muted">Key 1 · metric plan on the cube</div>
+        <code className="block font-mono text-xs break-words">{planText.filter(Boolean).join(" · ")}</code>
+      </div>
+      <div className="min-w-0 rounded-md bg-sunken p-3">
+        <div className="mb-1 text-xs font-medium text-muted">Key 2 · SQL in a sandbox</div>
+        <code className="block font-mono text-xs break-words">{sql ?? "—"}</code>
+      </div>
+      <p className="text-xs text-muted sm:col-span-2">
+        {agree
+          ? `The keys agree: ${detail}.`
+          : `The keys differ: ${detail}.${answer.reason ? ` ${answer.reason}` : ""}`}
+      </p>
+    </div>
+  );
+}
+
+function ResultRows({ result }: { result: AnswerResponse["result"] }) {
+  const rows = (result?.rows ?? []) as Record<string, Cell>[];
+  if (rows.length === 0) return null;
+  const columns = (result?.columns ?? []).map((c) => ({
+    key: c,
+    label: c,
+    numeric: typeof rows[0]?.[c] === "number",
+  }));
+  return (
+    <>
+      <Table caption="Answer rows" columns={columns} rows={rows} />
+      {result?.suppressed ? (
+        <p className="text-xs text-muted">{result.suppressed} group(s) under 5 people are hidden.</p>
+      ) : null}
+    </>
+  );
+}
+
+function Details({ answer }: { answer: AnswerResponse }) {
+  return (
+    <>
+      {answer.text ? <p>{answer.text}</p> : null}
+      {answer.clarify ? (
+        <p className="text-sm text-muted">Options: {answer.clarify.choices.join(" · ")}</p>
+      ) : null}
+      {answer.missing?.length ? (
+        <p className="text-sm text-muted">Missing data: {answer.missing.join(", ")}</p>
+      ) : null}
+      <ResultRows result={answer.result} />
+    </>
+  );
+}
+
+function Working({ answer }: { answer: AnswerResponse }) {
+  return (
+    <footer className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      {answer.formula ? (
+        <span>
+          Formula: <span className="font-mono">{answer.formula}</span>
+        </span>
+      ) : null}
+      {answer.rowsUsed !== undefined ? (
+        <span>Rows used: {answer.rowsUsed.toLocaleString("en-US")}</span>
+      ) : null}
+      <span>AI calls: {answer.usage.calls}</span>
+      <span>Cost: ${answer.usage.costUsd.toFixed(4)}</span>
+      <span>Time: {(answer.usage.ms / 1000).toFixed(1)} s</span>
+    </footer>
+  );
+}
+
+export function AnswerCard({ answer }: { answer: AnswerResponse }) {
+  const verdict = VERDICT[answer.verifiedBy];
+  return (
+    <article className="space-y-3 rounded-lg border border-line p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={verdict.tone}>{verdict.label}</Badge>
+        {answer.cached ? <Badge>from cache · no AI calls</Badge> : null}
+        <span className="text-sm text-muted">{answer.question}</span>
+      </div>
+      <Details answer={answer} />
+      <Chart answer={answer} />
+      <Keys answer={answer} />
+      <Working answer={answer} />
+    </article>
+  );
+}

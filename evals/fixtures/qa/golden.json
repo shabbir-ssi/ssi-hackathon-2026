@@ -1,0 +1,1882 @@
+[
+ {
+  "dataset": "payables",
+  "file": "invoices.csv",
+  "table": "invoices",
+  "cube": {
+   "table": "invoices",
+   "grain": "invoice_no",
+   "factType": "transaction",
+   "dimensions": [
+    {
+     "name": "vendor",
+     "column": "vendor"
+    },
+    {
+     "name": "category",
+     "column": "category"
+    }
+   ],
+   "measures": [
+    {
+     "name": "spend",
+     "column": "amount",
+     "agg": "sum",
+     "additivity": "additive"
+    },
+    {
+     "name": "invoices",
+     "column": "invoice_no",
+     "agg": "count",
+     "additivity": "additive"
+    }
+   ],
+   "metrics": [
+    {
+     "name": "avg_invoice",
+     "formula": "spend / invoices",
+     "parts": [
+      "spend",
+      "invoices"
+     ]
+    }
+   ],
+   "groupingSets": [
+    [],
+    [
+     "vendor"
+    ],
+    [
+     "category"
+    ]
+   ]
+  },
+  "cases": [
+   {
+    "question": "What is the total spend?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices",
+    "expected": [
+     {
+      "spend": 716788.0
+     }
+    ]
+   },
+   {
+    "question": "What is spend by vendor?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [
+      "vendor"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"vendor\" AS vendor, SUM(\"amount\") AS spend FROM invoices GROUP BY \"vendor\"",
+    "expected": [
+     {
+      "vendor": "Northwind Traders",
+      "spend": 2197.5
+     },
+     {
+      "vendor": "Contoso Ltd",
+      "spend": 27227.5
+     },
+     {
+      "vendor": "Fabrikam Inc",
+      "spend": 327027.5
+     },
+     {
+      "vendor": "Litware Office",
+      "spend": 2268.0
+     },
+     {
+      "vendor": "Tailspin Freight",
+      "spend": 27527.5
+     },
+     {
+      "vendor": "Adatum Corp",
+      "spend": 330027.5
+     },
+     {
+      "vendor": "CONTOSO LIMITED",
+      "spend": 512.5
+     }
+    ]
+   },
+   {
+    "question": "Which 3 vendor values have the highest spend?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [
+      "vendor"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"vendor\" AS vendor, SUM(\"amount\") AS spend FROM invoices GROUP BY \"vendor\" ORDER BY spend DESC, \"vendor\" ASC LIMIT 3",
+    "expected": [
+     {
+      "vendor": "Adatum Corp",
+      "spend": 330027.5
+     },
+     {
+      "vendor": "Fabrikam Inc",
+      "spend": 327027.5
+     },
+     {
+      "vendor": "Tailspin Freight",
+      "spend": 27527.5
+     }
+    ]
+   },
+   {
+    "question": "What is spend for vendor Adatum Corp?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Adatum Corp"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Adatum Corp'",
+    "expected": [
+     {
+      "spend": 330027.5
+     }
+    ]
+   },
+   {
+    "question": "What is spend for vendor CONTOSO LIMITED?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "CONTOSO LIMITED"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'CONTOSO LIMITED'",
+    "expected": [
+     {
+      "spend": 512.5
+     }
+    ]
+   },
+   {
+    "question": "What is spend for vendor Contoso Ltd?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Contoso Ltd"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Contoso Ltd'",
+    "expected": [
+     {
+      "spend": 27227.5
+     }
+    ]
+   },
+   {
+    "question": "What is spend for vendor Fabrikam Inc?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Fabrikam Inc"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Fabrikam Inc'",
+    "expected": [
+     {
+      "spend": 327027.5
+     }
+    ]
+   },
+   {
+    "question": "What is spend for vendor Litware Office?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Litware Office"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Litware Office'",
+    "expected": [
+     {
+      "spend": 2268.0
+     }
+    ]
+   },
+   {
+    "question": "What is spend for vendor Northwind Traders?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Northwind Traders"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Northwind Traders'",
+    "expected": [
+     {
+      "spend": 2197.5
+     }
+    ]
+   },
+   {
+    "question": "What is spend by category?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [
+      "category"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"category\" AS category, SUM(\"amount\") AS spend FROM invoices GROUP BY \"category\"",
+    "expected": [
+     {
+      "category": "Office",
+      "spend": 4978.0
+     },
+     {
+      "category": "Travel",
+      "spend": 54755.0
+     },
+     {
+      "category": "Software",
+      "spend": 657055.0
+     }
+    ]
+   },
+   {
+    "question": "Which 3 category values have the highest spend?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [
+      "category"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"category\" AS category, SUM(\"amount\") AS spend FROM invoices GROUP BY \"category\" ORDER BY spend DESC, \"category\" ASC LIMIT 3",
+    "expected": [
+     {
+      "category": "Software",
+      "spend": 657055.0
+     },
+     {
+      "category": "Travel",
+      "spend": 54755.0
+     },
+     {
+      "category": "Office",
+      "spend": 4978.0
+     }
+    ]
+   },
+   {
+    "question": "What is spend for category Office?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "category",
+       "values": [
+        "Office"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"category\" = 'Office'",
+    "expected": [
+     {
+      "spend": 4978.0
+     }
+    ]
+   },
+   {
+    "question": "What is spend for category Software?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "category",
+       "values": [
+        "Software"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"category\" = 'Software'",
+    "expected": [
+     {
+      "spend": 657055.0
+     }
+    ]
+   },
+   {
+    "question": "What is spend for category Travel?",
+    "plan": {
+     "kind": "cube",
+     "target": "spend",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "category",
+       "values": [
+        "Travel"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"category\" = 'Travel'",
+    "expected": [
+     {
+      "spend": 54755.0
+     }
+    ]
+   },
+   {
+    "question": "What is the total invoices?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices",
+    "expected": [
+     {
+      "invoices": 332
+     }
+    ]
+   },
+   {
+    "question": "What is invoices by vendor?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [
+      "vendor"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"vendor\" AS vendor, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"vendor\"",
+    "expected": [
+     {
+      "vendor": "Northwind Traders",
+      "invoices": 55
+     },
+     {
+      "vendor": "Contoso Ltd",
+      "invoices": 55
+     },
+     {
+      "vendor": "Fabrikam Inc",
+      "invoices": 55
+     },
+     {
+      "vendor": "Litware Office",
+      "invoices": 56
+     },
+     {
+      "vendor": "Tailspin Freight",
+      "invoices": 55
+     },
+     {
+      "vendor": "Adatum Corp",
+      "invoices": 55
+     },
+     {
+      "vendor": "CONTOSO LIMITED",
+      "invoices": 1
+     }
+    ]
+   },
+   {
+    "question": "Which 3 vendor values have the highest invoices?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [
+      "vendor"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"vendor\" AS vendor, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"vendor\" ORDER BY invoices DESC, \"vendor\" ASC LIMIT 3",
+    "expected": [
+     {
+      "vendor": "Litware Office",
+      "invoices": 56
+     },
+     {
+      "vendor": "Adatum Corp",
+      "invoices": 55
+     },
+     {
+      "vendor": "Contoso Ltd",
+      "invoices": 55
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for vendor Adatum Corp?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Adatum Corp"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Adatum Corp'",
+    "expected": [
+     {
+      "invoices": 55
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for vendor CONTOSO LIMITED?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "CONTOSO LIMITED"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'CONTOSO LIMITED'",
+    "expected": [
+     {
+      "invoices": 1
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for vendor Contoso Ltd?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Contoso Ltd"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Contoso Ltd'",
+    "expected": [
+     {
+      "invoices": 55
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for vendor Fabrikam Inc?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Fabrikam Inc"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Fabrikam Inc'",
+    "expected": [
+     {
+      "invoices": 55
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for vendor Litware Office?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Litware Office"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Litware Office'",
+    "expected": [
+     {
+      "invoices": 56
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for vendor Northwind Traders?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "vendor",
+       "values": [
+        "Northwind Traders"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Northwind Traders'",
+    "expected": [
+     {
+      "invoices": 55
+     }
+    ]
+   },
+   {
+    "question": "What is invoices by category?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [
+      "category"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"category\" AS category, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"category\"",
+    "expected": [
+     {
+      "category": "Office",
+      "invoices": 112
+     },
+     {
+      "category": "Travel",
+      "invoices": 110
+     },
+     {
+      "category": "Software",
+      "invoices": 110
+     }
+    ]
+   },
+   {
+    "question": "Which 3 category values have the highest invoices?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [
+      "category"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"category\" AS category, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"category\" ORDER BY invoices DESC, \"category\" ASC LIMIT 3",
+    "expected": [
+     {
+      "category": "Office",
+      "invoices": 112
+     },
+     {
+      "category": "Software",
+      "invoices": 110
+     },
+     {
+      "category": "Travel",
+      "invoices": 110
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for category Office?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "category",
+       "values": [
+        "Office"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"category\" = 'Office'",
+    "expected": [
+     {
+      "invoices": 112
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for category Software?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "category",
+       "values": [
+        "Software"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"category\" = 'Software'",
+    "expected": [
+     {
+      "invoices": 110
+     }
+    ]
+   },
+   {
+    "question": "What is invoices for category Travel?",
+    "plan": {
+     "kind": "cube",
+     "target": "invoices",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "category",
+       "values": [
+        "Travel"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"category\" = 'Travel'",
+    "expected": [
+     {
+      "invoices": 110
+     }
+    ]
+   },
+   {
+    "question": "What is the avg invoice overall?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_invoice",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT 1.0 * SUM(\"amount\") / COUNT(\"invoice_no\") AS avg_invoice FROM invoices",
+    "expected": [
+     {
+      "avg_invoice": 2159.0
+     }
+    ]
+   },
+   {
+    "question": "What is the avg invoice by vendor?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_invoice",
+     "groupBy": [
+      "vendor"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"vendor\" AS vendor, 1.0 * SUM(\"amount\") / COUNT(\"invoice_no\") AS avg_invoice FROM invoices GROUP BY \"vendor\"",
+    "expected": [
+     {
+      "vendor": "Northwind Traders",
+      "avg_invoice": 39.954545455
+     },
+     {
+      "vendor": "Contoso Ltd",
+      "avg_invoice": 495.045454545
+     },
+     {
+      "vendor": "Fabrikam Inc",
+      "avg_invoice": 5945.954545455
+     },
+     {
+      "vendor": "Litware Office",
+      "avg_invoice": 40.5
+     },
+     {
+      "vendor": "Tailspin Freight",
+      "avg_invoice": 500.5
+     },
+     {
+      "vendor": "Adatum Corp",
+      "avg_invoice": 6000.5
+     },
+     {
+      "vendor": "CONTOSO LIMITED",
+      "avg_invoice": 512.5
+     }
+    ]
+   },
+   {
+    "question": "What is the avg invoice by category?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_invoice",
+     "groupBy": [
+      "category"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"category\" AS category, 1.0 * SUM(\"amount\") / COUNT(\"invoice_no\") AS avg_invoice FROM invoices GROUP BY \"category\"",
+    "expected": [
+     {
+      "category": "Office",
+      "avg_invoice": 44.446428571
+     },
+     {
+      "category": "Travel",
+      "avg_invoice": 497.772727273
+     },
+     {
+      "category": "Software",
+      "avg_invoice": 5973.227272727
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "dataset": "sales-orders",
+  "file": "orders.csv",
+  "table": "orders",
+  "cube": {
+   "table": "orders",
+   "grain": "order_no, quantity",
+   "factType": "transaction",
+   "dimensions": [
+    {
+     "name": "customer",
+     "column": "customer"
+    }
+   ],
+   "measures": [
+    {
+     "name": "revenue",
+     "column": "revenue",
+     "agg": "sum",
+     "additivity": "additive"
+    },
+    {
+     "name": "units",
+     "column": "quantity",
+     "agg": "sum",
+     "additivity": "additive"
+    },
+    {
+     "name": "lines",
+     "column": "order_no",
+     "agg": "count",
+     "additivity": "additive"
+    }
+   ],
+   "metrics": [
+    {
+     "name": "avg_line",
+     "formula": "revenue / lines",
+     "parts": [
+      "revenue",
+      "lines"
+     ]
+    }
+   ],
+   "groupingSets": [
+    [],
+    [
+     "customer"
+    ]
+   ]
+  },
+  "cases": [
+   {
+    "question": "What is the total revenue?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders",
+    "expected": [
+     {
+      "revenue": 11553.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue by customer?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, SUM(\"revenue\") AS revenue FROM orders GROUP BY \"customer\"",
+    "expected": [
+     {
+      "customer": "C1",
+      "revenue": 250.0
+     },
+     {
+      "customer": "C2",
+      "revenue": 60.0
+     },
+     {
+      "customer": "C3",
+      "revenue": 165.0
+     },
+     {
+      "customer": "C4",
+      "revenue": 208.0
+     },
+     {
+      "customer": "C5",
+      "revenue": 116.0
+     },
+     {
+      "customer": "C6",
+      "revenue": -50.0
+     },
+     {
+      "customer": "C7",
+      "revenue": 255.0
+     },
+     {
+      "customer": "C8",
+      "revenue": 9999.0
+     },
+     {
+      "customer": "C9",
+      "revenue": 108.0
+     },
+     {
+      "customer": "C10",
+      "revenue": 159.0
+     },
+     {
+      "customer": "C11",
+      "revenue": 112.0
+     },
+     {
+      "customer": "C12",
+      "revenue": 171.0
+     }
+    ]
+   },
+   {
+    "question": "Which 3 customer values have the highest revenue?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, SUM(\"revenue\") AS revenue FROM orders GROUP BY \"customer\" ORDER BY revenue DESC, \"customer\" ASC LIMIT 3",
+    "expected": [
+     {
+      "customer": "C8",
+      "revenue": 9999.0
+     },
+     {
+      "customer": "C7",
+      "revenue": 255.0
+     },
+     {
+      "customer": "C1",
+      "revenue": 250.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue for customer C1?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C1"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C1'",
+    "expected": [
+     {
+      "revenue": 250.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue for customer C10?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C10"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C10'",
+    "expected": [
+     {
+      "revenue": 159.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue for customer C11?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C11"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C11'",
+    "expected": [
+     {
+      "revenue": 112.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue for customer C12?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C12"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C12'",
+    "expected": [
+     {
+      "revenue": 171.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue for customer C2?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C2"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C2'",
+    "expected": [
+     {
+      "revenue": 60.0
+     }
+    ]
+   },
+   {
+    "question": "What is revenue for customer C3?",
+    "plan": {
+     "kind": "cube",
+     "target": "revenue",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C3"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C3'",
+    "expected": [
+     {
+      "revenue": 165.0
+     }
+    ]
+   },
+   {
+    "question": "What is the total units?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders",
+    "expected": [
+     {
+      "units": 30.0
+     }
+    ]
+   },
+   {
+    "question": "What is units by customer?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, SUM(\"quantity\") AS units FROM orders GROUP BY \"customer\"",
+    "expected": [
+     {
+      "customer": "C1",
+      "units": 5.0
+     },
+     {
+      "customer": "C2",
+      "units": 1.0
+     },
+     {
+      "customer": "C3",
+      "units": 3.0
+     },
+     {
+      "customer": "C4",
+      "units": 4.0
+     },
+     {
+      "customer": "C5",
+      "units": 2.0
+     },
+     {
+      "customer": "C6",
+      "units": -1.0
+     },
+     {
+      "customer": "C7",
+      "units": 5.0
+     },
+     {
+      "customer": "C8",
+      "units": 1.0
+     },
+     {
+      "customer": "C9",
+      "units": 2.0
+     },
+     {
+      "customer": "C10",
+      "units": 3.0
+     },
+     {
+      "customer": "C11",
+      "units": 2.0
+     },
+     {
+      "customer": "C12",
+      "units": 3.0
+     }
+    ]
+   },
+   {
+    "question": "Which 3 customer values have the highest units?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, SUM(\"quantity\") AS units FROM orders GROUP BY \"customer\" ORDER BY units DESC, \"customer\" ASC LIMIT 3",
+    "expected": [
+     {
+      "customer": "C1",
+      "units": 5.0
+     },
+     {
+      "customer": "C7",
+      "units": 5.0
+     },
+     {
+      "customer": "C4",
+      "units": 4.0
+     }
+    ]
+   },
+   {
+    "question": "What is units for customer C1?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C1"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C1'",
+    "expected": [
+     {
+      "units": 5.0
+     }
+    ]
+   },
+   {
+    "question": "What is units for customer C10?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C10"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C10'",
+    "expected": [
+     {
+      "units": 3.0
+     }
+    ]
+   },
+   {
+    "question": "What is units for customer C11?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C11"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C11'",
+    "expected": [
+     {
+      "units": 2.0
+     }
+    ]
+   },
+   {
+    "question": "What is units for customer C12?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C12"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C12'",
+    "expected": [
+     {
+      "units": 3.0
+     }
+    ]
+   },
+   {
+    "question": "What is units for customer C2?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C2"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C2'",
+    "expected": [
+     {
+      "units": 1.0
+     }
+    ]
+   },
+   {
+    "question": "What is units for customer C3?",
+    "plan": {
+     "kind": "cube",
+     "target": "units",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C3"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C3'",
+    "expected": [
+     {
+      "units": 3.0
+     }
+    ]
+   },
+   {
+    "question": "What is the total lines?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders",
+    "expected": [
+     {
+      "lines": 14
+     }
+    ]
+   },
+   {
+    "question": "What is lines by customer?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, COUNT(\"order_no\") AS lines FROM orders GROUP BY \"customer\"",
+    "expected": [
+     {
+      "customer": "C1",
+      "lines": 2
+     },
+     {
+      "customer": "C2",
+      "lines": 1
+     },
+     {
+      "customer": "C3",
+      "lines": 1
+     },
+     {
+      "customer": "C4",
+      "lines": 1
+     },
+     {
+      "customer": "C5",
+      "lines": 1
+     },
+     {
+      "customer": "C6",
+      "lines": 1
+     },
+     {
+      "customer": "C7",
+      "lines": 1
+     },
+     {
+      "customer": "C8",
+      "lines": 1
+     },
+     {
+      "customer": "C9",
+      "lines": 1
+     },
+     {
+      "customer": "C10",
+      "lines": 1
+     },
+     {
+      "customer": "C11",
+      "lines": 1
+     },
+     {
+      "customer": "C12",
+      "lines": 2
+     }
+    ]
+   },
+   {
+    "question": "Which 3 customer values have the highest lines?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, COUNT(\"order_no\") AS lines FROM orders GROUP BY \"customer\" ORDER BY lines DESC, \"customer\" ASC LIMIT 3",
+    "expected": [
+     {
+      "customer": "C1",
+      "lines": 2
+     },
+     {
+      "customer": "C12",
+      "lines": 2
+     },
+     {
+      "customer": "C10",
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines for customer C1?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C1"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C1'",
+    "expected": [
+     {
+      "lines": 2
+     }
+    ]
+   },
+   {
+    "question": "What is lines for customer C10?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C10"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C10'",
+    "expected": [
+     {
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines for customer C11?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C11"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C11'",
+    "expected": [
+     {
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines for customer C12?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C12"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C12'",
+    "expected": [
+     {
+      "lines": 2
+     }
+    ]
+   },
+   {
+    "question": "What is lines for customer C2?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C2"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C2'",
+    "expected": [
+     {
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines for customer C3?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "customer",
+       "values": [
+        "C3"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C3'",
+    "expected": [
+     {
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is the avg line overall?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_line",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT 1.0 * SUM(\"revenue\") / COUNT(\"order_no\") AS avg_line FROM orders",
+    "expected": [
+     {
+      "avg_line": 825.214285714
+     }
+    ]
+   },
+   {
+    "question": "What is the avg line by customer?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_line",
+     "groupBy": [
+      "customer"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"customer\" AS customer, 1.0 * SUM(\"revenue\") / COUNT(\"order_no\") AS avg_line FROM orders GROUP BY \"customer\"",
+    "expected": [
+     {
+      "customer": "C1",
+      "avg_line": 125.0
+     },
+     {
+      "customer": "C2",
+      "avg_line": 60.0
+     },
+     {
+      "customer": "C3",
+      "avg_line": 165.0
+     },
+     {
+      "customer": "C4",
+      "avg_line": 208.0
+     },
+     {
+      "customer": "C5",
+      "avg_line": 116.0
+     },
+     {
+      "customer": "C6",
+      "avg_line": -50.0
+     },
+     {
+      "customer": "C7",
+      "avg_line": 255.0
+     },
+     {
+      "customer": "C8",
+      "avg_line": 9999.0
+     },
+     {
+      "customer": "C9",
+      "avg_line": 108.0
+     },
+     {
+      "customer": "C10",
+      "avg_line": 159.0
+     },
+     {
+      "customer": "C11",
+      "avg_line": 112.0
+     },
+     {
+      "customer": "C12",
+      "avg_line": 85.5
+     }
+    ]
+   }
+  ]
+ }
+]

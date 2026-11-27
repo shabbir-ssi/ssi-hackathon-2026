@@ -1,0 +1,15 @@
+employee_id,department,gender,hire_date,termination_date,exit_type,manager_id,hourly_pay,bonus,promoted
+E01,Sales,M,2020-01-15,,,E02,30,1000,Yes
+E02,Sales,F,2019-03-01,,,E01,28,800,Yes
+E03,Sales,M,2021-06-01,,,E01,25,500,Yes
+E04,Ops,F,2022-02-01,,,E01,22,0,No
+E05,Ops,M,2018-09-10,,,E01,35,1500,Yes
+E06,Ops,F,2023-01-09,,,E05,20,0,No
+E07,Sales,M,2024-04-01,2025-12-31,Voluntary,E01,24,0,No
+E08,Ops,F,2021-11-15,2026-03-31,Involuntary,E05,21,0,No
+E09,Sales,F,2025-08-01,,,E01,23,300,No
+E10,Ops,M,2017-05-20,,,E05,40,2000,Yes
+E11,Sales,F,2020-10-10,,,E01,26,600,Yes
+E12,Ops,M,2025-01-06,2025-06-15,Voluntary,E05,22,0,No
+E13,Sales,F,2026-02-01,2026-01-15,Voluntary,E01,21,0,No
+E10,Ops,M,2017-05-20,,,E05,40,2000,Yes

@@ -1,0 +1,38 @@
+import type { AuditResult } from "@/server/workflows/audit";
+
+/** Everything the result screen shows, for a live run or a committed sample (the same shape for both). */
+export interface StepRow {
+  agent: string;
+  model: string | null;
+  tier: "fast" | "strong" | null;
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+  ms: number;
+  type: string;
+  ok: boolean;
+}
+
+export interface EvalSummary {
+  suite: string;
+  passed: boolean;
+  summary: string;
+}
+
+export interface ResultData {
+  source:
+    { kind: "run"; runId: string; uploadId: string } | { kind: "sample"; sampleId: string; title: string };
+  status: "queued" | "running" | "done" | "failed" | "expired";
+  audit: AuditResult | null;
+  error?: string;
+  steps: StepRow[];
+  costUsd: number;
+  elapsedMs: number;
+  cubes: { id: string | null; table: string }[];
+  packQuestions: string[];
+  budget: { spent: number; stopAt: number } | null;
+  evals: EvalSummary[];
+}
+
+export const usd = (n: number) => (n < 1 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`);
+export const seconds = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);

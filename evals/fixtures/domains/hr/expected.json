@@ -1,0 +1,52 @@
+{
+  "table": "employees",
+  "asOf": "2026-06-30",
+  "checks": {
+    "Duplicate employee IDs": {
+      "rows": [
+        13
+      ]
+    },
+    "Left before joining": {
+      "rows": [
+        12
+      ]
+    },
+    "Reporting loops": {
+      "rows": [
+        0,
+        1
+      ]
+    },
+    "Selection-rate impact ratio (four-fifths screening)": {
+      "fires": true,
+      "measures": {
+        "ratio_F": 0.39999999999999997,
+        "ratio_M": 1
+      }
+    },
+    "UK gender pay gap": {
+      "measures": {
+        "mean_hourly_gap_pct": 25.462962962962965,
+        "median_hourly_gap_pct": 26.666666666666668,
+        "mean_bonus_gap_pct": 59.523809523809526,
+        "median_bonus_gap_pct": 60.0,
+        "men_receiving_bonus_pct": 71.42857142857143,
+        "women_receiving_bonus_pct": 42.857142857142854,
+        "quartile_lower_women_pct": 100.0,
+        "quartile_lower_middle_women_pct": 33.33333333333333,
+        "quartile_upper_middle_women_pct": 50.0,
+        "quartile_upper_women_pct": 0.0
+      }
+    }
+  },
+  "metrics": {
+    "headcount": 10,
+    "average_headcount": 11,
+    "separations": 3,
+    "turnover_pct": 27.27272727272727,
+    "voluntary_turnover_pct": 18.181818181818183,
+    "involuntary_turnover_pct": 9.090909090909092,
+    "tenure_years": 5.940314852840521
+  }
+}

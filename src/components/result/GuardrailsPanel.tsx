@@ -1,0 +1,97 @@
+import { Badge } from "@/components/ui/Badge";
+import { Table } from "@/components/ui/Table";
+import type { AuditResult } from "@/server/workflows/audit";
+
+/** Which guardrails applied to this run and what each one did. */
+interface Guard extends Record<string, unknown> {
+  name: string;
+  status: "passed" | "triggered" | "applied";
+  detail: string;
+}
+
+/** Guardrails on the data itself: file safety, masking, special categories, cell injection. */
+function dataGuards(audit: AuditResult): Guard[] {
+  const injection = audit.findings.filter((f) => f.tool === "injection_scan" && f.status === "proven");
+  const withheld = (audit.card.match(/(\d+) special-category column/) ?? [])[1];
+  return [
+    {
+      name: "File safety",
+      status: "passed",
+      detail:
+        "Signature, size, rows, columns, sheets, nesting and zip limits checked in the browser and again on the server.",
+    },
+    {
+      name: "Personal data masking",
+      status: audit.card.includes("masked") ? "applied" : "passed",
+      detail:
+        "Names, emails, phones, card numbers (Luhn) and IBANs are masked before any model sees a sample.",
+    },
+    {
+      name: "Special-category data (GDPR Art. 9)",
+      status: withheld ? "applied" : "passed",
+      detail: withheld
+        ? `${withheld} column(s) withheld from every model input.`
+        : "No special-category columns found.",
+    },
+    {
+      name: "Instruction-like text in cells",
+      status: injection.length ? "triggered" : "passed",
+      detail: injection.length ? "Reported as a Security finding; no agent followed it." : "None found.",
+    },
+  ];
+}
+
+/** Guardrails on the work: verification, grounding, small groups, spending. */
+function processGuards(audit: AuditResult): Guard[] {
+  const suppressed = audit.cube.sample.filter((c) => c.suppressed).length;
+  const rejected = audit.findings.filter((f) => f.status === "rejected").length;
+  const { report } = audit;
+  return [
+    {
+      name: "Every finding re-run by code",
+      status: "applied",
+      detail: `${rejected} proposal(s) rejected by the verifier or the skeptic.`,
+    },
+    {
+      name: "Grounding of the report",
+      status: report.ok ? "passed" : "triggered",
+      detail: report.ok
+        ? `${report.traced} of ${report.numbers} numbers traced to computed values.`
+        : `Withheld: untraced ${report.untraced.join(", ")}.`,
+    },
+    {
+      name: "Small groups hidden (k = 5)",
+      status: suppressed ? "applied" : "passed",
+      detail: suppressed
+        ? `${suppressed} cell(s) hidden in the example slice.`
+        : "No group under 5 people shown.",
+    },
+    {
+      name: "Spending cap",
+      status: "applied",
+      detail: "Each audit is capped at $0.50 and stops before a call that could exceed it.",
+    },
+  ];
+}
+
+const guards = (audit: AuditResult) => [...dataGuards(audit), ...processGuards(audit)];
+
+const TONE = { passed: "code", applied: "model", triggered: "warn" } as const;
+
+export function GuardrailsPanel({ audit }: { audit: AuditResult }) {
+  return (
+    <Table
+      caption="Guardrails"
+      columns={[
+        { key: "name", label: "Guardrail" },
+        {
+          key: "status",
+          label: "Status",
+          render: (g: Guard) => <Badge tone={TONE[g.status]}>{g.status}</Badge>,
+        },
+        { key: "detail", label: "What happened" },
+      ]}
+      rows={guards(audit)}
+    />
+  );
+}

@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* Design tokens (spec §5.6). Components use these through Tailwind utilities; no hex colours elsewhere. */
+:root {
+  --bg: #f4f6f3;
+  --surface: #ffffff;
+  --sunken: #eaede7;
+  --line: #d4d9d1;
+  --fg: #151a16;
+  --muted: #596158;
+  --accent: #1d6b47;
+  --accent-soft: #dcefe4;
+  --model: #3d5fa8;
+  --model-soft: #e1e8f6;
+  --warn: #9a6a00;
+  --warn-soft: #f7edd2;
+  --bad: #b02a20;
+  --bad-soft: #f8e1de;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1210;
+    --surface: #161b17;
+    --sunken: #1d231f;
+    --line: #2c352f;
+    --fg: #e4e9e3;
+    --muted: #9aa399;
+    --accent: #6fcf9c;
+    --accent-soft: #163024;
+    --model: #8fadec;
+    --model-soft: #1b2640;
+    --warn: #e6b84f;
+    --warn-soft: #342810;
+    --bad: #f08a80;
+    --bad-soft: #3a1a17;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-model: var(--model);
+  --color-model-soft: var(--model-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+/* Numbers line up in tables and stats. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

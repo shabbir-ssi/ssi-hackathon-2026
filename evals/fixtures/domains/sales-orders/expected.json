@@ -1,0 +1,35 @@
+{
+  "table": "orders",
+  "asOf": "2026-06-30",
+  "checks": {
+    "Negative quantities": {
+      "rows": [
+        5
+      ]
+    },
+    "Price outliers": {
+      "rows": [
+        7
+      ]
+    },
+    "Discount outliers": {
+      "rows": [
+        8
+      ]
+    },
+    "Orders outside trading days (weekends)": {
+      "rows": [
+        9
+      ]
+    }
+  },
+  "metrics": {
+    "revenue": 11553,
+    "units": 30,
+    "orders": 13,
+    "aov": 888.6923076923077,
+    "mom_growth": 2395.2164009111616,
+    "yoy_growth": 6746.250000000001,
+    "top10_customer_share": 99.91344239591447
+  }
+}

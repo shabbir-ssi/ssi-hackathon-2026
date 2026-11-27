@@ -1,0 +1,55 @@
+{
+  "table": "journal",
+  "asOf": "2026-04-30",
+  "checks": {
+    "Debits equal credits in every journal entry": {
+      "rows": [
+        660
+      ]
+    },
+    "Trial balance nets to zero": {
+      "rows": [
+        0
+      ]
+    },
+    "Period-end entries (last 3 days of a month)": {
+      "rows": [
+        662,
+        663
+      ]
+    },
+    "Post-closing entries": {
+      "rows": [
+        664,
+        665
+      ]
+    },
+    "Unusual accounts (under 1% of lines)": {
+      "rows": [
+        660,
+        662
+      ]
+    },
+    "Unusual users (under 1% of lines)": {
+      "rows": [
+        662,
+        663
+      ]
+    },
+    "Round amounts (multiples of 1,000)": {
+      "rows": [
+        662
+      ]
+    },
+    "First-digit (Benford) screen \u2014 common practice, not proof": {
+      "fires": true
+    }
+  },
+  "metrics": {
+    "total_debits": 722655,
+    "total_credits": 722455,
+    "net_balance": 200,
+    "entries": 333,
+    "accounts": 4
+  }
+}

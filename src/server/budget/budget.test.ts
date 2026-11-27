@@ -1,0 +1,63 @@
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { BudgetError, QuotaError } from "@/lib/errors";
+import type { Db } from "../db/client";
+import { resetTables, testDb } from "../db/test-db";
+import { admit, LIMITS } from "../guards/quotas";
+import { budgetState, reserve, settle } from "./budget";
+import { CAPS } from "./run-budget";
+
+/** T-15 (AC-15) and T-25 (AC-25, quota and cap parts): the stop and quotas hold under concurrency. */
+let database: Db;
+const now = new Date("2026-11-27T10:00:00Z");
+
+beforeAll(async () => {
+  database = await testDb();
+});
+afterEach(async () => resetTables(database));
+
+async function setSpent(spent: number): Promise<void> {
+  await database.execute(`UPDATE budget SET spent = ${spent}, reserved = 0 WHERE id = 1` as never);
+}
+
+describe("global spend stop", () => {
+  it("refuses when spend is at the stop", async () => {
+    await setSpent(24);
+    await expect(reserve(database, CAPS.question)).rejects.toBeInstanceOf(BudgetError);
+  });
+
+  it("admits exactly as many of 20 concurrent audits as fit under the stop", async () => {
+    await setSpent(22);
+    const results = await Promise.allSettled(Array.from({ length: 20 }, () => reserve(database, CAPS.audit)));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(4);
+    const state = await budgetState(database);
+    expect(state.spent + state.reserved).toBeLessThanOrEqual(state.stopAt);
+  });
+
+  it("settles to the real cost and releases the rest", async () => {
+    await reserve(database, CAPS.audit);
+    await settle(database, CAPS.audit, 0.0812);
+    expect(await budgetState(database)).toMatchObject({ spent: 0.0812, reserved: 0 });
+  });
+});
+
+describe("daily quotas", () => {
+  it("allows 5 audits a day, even when requested concurrently", async () => {
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        admit(database, { visitor: "visitor-a", kind: "audits", capUsd: CAPS.audit, now }),
+      ),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(LIMITS.audits);
+    const refused = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    expect(refused.every((r) => r.reason instanceof QuotaError)).toBe(true);
+    // Refused admissions released their reservations.
+    expect((await budgetState(database)).reserved).toBeCloseTo(LIMITS.audits * CAPS.audit, 6);
+  });
+
+  it("counts each visitor separately", async () => {
+    await admit(database, { visitor: "visitor-a", kind: "questions", capUsd: CAPS.question, now });
+    await expect(
+      admit(database, { visitor: "visitor-b", kind: "questions", capUsd: CAPS.question, now }),
+    ).resolves.toBeUndefined();
+  });
+});
