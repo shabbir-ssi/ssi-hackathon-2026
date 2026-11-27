@@ -1,42 +1,43 @@
 @import "tailwindcss";
 
-/* Design tokens (spec §5.6). Components use these through Tailwind utilities; no hex colours elsewhere. */
+/*
+ * Design tokens (spec §5.6). Components use these through Tailwind utilities; no hex colours elsewhere.
+ *
+ * Theme: every token is one light-dark() pair, so there is a single token block and no duplicated dark copy.
+ * light-dark() follows the element's `color-scheme`, which the rules below set:
+ *   - no data-theme      → "light dark": the operating system decides (System);
+ *   - data-theme="light" → light only;  data-theme="dark" → dark only.
+ * The theme toggle writes data-theme on <html>; a pre-paint script in the root layout restores it.
+ * All text pairs meet WCAG AA (4.5:1) in both themes: fg/muted on bg, surface and sunken; accent, model,
+ * warn and bad on their -soft backgrounds.
+ */
 :root {
-  --bg: #f4f6f3;
-  --surface: #ffffff;
-  --sunken: #eaede7;
-  --line: #d4d9d1;
-  --fg: #151a16;
-  --muted: #596158;
-  --accent: #1d6b47;
-  --accent-soft: #dcefe4;
-  --model: #3d5fa8;
-  --model-soft: #e1e8f6;
-  --warn: #9a6a00;
-  --warn-soft: #f7edd2;
-  --bad: #b02a20;
-  --bad-soft: #f8e1de;
+  color-scheme: light dark;
+  --bg: light-dark(#f4f6f3, #0e110f);
+  --surface: light-dark(#ffffff, #151a16);
+  --sunken: light-dark(#eaede7, #1c221e);
+  --line: light-dark(#d4d9d1, #2a332d);
+  --line-strong: light-dark(#b9c0b5, #3a453e);
+  --fg: light-dark(#141915, #e6ebe5);
+  --muted: light-dark(#545c53, #9ba49a);
+  --accent: light-dark(#1b6543, #72d1a0);
+  --accent-soft: light-dark(#dcefe4, #14301f);
+  --on-accent: light-dark(#ffffff, #0b1a12);
+  --model: light-dark(#3a5aa0, #93b0ee);
+  --model-soft: light-dark(#e1e8f6, #1a2540);
+  --warn: light-dark(#8a5f00, #e6b84f);
+  --warn-soft: light-dark(#f7edd2, #33270f);
+  --bad: light-dark(#a8281e, #f28d83);
+  --bad-soft: light-dark(#f8e1de, #3a1a17);
+  --shadow: light-dark(rgb(20 25 21 / 0.08), rgb(0 0 0 / 0.45));
+}
+
+:root[data-theme="light"] {
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1210;
-    --surface: #161b17;
-    --sunken: #1d231f;
-    --line: #2c352f;
-    --fg: #e4e9e3;
-    --muted: #9aa399;
-    --accent: #6fcf9c;
-    --accent-soft: #163024;
-    --model: #8fadec;
-    --model-soft: #1b2640;
-    --warn: #e6b84f;
-    --warn-soft: #342810;
-    --bad: #f08a80;
-    --bad-soft: #3a1a17;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -44,10 +45,12 @@
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
   --color-model: var(--model);
   --color-model-soft: var(--model-soft);
   --color-warn: var(--warn);
@@ -57,12 +60,26 @@
   --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --shadow-lift: 0 1px 2px var(--shadow), 0 8px 24px -12px var(--shadow);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--fg);
 }
 
 /* Numbers line up in tables and stats. */
@@ -75,11 +92,64 @@ body {
   outline-offset: 2px;
 }
 
+/* A quiet graph-paper texture for the hero, drawn from the line token and faded out at the edges. */
+.grid-paper {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, black 20%, transparent 75%);
+  opacity: 0.55;
+}
+
+/* Above-the-fold entrance in pure CSS, so it plays before hydration and never hides content from no-JS. */
+.rise-in {
+  animation: rise-in 0.4s var(--ease-out-quint) both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Loading placeholder: a sunken block with a soft sweep of light across it. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--sunken);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--surface) 60%, transparent),
+    transparent
+  );
+  animation: skeleton-sweep 1.4s ease-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .skeleton::after {
+    animation: none;
   }
 }

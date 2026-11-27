@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
+import { Card, INTERACTIVE_SURFACE } from "@/components/ui/Card";
+import { RevealGroup, RevealItem } from "@/components/shell/Reveal";
 import { UploadPanel } from "@/components/upload/UploadPanel";
 import { availableSamples } from "@/server/cache/samples";
 import { Suspense } from "react";
@@ -28,14 +29,14 @@ async function Samples() {
   if (samples.length === 0)
     return <p className="text-sm text-muted">Pre-run samples appear here once they are built.</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <RevealGroup as="ul" className="grid gap-3 sm:grid-cols-2">
       {samples.map((s) => {
         const proven = s.audit.findings.filter((f) => f.status === "proven").length;
         return (
-          <li key={s.id}>
+          <RevealItem as="li" key={s.id}>
             <Link
               href={`/runs/${s.id}`}
-              className="block h-full rounded-lg border border-line bg-surface p-4 hover:border-accent"
+              className={`block h-full rounded-lg border border-line bg-surface p-4 ${INTERACTIVE_SURFACE}`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-heading font-semibold">{s.title}</span>
@@ -46,26 +47,44 @@ async function Samples() {
                 {proven} findings · {s.source.licence}
               </p>
             </Link>
-          </li>
+          </RevealItem>
         );
       })}
-    </ul>
+    </RevealGroup>
   );
 }
 
-export default function Home() {
+function Hero() {
   return (
-    <div className="space-y-10">
-      <section className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-start">
-        <div className="space-y-3">
-          <h1 className="font-heading text-3xl leading-tight font-bold sm:text-4xl">
-            Find what’s wrong with a business file, and ask it questions you can trust.
-          </h1>
-          <p className="max-w-xl text-muted">
-            {PRODUCT.description[0]} {PRODUCT.description[1]}
-          </p>
-        </div>
-        <Card title="Audit a file">
+    <section className="relative isolate grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-12">
+      <div
+        aria-hidden
+        className="grid-paper pointer-events-none absolute -inset-x-4 -top-12 -bottom-8 -z-10"
+      />
+      <div className="rise-in space-y-5 lg:pt-4">
+        <p className="flex items-center gap-2 font-mono text-xs tracking-wide text-muted uppercase">
+          <span aria-hidden className="h-px w-6 bg-accent" />
+          Two keys on every number
+        </p>
+        <h1 className="font-heading text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-[3.25rem]">
+          Find what’s wrong with a business file, and ask it questions you can trust.
+        </h1>
+        <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+          {PRODUCT.description[0]} {PRODUCT.description[1]}
+        </p>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="size-2 rounded-sm bg-accent" />
+            Computed by code
+          </li>
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="size-2 rounded-sm bg-model" />
+            Planned by a model
+          </li>
+        </ul>
+      </div>
+      <div className="rise-in [animation-delay:80ms]">
+        <Card title="Audit a file" className="shadow-lift">
           <div className="space-y-4">
             <UploadPanel />
             <Suspense fallback={null}>
@@ -73,28 +92,47 @@ export default function Home() {
             </Suspense>
           </div>
         </Card>
-      </section>
-      <section aria-labelledby="how" className="space-y-3">
-        <h2 id="how" className="font-heading text-xl font-semibold">
-          How it works
-        </h2>
-        <ol className="grid gap-3 sm:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="rounded-lg border border-line bg-surface p-4">
-              <div className="tabular text-xs text-muted">Step {i + 1}</div>
-              <div className="font-heading font-semibold">{s.title}</div>
-              <p className="mt-1 text-sm text-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section aria-labelledby="samples" className="space-y-3">
-        <h2 id="samples" className="font-heading text-xl font-semibold">
-          Try a sample
-        </h2>
-        <p className="text-sm text-muted">
-          Each sample is a real audit, run once and saved. Opening one costs nothing.
-        </p>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how" className="space-y-4">
+      <h2 id="how" className="font-heading text-2xl font-bold tracking-tight">
+        How it works
+      </h2>
+      <RevealGroup
+        as="ol"
+        className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3"
+      >
+        {STEPS.map((s, i) => (
+          <RevealItem as="li" key={s.title} className="bg-surface p-5">
+            <div className="tabular font-mono text-xs text-muted">0{i + 1}</div>
+            <div className="mt-3 font-heading text-lg font-semibold tracking-tight">{s.title}</div>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.body}</p>
+          </RevealItem>
+        ))}
+      </RevealGroup>
+    </section>
+  );
+}
+
+export default function Home() {
+  return (
+    <div className="space-y-16 sm:space-y-20">
+      <Hero />
+      <HowItWorks />
+      <section aria-labelledby="samples" className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="samples" className="font-heading text-2xl font-bold tracking-tight">
+            Try a sample
+          </h2>
+          <p className="text-sm text-muted">
+            Each sample is a real audit, run once and saved. Opening one costs nothing.
+          </p>
+        </div>
         <Samples />
       </section>
     </div>

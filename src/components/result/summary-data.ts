@@ -1,0 +1,69 @@
+import { HR_TOOLS, QUALITY_TOOLS, STATISTICS_TOOLS, type ToolFamily } from "@/engine/tools/types";
+import type { Finding } from "@/engine/verify/findings";
+import type { Severity } from "@/engine/verify/severity";
+
+/** Pure helpers behind the summary cards. Counts only; the model never supplies a number shown here. */
+export type SeverityGroupId = "high" | "medium" | "low" | "observation";
+
+export interface SeverityGroup {
+  id: SeverityGroupId;
+  label: string;
+  count: number;
+}
+
+const GROUPS: { id: SeverityGroupId; label: string; severities: Severity[] }[] = [
+  { id: "high", label: "High", severities: ["security", "critical", "high"] },
+  { id: "medium", label: "Medium", severities: ["medium"] },
+  { id: "low", label: "Low", severities: ["low"] },
+  { id: "observation", label: "Observation", severities: ["observation"] },
+];
+
+const ORDER: Severity[] = ["security", "critical", "high", "medium", "low", "observation"];
+
+export const proven = (findings: Finding[]) => findings.filter((f) => f.status === "proven");
+
+/** Proven findings by severity band. "High" counts security, critical and high, as the old strip did. */
+export function severityGroups(findings: Finding[]): SeverityGroup[] {
+  const kept = proven(findings);
+  return GROUPS.map((g) => ({
+    id: g.id,
+    label: g.label,
+    count: kept.filter((f) => g.severities.includes(f.severity)).length,
+  }));
+}
+
+export function severityGroupOf(severity: Severity): SeverityGroupId {
+  return GROUPS.find((g) => g.severities.includes(severity))?.id ?? "observation";
+}
+
+/** The most severe proven findings, ties broken by hit count. */
+export function topFindings(findings: Finding[], limit = 3): Finding[] {
+  return proven(findings)
+    .map((f, i) => ({ f, i }))
+    .sort(
+      (a, b) => ORDER.indexOf(a.f.severity) - ORDER.indexOf(b.f.severity) || b.f.hits - a.f.hits || a.i - b.i,
+    )
+    .slice(0, limit)
+    .map(({ f }) => f);
+}
+
+/** Which catalogue family a finding's tool belongs to (spec §5.9), for its icon. */
+export function findingFamily(finding: Pick<Finding, "tool" | "kind">): ToolFamily | "security" {
+  if (finding.kind === "security") return "security";
+  const has = (list: readonly string[]) => list.includes(finding.tool);
+  if (has(QUALITY_TOOLS)) return "quality";
+  if (has(STATISTICS_TOOLS)) return "statistics";
+  if (has(HR_TOOLS)) return "hr";
+  return "integrity";
+}
+
+export function checkCounts(calls: { hits: number; mandatory: boolean }[]) {
+  return {
+    run: calls.length,
+    flagged: calls.filter((c) => c.hits > 0).length,
+    mandatory: calls.filter((c) => c.mandatory).length,
+  };
+}
+
+/** Share of a whole as a 0–100 width, safe for an empty whole. */
+export const share = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);

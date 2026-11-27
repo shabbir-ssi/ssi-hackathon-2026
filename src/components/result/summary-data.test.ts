@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import type { Finding } from "@/engine/verify/findings";
+import { checkCounts, findingFamily, severityGroups, share, topFindings } from "./summary-data";
+
+let seq = 0;
+const finding = (over: Partial<Finding>): Finding => {
+  seq += 1;
+  return {
+    id: `f${seq}`,
+    callId: `p${seq}`,
+    tool: "key_uniqueness",
+    title: `Finding ${seq}`,
+    claim: "",
+    kind: "error",
+    severity: "low",
+    status: "proven",
+    proposedBy: "domain specialist",
+    hits: 1,
+    where: [],
+    ...over,
+  };
+};
+
+describe("severityGroups", () => {
+  it("counts proven findings only, with security and critical in the high band", () => {
+    const groups = severityGroups([
+      finding({ severity: "critical" }),
+      finding({ severity: "security", kind: "security" }),
+      finding({ severity: "high" }),
+      finding({ severity: "high", status: "rejected" }),
+      finding({ severity: "medium" }),
+      finding({ severity: "observation" }),
+      finding({ severity: "observation" }),
+    ]);
+    expect(groups.map((g) => [g.id, g.count])).toEqual([
+      ["high", 3],
+      ["medium", 1],
+      ["low", 0],
+      ["observation", 2],
+    ]);
+  });
+});
+
+describe("topFindings", () => {
+  it("orders proven findings by severity, then hits, and keeps three", () => {
+    const top = topFindings([
+      finding({ title: "obs", severity: "observation", hits: 99 }),
+      finding({ title: "low-many", severity: "low", hits: 40 }),
+      finding({ title: "high", severity: "high", hits: 2 }),
+      finding({ title: "rejected-critical", severity: "critical", status: "rejected" }),
+      finding({ title: "medium", severity: "medium", hits: 1 }),
+    ]);
+    expect(top.map((f) => f.title)).toEqual(["high", "medium", "low-many"]);
+  });
+
+  it("is empty when nothing is proven", () => {
+    expect(topFindings([finding({ status: "rejected" })])).toEqual([]);
+  });
+});
+
+describe("findingFamily", () => {
+  it("maps a tool to its catalogue family, security first", () => {
+    expect(findingFamily({ tool: "completeness", kind: "error" })).toBe("quality");
+    expect(findingFamily({ tool: "modified_z", kind: "pattern" })).toBe("statistics");
+    expect(findingFamily({ tool: "pay_gap", kind: "pattern" })).toBe("hr");
+    expect(findingFamily({ tool: "key_uniqueness", kind: "error" })).toBe("integrity");
+    expect(findingFamily({ tool: "injection_scan", kind: "security" })).toBe("security");
+  });
+});
+
+describe("checkCounts and share", () => {
+  it("counts checks run, flagged and required", () => {
+    expect(
+      checkCounts([
+        { hits: 0, mandatory: true },
+        { hits: 3, mandatory: true },
+        { hits: 1, mandatory: false },
+      ]),
+    ).toEqual({ run: 3, flagged: 2, mandatory: 2 });
+  });
+
+  it("returns a percentage and is safe for an empty whole", () => {
+    expect(share(1, 4)).toBe(25);
+    expect(share(0, 0)).toBe(0);
+  });
+});

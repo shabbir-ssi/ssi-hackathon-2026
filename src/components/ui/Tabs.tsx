@@ -1,10 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 /**
  * Accessible tabs (WAI-ARIA tabs pattern): arrow keys, Home and End move between tabs; the tab bar scrolls
- * horizontally on phones instead of wrapping or pushing the page wider.
+ * horizontally on phones instead of wrapping or pushing the page wider. The active underline slides between
+ * tabs (a shared layoutId per Tabs instance); reduced motion makes it jump.
  */
 export interface Tab {
   id: string;
@@ -56,11 +58,21 @@ export function Tabs({ tabs, initial }: { tabs: Tab[]; initial?: string }) {
             tabIndex={active === tab.id ? 0 : -1}
             onClick={() => setActive(tab.id)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`shrink-0 border-b-2 px-3 py-2 text-sm whitespace-nowrap ${active === tab.id ? "border-accent font-medium text-fg" : "border-transparent text-muted hover:text-fg"}`}
+            className={`relative shrink-0 px-3 pt-2 pb-2.5 text-sm whitespace-nowrap transition-colors duration-150 ${active === tab.id ? "font-medium text-fg" : "text-muted hover:text-fg"}`}
           >
             {tab.label}
             {tab.count !== undefined ? (
-              <span className="tabular ml-1.5 text-xs text-muted">{tab.count}</span>
+              <span className="tabular ml-1.5 rounded bg-sunken px-1 py-px font-mono text-[0.6875rem] text-muted">
+                {tab.count}
+              </span>
+            ) : null}
+            {active === tab.id ? (
+              <motion.span
+                layoutId={`${base}-indicator`}
+                aria-hidden
+                className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent"
+                transition={{ type: "spring", duration: 0.3, bounce: 0.12 }}
+              />
             ) : null}
           </button>
         ))}
@@ -72,7 +84,7 @@ export function Tabs({ tabs, initial }: { tabs: Tab[]; initial?: string }) {
           id={`${base}-panel-${tab.id}`}
           aria-labelledby={`${base}-tab-${tab.id}`}
           hidden={active !== tab.id}
-          className="pt-4"
+          className="pt-5"
         >
           {tab.content}
         </div>
