@@ -20,7 +20,7 @@ models, and spends a fixed AI budget. Controls are listed by threat; each has a 
 
 ## Data retention
 
-Uploads, cubes, runs, steps, findings, questions and answers are deleted after 24 hours by the daily cron. The
+Uploads, cubes, runs, steps, findings, questions and answers are deleted after 72 hours by the daily cron. The
 original file never leaves the browser; only the compressed canonical dataset is stored.
 
 ## Controls added with the AI layer

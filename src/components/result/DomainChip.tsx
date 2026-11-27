@@ -44,7 +44,7 @@ function DomainMenu({
     <>
       <p className="text-sm text-muted">
         {askUser
-          ? "Two-Key isn't sure, so it ran the generic checks. Pick the domain to run its checks and metrics."
+          ? "Two-Key Data Auditor isn't sure, so it ran the generic checks. Pick the domain to run its checks and metrics."
           : "Pick a domain to re-run the audit with its checks and metrics."}
       </p>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -250,7 +250,7 @@ export async function askPipeline(call: Caller, input: AskInput): Promise<Answer
   if (linked.people > 0) {
     return done(question, {
       verifiedBy: "refused",
-      text: "Two-Key doesn't answer questions about one person. Try an aggregate, such as an average by department.",
+      text: "Two-Key Data Auditor doesn't answer questions about one person. Try an aggregate, such as an average by department.",
       reason: "names an individual",
     });
   }
