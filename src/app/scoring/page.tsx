@@ -5,7 +5,7 @@ import { MovesList } from "@/components/scoring/MovesList";
 import { Section, SectionNav } from "@/components/marketing/Section";
 import { PRODUCT } from "@/lib/product";
 
-/** Scoring: how the app meets the judging criteria, each claim linked to the page or file that shows it. */
+/** Scoring: how the app meets the judging criteria, with the app page or document that shows each claim. */
 export const metadata: Metadata = { title: "Scoring" };
 
 const NAV = [
@@ -20,7 +20,7 @@ export default function Scoring() {
       <header className="max-w-3xl space-y-3">
         <h1 className="font-heading text-3xl font-bold">How {PRODUCT.short} meets the judging criteria</h1>
         <p className="text-muted">
-          Each claim links to the page or file that shows it. Pending items are marked as pending.
+          Where a page in the app shows a claim, it is linked. Pending items are marked as pending.
         </p>
         <SectionNav items={NAV} />
       </header>
