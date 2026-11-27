@@ -1,3 +1,4 @@
+import type { OutputPreview } from "@/server/stream/output-preview";
 import type { AuditResult } from "@/server/workflows/audit";
 
 /** Everything the result screen shows, for a live run or a committed sample (the same shape for both). */
@@ -11,6 +12,12 @@ export interface StepRow {
   ms: number;
   type: string;
   ok: boolean;
+  /** 1 for a first try, 2+ for a retry (runs recorded before attempts were numbered have none). */
+  attempt?: number;
+  /** Why an attempt failed (scrubbed of URLs and credentials). */
+  error?: string;
+  /** The agent's validated output, pretty-printed and capped. */
+  output?: OutputPreview;
 }
 
 export interface EvalSummary {

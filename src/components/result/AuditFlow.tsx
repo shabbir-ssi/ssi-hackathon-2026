@@ -1,12 +1,12 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
 import { useEffect, useId, useState } from "react";
 import { AuditFlowPopover } from "./AuditFlowPopover";
 import { AuditFlowStep } from "./AuditFlowStep";
 import { FlowLegend } from "./FlowLegend";
 import type { FlowNode } from "./flow-data";
 import { seconds, usd } from "./types";
+import { useReduceMotion } from "./use-reduce-motion";
 
 /**
  * How this audit ran, start to end, in one compact row (spec §5.3 graph joined to the run's steps).
@@ -56,7 +56,7 @@ function RunFacts({ elapsedMs, costUsd, tokens }: Omit<Props, "nodes" | "summary
 }
 
 export function AuditFlow({ nodes, summary, ...facts }: Props) {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReduceMotion();
   const { active, show, hide } = useActiveNode();
   const tipId = useId();
   const current = active ? nodes[active.index] : undefined;

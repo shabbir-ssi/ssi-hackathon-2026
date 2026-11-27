@@ -5,7 +5,13 @@ import type { Dataset } from "@/engine/dataset/types";
 import type { Finding } from "@/engine/verify/findings";
 import { getPack, type PackId } from "@/packs";
 import type { MetricResult, PackRun } from "@/packs/run";
-import { gatewayModels, createCaller, type CallRecord, type ModelSource } from "../ai/provider";
+import {
+  gatewayModels,
+  createCaller,
+  type CallRecord,
+  type CallResult,
+  type ModelSource,
+} from "../ai/provider";
 import { settle } from "../budget/budget";
 import { CAPS, RunBudget } from "../budget/run-budget";
 import { db, type Db } from "../db/client";
@@ -94,6 +100,20 @@ export async function auditPipeline(
   return { result, cells, derived };
 }
 
+/**
+ * Numbers each model call within its role: 1 for a first try, 2+ for retries after an invalid reply; a valid
+ * reply resets the count. Parallel calls of one role (the specialists) share a counter, so theirs is a guide.
+ */
+export function attemptCounter() {
+  const failures = new Map<string, number>();
+  return (role: string, ok: boolean): number => {
+    const attempt = (failures.get(role) ?? 0) + 1;
+    if (ok) failures.delete(role);
+    else failures.set(role, attempt);
+    return attempt;
+  };
+}
+
 /** Writes step rows: one per event and one per model call, with ids `<runId>:<seq>` so retries are no-ops. */
 export function recorder(database: Db, runId: string) {
   let seq = 0;
@@ -112,12 +132,16 @@ export function recorder(database: Db, runId: string) {
     };
   };
   const records: CallRecord[] = [];
+  const attempt = attemptCounter();
   return {
     records,
     emit: async (type: EventType, by: string, data?: Record<string, unknown>) =>
       insertStep(database, runId, { agent: by, event: event(type, by, data) }),
-    onCall: async (r: CallRecord) => {
+    // A successful call arrives with its validated output (CallResult); it is kept in `steps.output` so the
+    // activity feed and the Agents tab can show what the agent answered. Failed attempts carry `error`.
+    onCall: async (r: CallRecord | CallResult<unknown>) => {
       records.push(r);
+      const data = { ok: r.ok, error: r.error ?? null, tier: r.tier, attempt: attempt(r.role, r.ok) };
       await insertStep(database, runId, {
         agent: r.role,
         model: r.model,
@@ -125,7 +149,8 @@ export function recorder(database: Db, runId: string) {
         tokensOut: r.tokensOut,
         costUsd: r.costUsd,
         ms: r.ms,
-        event: event("run.step.finished", r.role, { ok: r.ok, error: r.error ?? null, tier: r.tier }),
+        output: "output" in r ? r.output : undefined,
+        event: event("run.step.finished", r.role, data),
       });
     },
   };
