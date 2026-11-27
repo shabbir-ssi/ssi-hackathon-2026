@@ -44,11 +44,16 @@ export const NAV_LINKS: readonly NavLink[] = [
   // The design write-ups, hosted by the app (public/artifacts) because the claude.ai originals are private.
   { label: "Research Artifact", href: "/artifacts/research.html", external: true },
   { label: "Technical Artifact", href: "/artifacts/technical.html", external: true },
-  { label: "Spec File", href: "/spec", external: false },
+  { label: "Spec File", href: "/spec", external: true },
 ];
 
 /** The binding spec, served by the app at /spec (formatted) and /spec/raw (Markdown) — the repo is private. */
 export const SPEC_FILE = "docs/specs/SPEC-S-0001-two-key-app.md";
+
+/** Documents (the spec, the hosted artifacts) and outside sites open in a new tab; app pages open in place. */
+export function opensInNewTab(href: string): boolean {
+  return href === "/spec" || href.startsWith("/artifacts/") || /^https?:\/\//.test(href);
+}
 
 /** True when `href` is the page at `pathname` or one of its children ("/" only matches itself). */
 export function isActivePath(href: string, pathname: string | null): boolean {

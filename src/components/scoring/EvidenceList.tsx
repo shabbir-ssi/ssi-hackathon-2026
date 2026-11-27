@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { opensInNewTab } from "@/lib/product";
 import type { Evidence, EvidenceLink } from "./content";
 
-/** A link to an app page, or to a hosted document (the artifacts) that opens in a new tab. */
+/** A link to an app page, or to a document (the spec or an artifact) that opens in a new tab. */
 export function EvidenceAnchor({ link }: { link: EvidenceLink }) {
   const className = "break-words text-accent hover:underline";
-  if (link.href.startsWith("/") && !link.href.startsWith("/artifacts/")) {
+  if (!opensInNewTab(link.href)) {
     return (
       <Link href={link.href} className={className}>
         {link.label}
