@@ -1,6 +1,6 @@
 # Two-Key Data Auditor
 
-**Find what's wrong with a business file, and ask it questions you can trust.**
+**Find what's wrong with a business data file, and ask it questions you can trust.**
 
 Upload a ledger, invoice list, sales export, HR list or timesheet (Excel, CSV, JSON or XML). Two-Key audits it
 for errors and risks, models it as a data cube, and answers plain-English questions about it. AI agents plan
@@ -19,17 +19,18 @@ Personal data is masked, files are parsed in your browser, and everything is del
 ## Contents
 
 1. [Why two keys?](#why-two-keys)
-2. [Main features](#main-features)
-3. [How it works](#how-it-works)
-4. [Architecture](#architecture)
-5. [Flow charts](#flow-charts)
-6. [The agents](#the-agents)
-7. [Domain packs](#domain-packs)
-8. [Safety, privacy and cost](#safety-privacy-and-cost)
-9. [Run it locally](#run-it-locally)
-10. [Checks and tests](#checks-and-tests)
-11. [Deploy](#deploy-vercel)
-12. [Project layout](#project-layout)
+2. [Agent orchestration](#agent-orchestration)
+3. [Main features](#main-features)
+4. [How it works](#how-it-works)
+5. [Architecture](#architecture)
+6. [Flow charts](#flow-charts)
+7. [The agents](#the-agents)
+8. [Domain packs](#domain-packs)
+9. [Safety, privacy and cost](#safety-privacy-and-cost)
+10. [Run it locally](#run-it-locally)
+11. [Checks and tests](#checks-and-tests)
+12. [Deploy](#deploy-vercel)
+13. [Project layout](#project-layout)
 
 ---
 
@@ -45,6 +46,39 @@ it. You can't tell which. Two-Key never lets a model produce a number:
 
 The same idea runs through the audit: agents **propose** findings by naming a check, and code **re-runs** that
 exact check before anything is shown. Rejected proposals stay visible, struck through, with the reason.
+
+## Agent orchestration
+
+Twelve agents with distinct roles hand work to each other inside one durable **Vercel Workflow**. The workflow
+(our code) runs every handoff, and between any two agents **code checks the work** before it moves on. Agents
+also check each other: the skeptic challenges the specialists, and the arbiter settles the two keys.
+
+```mermaid
+flowchart LR
+  subgraph WF["Vercel Workflow: runs every handoff (durable, code)"]
+    direction LR
+    T(["Semantic typer"]) -->|"column meanings"| M["Mask kept on<br/>personal columns"]
+    M --> C(["Domain classifier"])
+    C -->|"pack + confidence"| R["Required columns<br/>present?"]
+    R --> A(["Cube architect"])
+    A -->|"cube design"| B["Build + tie-out"]
+    B -.->|"rejected, with reasons<br/>(2 attempts)"| A
+    B --> O(["Orchestrator<br/>plans the review"])
+    O -->|"specialists + checks"| K["Catalogue tools<br/>run the checks"]
+    K --> S(["Specialists ×4"])
+    S -->|"proposed findings"| V["Verifier re-runs<br/>every finding"]
+    V --> X(["Skeptic"])
+    X -->|"lower or reject only"| P(["Reporter"])
+    P -->|"text with placeholders"| G["Grounding fills<br/>every number"]
+    G -.->|"untraced number:<br/>1 retry, then withheld"| P
+  end
+```
+
+Rounded boxes are agents (Vercel AI SDK calls); square boxes are code. The **orchestrator** agent plans the
+review half — which specialists run and which extra catalogue checks are worth it — but cannot add a check, skip
+the pack's own checks or touch a number. Ask follows the same pattern: question guard → two keys in parallel →
+comparator → arbiter only when they disagree → answer writer → grounding. Every handoff is visible in the app:
+the animated flow on each result and the Agents tab list each step's model, time, tokens, cost and retries.
 
 ## Main features
 
@@ -133,7 +167,7 @@ flowchart LR
   domain_classifier(["Domain classifier · fast"])
   cube_architect(["Cube architect · strong"])
   cube_builder["Cube builder + tie-out"]
-  orchestrator(["Orchestrator · strong"])
+  orchestrator(["Orchestrator (plans the review) · strong"])
   tools["Catalogue tools"]
   specialist(["Specialists (domain, integrity, formula, statistics) · fast"])
   verifier["Verifier"]
@@ -159,16 +193,18 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  question_guard(["Question guard · fast"])
+  screen["Code screen"]
   linker["Value linker"]
+  question_guard(["Question guard · fast"])
   plan_key(["Key 1: metric plan · fast"])
   sql_key(["Key 2: SQL · fast"])
   comparator["Comparator"]
   arbiter(["Arbiter (only on disagreement) · strong"])
   answer_writer(["Answer writer · fast"])
-  question_guard --> linker
-  linker --> plan_key
-  linker --> sql_key
+  screen --> linker
+  linker --> question_guard
+  question_guard --> plan_key
+  question_guard --> sql_key
   plan_key --> comparator
   sql_key --> comparator
   comparator --> arbiter
@@ -176,8 +212,7 @@ flowchart LR
   arbiter --> answer_writer
 ```
 
-Before the question guard, a **code screen** refuses injection attempts, raw-data requests and questions naming
-one person without calling any model.
+The **code screen** refuses injection attempts and requests for the raw file, and the **value linker** refuses a question naming one person — both before any model is called.
 
 ## The agents
 
@@ -189,11 +224,11 @@ work to code that checks it before the next step.
 | 1 | Semantic typer | Audit | fast | Labels what each column measures: money, percent, hours, ids, dates | Personal and special-category columns keep their mask |
 | 2 | Domain classifier | Audit | fast | Picks the business domain with a confidence and reasons | Required columns must exist; below 0.6 → generic and you choose |
 | 3 | Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; 2 attempts with feedback |
-| 4 | Orchestrator | Audit | strong | Chooses the specialists and extra checks for this file | Catalogue checks only; the pack's own checks always run |
+| 4 | Orchestrator (plans the review) | Audit | strong | Chooses the specialists and extra checks for this file | Catalogue checks only; the pack's own checks always run |
 | 5 | Specialists | Audit | fast | Domain, integrity, formula and statistics reviewers propose findings | The verifier re-runs every proposed check |
 | 6 | Skeptic | Audit | fast | Challenges proven findings like a senior auditor | May only lower a severity or reject, always with a reason |
 | 7 | Reporter | Audit | strong | Writes the summary with `{{placeholders}}` for every number | Grounding check: an untraced number blocks the report |
-| 8 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen runs first |
+| 8 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen and value linker run first |
 | 9 | Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics | Executed by code; compared with key 2 |
 | 10 | Key 2: SQL | Ask | fast | One SQLite `SELECT`, without seeing key 1 | SQL parser and sandbox (no personal columns, 2 s kill) |
 | 11 | Arbiter | Ask | strong | Runs only when the keys disagree | Must pick a verified result or ask you |

@@ -5,9 +5,9 @@ export const PRODUCT = {
   /** Uploads and everything made from them are deleted after this long (daily cron). */
   retentionHours: 72,
   tagline:
-    "Audit any business file and ask it questions. Every number is computed twice and shown with its working.",
+    "Audit any business data file and ask it questions. Every number is computed twice and shown with its working.",
   description: [
-    "Two-Key Data Auditor checks any business file — a ledger, invoice list, sales export, HR list or timesheet — for errors and risks, then answers your questions about it.",
+    "Two-Key Data Auditor checks any business data file — a ledger, invoice list, sales export, HR list or timesheet — for errors and risks, then answers your questions about it.",
     "AI agents plan the work, but every number is computed by code, and every answer is worked out two independent ways and compared before you see it.",
     "Each finding is re-checked before it is shown, with the method, the exact cells and the proof alongside.",
     "Personal data is masked, files are parsed in your browser, and everything is deleted after 72 hours.",
@@ -19,12 +19,12 @@ export const retentionText = `${PRODUCT.retentionHours} hours`;
 
 /** The home page's key points, under the upload card: one claim each, at most 8 words, all true in the code. */
 export const KEY_POINTS = [
-  { icon: "agents", text: "12 specialised agents on Vercel AI SDK" },
-  { icon: "workflow", text: "Durable audits run as Vercel Workflows" },
-  { icon: "code", text: "Every number computed by code, never AI" },
-  { icon: "keys", text: "Two independent keys check every answer" },
+  { icon: "agents", text: "12 orchestrated AI agents on Vercel AI SDK" },
+  { icon: "standards", text: "Industry standards: Kimball, NIST, ISO 30414, OWASP" },
+  { icon: "reasoning", text: "AI agents reason; tested code computes every figure" },
+  { icon: "verify", text: "Four-eyes verification: answers independently cross-checked" },
   { icon: "privacy", text: "Personal data masked; secrets stay server-side" },
-  { icon: "cost", text: "Spend capped at $0.50 per audit" },
+  { icon: "value", text: "Audit-ready findings in minutes, for cents" },
 ] as const;
 
 /** One main-nav entry: an app route, or a separate document (a write-up) that opens in a new tab. */

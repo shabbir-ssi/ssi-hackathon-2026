@@ -322,7 +322,10 @@ export const MOVES: WinningMove[] = [
   {
     title: "Solves a specific problem",
     evidence: [
-      { text: "Checks business files for errors and answers questions with proof.", link: page("/features") },
+      {
+        text: "Checks business data files for errors and answers questions with proof.",
+        link: page("/features"),
+      },
     ],
   },
   {

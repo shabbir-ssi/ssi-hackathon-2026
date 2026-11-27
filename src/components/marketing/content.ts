@@ -164,17 +164,17 @@ export const ASK_STEPS = [
   {
     who: "Code",
     title: "Screen",
-    body: "Injection, raw-data requests and questions naming a person are refused before any model runs.",
+    body: "Injection attempts and requests for the raw file are refused before any model runs.",
+  },
+  {
+    who: "Code",
+    title: "Value linker",
+    body: "Matches words to columns, values and metrics (exact, normalised, synonym, fuzzy); a question naming one person stops here.",
   },
   {
     who: "Agent · fast",
     title: "Question guard",
     body: "In scope? Ambiguous? Refuses, asks back with choices, or lets it through.",
-  },
-  {
-    who: "Code",
-    title: "Value linker",
-    body: "Matches words to columns, values and metrics: exact, normalised, synonym, then fuzzy.",
   },
   {
     who: "Agent · fast",
