@@ -5,11 +5,11 @@ import { data, defineAgent, system } from "./agent";
 /** First gate on a question: answerable, needs a clarification, or must be refused. Code scans for injection first. */
 export const guardDecisionSchema = z.strictObject({
   decision: z.enum(["ok", "clarify", "refuse"]),
-  reason: z.string().max(200),
+  reason: z.string().max(400),
   clarify: z
     .strictObject({ question: z.string().max(160), choices: z.array(z.string().max(80)).min(2).max(4) })
     .nullable(),
-  alternative: z.string().max(200).nullable(),
+  alternative: z.string().max(400).nullable(),
 });
 export type GuardDecision = z.infer<typeof guardDecisionSchema>;
 

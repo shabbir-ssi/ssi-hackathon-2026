@@ -114,7 +114,12 @@ export async function analyse(
 }
 
 export async function challenge(deps: AuditDeps, ctx: Prepared, findings: Finding[]): Promise<Finding[]> {
-  const proven = findings.filter((f) => f.status === "proven");
+  const RANK = ["critical", "security", "high", "medium", "low", "observation"];
+  // The most severe 25: enough for the skeptic to judge, small enough to answer within its token limit.
+  const proven = findings
+    .filter((f) => f.status === "proven")
+    .sort((a, b) => RANK.indexOf(a.severity) - RANK.indexOf(b.severity))
+    .slice(0, 25);
   if (proven.length === 0) return findings;
   const input = {
     card: ctx.card,

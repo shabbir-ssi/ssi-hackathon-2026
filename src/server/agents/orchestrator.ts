@@ -12,7 +12,7 @@ export type Specialist = (typeof SPECIALISTS)[number];
 export const auditPlanSchema = z.strictObject({
   specialists: z.array(z.enum(SPECIALISTS)).min(1).max(4),
   extraCalls: z.array(z.string()).max(20),
-  rationale: z.string().max(400),
+  rationale: z.string().max(800),
 });
 export type AuditPlan = z.infer<typeof auditPlanSchema>;
 

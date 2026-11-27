@@ -16,7 +16,8 @@ export interface Grounded {
 }
 
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}/g;
-const NUMBER = /-?\d[\d,]*(?:\.\d+)?%?/g;
+// A data value: not glued to letters (ids such as f4 or Q4 are labels), thousands separators only inside it.
+const NUMBER = /(?<![A-Za-z_\d.])-?\d+(?:,\d{3})*(?:\.\d+)?%?(?![A-Za-z_\d])/g;
 
 /** How a computed number is shown: grouped digits, at most 2 decimals (or 4 below 1). */
 export function display(value: number): string {

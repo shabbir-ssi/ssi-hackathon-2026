@@ -12,7 +12,7 @@ export const proposalsSchema = z.strictObject({
     .array(
       z.strictObject({
         callId: z.string(),
-        claim: z.string().max(240),
+        claim: z.string().max(400),
         kind: z.enum(["error", "pattern", "security"]),
       }),
     )

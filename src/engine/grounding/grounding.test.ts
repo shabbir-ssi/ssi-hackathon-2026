@@ -35,4 +35,10 @@ describe("grounding", () => {
     expect(display(1234567.891)).toBe("1,234,567.89");
     expect(display(0.123456)).toBe("0.1235");
   });
+
+  it("treats ids like f4 or Q4 as labels, not numbers, and ignores a trailing comma", () => {
+    const result = ground("Findings f4, f5 and f3 cover {{n}} rows, mostly in Q4.", { n: 12 });
+    expect(result).toMatchObject({ ok: true, numbers: 1, traced: 1 });
+    expect(ground("Totals were 1,250, then 3.", { a: 1250 }).untraced).toEqual(["3"]);
+  });
 });

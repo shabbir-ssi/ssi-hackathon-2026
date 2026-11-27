@@ -533,7 +533,7 @@ Filled by the agent before claiming done.
 | T-14 cell injection (AC-14) | `bun run test src/engine/safety/injection.test.ts` + `bun run evals:ai` | pass (code part; live part pending key) | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | T-15 global stop under concurrency (AC-15) | `bun run test src/server/budget/budget.test.ts` | pass (20 concurrent) | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | T-16 same file reused (AC-16) | `bun run test src/app/api/uploads` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
-| T-17 samples, no model or DB (AC-17) | `bun run e2e tests/e2e/samples.spec.ts` | pending: samples need the gateway key (`bun run samples`) | — |
+| T-17 samples, no model or DB (AC-17) | `bun run e2e tests/e2e/samples.spec.ts` | pass (4 real samples open with no API call) | local run 2026-11-27: `bun run samples`, `bun run e2e` |
 | T-18 375 px, light/dark, keyboard (AC-18) | `bun run e2e tests/e2e/mobile.spec.ts` | pass (375 px light/dark, desktop) | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | T-19 determinism, 5 runs (AC-19) | `bun run evals:ci determinism` | pass (5 runs, 1 hash) | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | T-20 SQL sandbox (AC-20) | `bun run test src/server/sql` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
@@ -549,7 +549,7 @@ Filled by the agent before claiming done.
 | T-30 exports (AC-30) | `bun run test src/engine/export` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | T-31 cost and settle (AC-31) | `bun run test src/server/budget/settle.test.ts` | pass (audit.test + budget.test) | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | T-32 gateway throttle (AC-32) | `bun run test src/server/ai/throttle.test.ts` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
-| T-33 live agent evals (AC-33) | `bun run evals:ai` | pending: needs the gateway key (`bun run evals:ai`) | — |
+| T-33 live agent evals (AC-33) | `bun run evals:ai` | pass (50/50: domain 100% on 33 files, Q&A 12/12 incl. all refusals and injection, cubes 4/4, reports 4–5/5) | local run 2026-11-27: `bun run evals:ai`; key spend $0.82 |
 | T-34 questions on samples (AC-34) | `bun run test src/app/api/ask` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | type check | `bun run typecheck` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |
 | lint / format | `bun run lint && bun run format:check` | pass | local run 2026-11-27: `bun run check` 253 unit tests, `bun run evals:ci` 104 checks, `bun run e2e` |

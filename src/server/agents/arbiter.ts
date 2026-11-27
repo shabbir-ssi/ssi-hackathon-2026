@@ -5,7 +5,7 @@ import { data, defineAgent, system } from "./agent";
 /** Runs once, only when the two keys disagree: picks the key that answered the question asked, or asks the user. */
 export const reconciliationSchema = z.strictObject({
   outcome: z.enum(["plan", "sql", "ask_user"]),
-  reason: z.string().max(300),
+  reason: z.string().max(500),
   clarify: z
     .strictObject({ question: z.string().max(160), choices: z.array(z.string().max(80)).min(2).max(4) })
     .nullable(),
