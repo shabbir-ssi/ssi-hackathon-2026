@@ -31,6 +31,8 @@ export interface Answer {
   missing?: string[];
   keys?: { plan: MetricPlan; sql?: string; agree: boolean; detail: string };
   reason?: string;
+  /** For a one-path answer: which key it came from (key 1, the metric plan, or key 2, the SQL query). */
+  path?: "plan" | "sql";
 }
 
 export interface AskInput {
@@ -181,6 +183,7 @@ async function reconcile(
     return done(question, {
       ...base,
       verifiedBy: "one_path",
+      path: "plan",
       text: "",
       result: keys.planOutcome.result,
       interpretation: keys.planOutcome.interpretation,
@@ -190,6 +193,7 @@ async function reconcile(
   return done(question, {
     ...base,
     verifiedBy: "one_path",
+    path: "sql",
     text: "",
     result: toResult(keys.sqlOutcome),
     interpretation: { method: "SQL" },
@@ -219,6 +223,7 @@ async function decide(call: Caller, input: AskInput, question: string, keys: Key
   if (planOutcome.ok) {
     return done(question, {
       verifiedBy: "one_path",
+      path: "plan",
       text: "",
       result: planOutcome.result,
       interpretation: planOutcome.interpretation,
@@ -235,6 +240,7 @@ async function decide(call: Caller, input: AskInput, question: string, keys: Key
   if (sqlOk && !input.privacy) {
     return done(question, {
       verifiedBy: "one_path",
+      path: "sql",
       text: "",
       result: toResult(sqlOutcome),
       interpretation: { method: "SQL only: no catalogue metric" },

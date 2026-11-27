@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STANDARDS } from "@/components/marketing/content";
 import { NODES } from "@/server/workflows/graph";
-import { isActivePath, KEY_POINTS, NAV_LINKS } from "./product";
+import { isActivePath, KEY_POINTS, NAV_LINKS, opensInNewTab } from "./product";
 
 describe("home key points", () => {
   it("has six points of at most 8 words each", () => {
@@ -33,8 +33,13 @@ describe("main navigation", () => {
     ]);
   });
 
-  it("opens only the hosted artifact write-ups in a new tab", () => {
-    for (const link of NAV_LINKS) expect(link.external).toBe(link.href.startsWith("/artifacts/"));
+  it("opens only the documents (spec and artifacts) in a new tab", () => {
+    for (const link of NAV_LINKS) expect(link.external).toBe(opensInNewTab(link.href));
+    expect(NAV_LINKS.filter((l) => l.external).map((l) => l.label)).toEqual([
+      "Research Artifact",
+      "Technical Artifact",
+      "Spec File",
+    ]);
   });
 
   it("matches the current page and its children, and home only exactly", () => {
