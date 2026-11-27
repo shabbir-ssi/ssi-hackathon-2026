@@ -25,12 +25,10 @@ async function payload(csv: string) {
 }
 
 describe("POST /api/uploads", () => {
-  it("needs the passcode cookie", async () => {
+  it("accepts an upload with no passcode or sign-in (§9 #32)", async () => {
     const res = await POST(new Request(URL, json(await payload("a,b\n1,2"))));
-    expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({
-      error: { code: "passcode", message: "Enter the passcode to continue." },
-    });
+    expect(res.status).not.toBe(401);
+    expect(res.ok).toBe(true);
   });
 
   it("refuses a body over 4.5 MB before reading it", async () => {

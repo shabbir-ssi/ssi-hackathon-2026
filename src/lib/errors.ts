@@ -2,7 +2,6 @@
 const ERRORS = {
   invalid_request: 400,
   invalid_dataset: 400,
-  passcode: 401,
   unauthorized: 401,
   budget_exhausted: 402,
   not_found: 404,
@@ -38,12 +37,6 @@ export class ValidationError extends AppError {
     code: "invalid_request" | "invalid_dataset" = "invalid_request",
   ) {
     super(code, message, details);
-  }
-}
-
-export class PasscodeError extends AppError {
-  constructor(message = "Enter the passcode to continue.") {
-    super("passcode", message);
   }
 }
 

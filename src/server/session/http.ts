@@ -4,12 +4,12 @@ import { env } from "@/lib/env";
 import { errorResponse, TooLargeError, ValidationError } from "@/lib/errors";
 import { log } from "@/lib/log";
 import { parseSafeJson } from "@/engine/safety/json";
-import { requireSession, visitorHash } from "./session";
+import { visitorHash } from "./session";
 
 /**
  * Shared Route Handler plumbing: every handler runs inside `handle` (errors become `{ error: { code,
- * message } }`), protected handlers call `visitor` (passcode cookie + visitor hash), and bodies go through
- * `readBody` (size cap, prototype-safe JSON, Zod).
+ * message } }`), handlers that spend call `visitor` (the visitor hash their quotas count against), and
+ * bodies go through `readBody` (size cap, prototype-safe JSON, Zod).
  */
 export const MAX_BODY_BYTES = 4_500_000;
 
@@ -26,11 +26,10 @@ export async function handle(name: string, fn: () => Promise<Response>): Promise
   }
 }
 
-/** Checks the passcode cookie; returns the request time and the visitor's daily hash. */
+/** The request time and the visitor's daily hash (no sign-in: quotas and spend caps are the limits). */
 export function visitor(request: Request): { now: Date; visitor: string } {
   const now = new Date();
   const { SESSION_SECRET } = env("session");
-  requireSession(SESSION_SECRET, request, now);
   return { now, visitor: visitorHash(SESSION_SECRET, request, now) };
 }
 

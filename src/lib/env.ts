@@ -11,7 +11,7 @@ const GROUPS = {
     MODEL_STRONG: z.string().min(1),
   }),
   db: z.object({ DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//) }),
-  session: z.object({ APP_PASSCODE: z.string().min(8), SESSION_SECRET: z.string().min(32) }),
+  session: z.object({ SESSION_SECRET: z.string().min(32) }),
   cron: z.object({ CRON_SECRET: z.string().min(16) }),
 } as const;
 

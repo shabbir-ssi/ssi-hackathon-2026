@@ -31,10 +31,10 @@ describe("env", () => {
   });
 
   it("fails fast with names only, never values", () => {
-    const attempt = () => env("session", { APP_PASSCODE: "short", SESSION_SECRET: "x" });
+    const attempt = () => env("ai", { LITELLM_BASE_URL: "not-a-url", LITELLM_API_KEY: "short-secret" });
     expect(attempt).toThrow(ConfigError);
-    expect(attempt).toThrow(/APP_PASSCODE, SESSION_SECRET/);
-    expect(attempt).not.toThrow(/short/);
+    expect(attempt).toThrow(/LITELLM_BASE_URL/);
+    expect(attempt).not.toThrow(/short-secret|not-a-url/);
   });
 });
 

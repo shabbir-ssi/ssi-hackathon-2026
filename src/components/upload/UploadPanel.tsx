@@ -5,13 +5,12 @@ import { useState, type ChangeEvent, type DragEvent } from "react";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
 import { Toast } from "@/components/ui/Toast";
-import { PasscodeForm } from "./PasscodeForm";
 
 /**
  * Upload: the file is parsed, checked and compressed in this browser (the original never leaves the
  * device), then the canonical dataset is sent. A repeat of the same data opens its stored audit.
  */
-type Stage = "idle" | "reading" | "sending" | "passcode";
+type Stage = "idle" | "reading" | "sending";
 
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -23,7 +22,6 @@ function useUpload() {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<File | null>(null);
 
   async function startRun(uploadId: string) {
     const run = await post("/api/runs", { uploadId });
@@ -43,7 +41,6 @@ function useUpload() {
         format: dataset.format,
         datasetGz: base64,
       });
-      if (upload.status === 401) return (setPending(file), setStage("passcode"));
       if (!upload.ok) throw new Error(await errorOf(upload));
       const { uploadId, runId } = (await upload.json()) as { uploadId: string; runId?: string };
       if (runId) return router.push(`/runs/${runId}`);
@@ -54,7 +51,7 @@ function useUpload() {
     }
   }
 
-  return { stage, error, send, retry: () => pending && void send(pending) };
+  return { stage, error, send };
 }
 
 function DropZone({ busy, label, onFile }: { busy: boolean; label: string; onFile: (file: File) => void }) {
@@ -80,12 +77,10 @@ const LABEL: Record<Stage, string> = {
   idle: "Choose a file or drop it here",
   reading: "Reading and checking the file…",
   sending: "Sending the checked data…",
-  passcode: "",
 };
 
 export function UploadPanel() {
-  const { stage, error, send, retry } = useUpload();
-  if (stage === "passcode") return <PasscodeForm onDone={retry} />;
+  const { stage, error, send } = useUpload();
   return (
     <div className="space-y-3">
       <DropZone busy={stage !== "idle"} label={LABEL[stage]} onFile={(file) => void send(file)} />
