@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
 import { budgetState } from "@/server/budget/budget";
+import { CAPS } from "@/server/budget/run-budget";
 import type { Db } from "@/server/db/client";
 import { createRun, getRun, updateRun } from "@/server/db/queries/runs";
 import { insertUpload } from "@/server/db/queries/uploads";
@@ -77,6 +78,6 @@ describe("POST /api/runs", () => {
     expect(body).toEqual({ runId: expect.any(String), reused: false });
     expect(started).toEqual([[body.runId, "payables"]]);
     expect((await getRun(database, body.runId)).workflowRunId).toBe("wrun_test");
-    expect((await budgetState(database)).reserved).toBe(0.5);
+    expect((await budgetState(database)).reserved).toBe(CAPS.audit);
   });
 });

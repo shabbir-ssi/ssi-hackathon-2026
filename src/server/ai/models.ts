@@ -32,34 +32,38 @@ export interface RoleConfig {
   timeoutMs: number;
 }
 
-const fast = (maxOutputTokens: number, timeoutMs = 30_000): RoleConfig => ({
+/**
+ * Owner, 2026-11-27 (spec §9 #33): every agent call may read and write up to 20,000 tokens. Limits are
+ * ceilings, not costs: you pay for the tokens actually used, and replies are typically 100–2,500 tokens.
+ */
+export const TOKEN_LIMIT = 20_000;
+
+const fast = (timeoutMs = 30_000): RoleConfig => ({
   tier: "fast",
-  maxOutputTokens,
+  maxOutputTokens: TOKEN_LIMIT,
   temperature: 0,
   timeoutMs,
 });
-const strong = (maxOutputTokens: number, timeoutMs = 60_000): RoleConfig => ({
+const strong = (timeoutMs = 60_000): RoleConfig => ({
   tier: "strong",
-  maxOutputTokens,
+  maxOutputTokens: TOKEN_LIMIT,
   temperature: 0.1,
   timeoutMs,
 });
 
 export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
-  table_finder: fast(600),
-  // ~25 output tokens per column: 4,000 covers ~160 columns (~320 after the doubled retry), wide workbooks too.
-  semantic_typer: fast(4000),
-  domain_classifier: fast(400),
-  cube_architect: strong(2000),
-  orchestrator: strong(1200),
-  specialist: fast(2500),
-  skeptic: fast(3000),
-  reporter: strong(1500),
-  question_guard: fast(800),
-  // Measured 2026-11-27: simple questions need 100–250 output tokens, hard ones up to ~1,250.
-  plan_key: fast(1200),
-  sql_key: fast(2000),
-  arbiter: strong(800),
-  answer_writer: fast(500),
-  judge: strong(1500),
+  table_finder: fast(),
+  semantic_typer: fast(),
+  domain_classifier: fast(),
+  cube_architect: strong(),
+  orchestrator: strong(),
+  specialist: fast(),
+  skeptic: fast(),
+  reporter: strong(),
+  question_guard: fast(),
+  plan_key: fast(),
+  sql_key: fast(),
+  arbiter: strong(),
+  answer_writer: fast(),
+  judge: strong(),
 };

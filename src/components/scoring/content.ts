@@ -100,7 +100,7 @@ export const FILTER: FilterCheck[] = [
     state: "passed",
     badge: "Passed",
     evidence: [
-      { text: "Caps: $0.50 per audit, $0.05 per question." },
+      { text: "Caps: $1.00 per audit, $0.60 per question; at most 20,000 tokens in and out per agent call." },
       { text: "Global stop: spend can never pass the stop line." },
       {
         text: "5 audits and 30 questions a day per visitor.",

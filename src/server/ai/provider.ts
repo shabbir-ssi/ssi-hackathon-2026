@@ -3,8 +3,9 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText, NoObjectGeneratedError, Output, type LanguageModel } from "ai";
 import { z } from "zod";
 import { env } from "@/lib/env";
+import { TooLargeError } from "@/lib/errors";
 import type { RunBudget } from "../budget/run-budget";
-import { ROLE_CONFIG, type AgentRole, type Tier } from "./models";
+import { ROLE_CONFIG, TOKEN_LIMIT, type AgentRole, type Tier } from "./models";
 import { costUsd, gatewayCost, worstCaseUsd } from "./prices";
 import { Limiter, withRateLimitRetry } from "./throttle";
 
@@ -150,6 +151,20 @@ function generate<T>(request: AgentRequest<T>, tier: Tier, options: CallerOption
   );
 }
 
+/** Rough token count of a request (3 characters per token, the same estimate the budget hold uses). */
+export const inputTokens = (request: AgentRequest<unknown>) =>
+  Math.ceil((withSchema(request.system, request.schema).length + request.prompt.length) / 3);
+
+/** Every call may read at most TOKEN_LIMIT tokens: a larger input fails fast with a plain message. */
+function checkInput(request: AgentRequest<unknown>): void {
+  const tokens = inputTokens(request);
+  if (tokens > TOKEN_LIMIT) {
+    throw new TooLargeError(
+      `${request.role}: the input is about ${tokens.toLocaleString("en-US")} tokens, over the ${TOKEN_LIMIT.toLocaleString("en-US")}-token limit per agent call.`,
+    );
+  }
+}
+
 async function attempt<T>(
   request: AgentRequest<T>,
   tier: Tier,
@@ -198,6 +213,7 @@ const plan = (tier: Tier): Tier[] => (tier === "fast" ? ["fast", "fast", "strong
 export function createCaller(options: CallerOptions) {
   const limiter = options.limiter ?? new Limiter();
   return async function call<T>(request: AgentRequest<T>): Promise<CallResult<T>> {
+    checkInput(request as AgentRequest<unknown>);
     const config = ROLE_CONFIG[request.role];
     let last: unknown;
     let limit = config.maxOutputTokens;
@@ -209,8 +225,8 @@ export function createCaller(options: CallerOptions) {
       } catch (error) {
         if (!(error instanceof SchemaFailure)) throw error;
         last = error;
-        // A reply cut off at the limit gets one doubled limit on the next attempt, instead of the same wall.
-        if (error.cutOff) limit = config.maxOutputTokens * 2;
+        // A reply cut off at the limit gets one doubled limit on the next attempt (never above TOKEN_LIMIT).
+        if (error.cutOff) limit = Math.min(config.maxOutputTokens * 2, TOKEN_LIMIT);
         await options.onCall?.(error.record);
       }
     }
