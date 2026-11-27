@@ -5,7 +5,7 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import type { RunBudget } from "../budget/run-budget";
 import { ROLE_CONFIG, type AgentRole, type Tier } from "./models";
-import { costUsd, worstCaseUsd } from "./prices";
+import { costUsd, gatewayCost, worstCaseUsd } from "./prices";
 import { Limiter, withRateLimitRetry } from "./throttle";
 
 /**
@@ -133,6 +133,7 @@ function generate<T>(request: AgentRequest<T>, tier: Tier, options: CallerOption
         output: undefined,
         text: error.text ?? "",
         finishReason: error.finishReason ?? "unknown",
+        response: { headers: error.response?.headers },
         usage: {
           inputTokens: error.usage?.inputTokens,
           outputTokens: error.usage?.outputTokens,
@@ -160,7 +161,8 @@ async function attempt<T>(
       outputTokens: result.usage.outputTokens ?? 0,
       cachedInputTokens: result.usage.inputTokenDetails.cacheReadTokens ?? 0,
     };
-    const cost = costUsd(tier, usage);
+    // The gateway's own figure when it reports one; otherwise tokens × the price table.
+    const cost = gatewayCost(result.response.headers) ?? costUsd(tier, usage);
     options.budget.add(cost);
     const record: CallRecord = {
       role: request.role,

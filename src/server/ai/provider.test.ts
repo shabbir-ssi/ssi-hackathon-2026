@@ -3,7 +3,7 @@ import { z } from "zod";
 import { BudgetError } from "@/lib/errors";
 import { recordedModels, RECORDED_USAGE } from "../../../evals/harness/recorded";
 import { RunBudget } from "../budget/run-budget";
-import { costUsd, PRICES, worstCaseUsd } from "./prices";
+import { costUsd, gatewayCost, PRICES, worstCaseUsd } from "./prices";
 import { createCaller, type CallRecord } from "./provider";
 
 const schema = z.strictObject({ pack: z.string(), confidence: z.number() });
@@ -12,7 +12,15 @@ const request = { role: "domain_classifier" as const, system: "classify", prompt
 describe("prices", () => {
   it("computes cost from the price table, cached tokens at the cache rate", () => {
     expect(costUsd("fast", { inputTokens: 1_000_000, outputTokens: 0 })).toBe(PRICES.fast.input);
-    expect(costUsd("strong", { inputTokens: 1000, outputTokens: 200, cachedInputTokens: 1000 })).toBe(0.0033);
+    expect(costUsd("strong", { inputTokens: 1000, outputTokens: 200, cachedInputTokens: 1000 })).toBe(
+      0.00242,
+    );
+  });
+
+  it("prefers the gateway's own cost header when it is present", () => {
+    expect(gatewayCost({ "x-litellm-response-cost": "8.14e-05" })).toBe(0.000081);
+    expect(gatewayCost({})).toBeNull();
+    expect(gatewayCost(undefined)).toBeNull();
     expect(worstCaseUsd("fast", 3000, 400)).toBeGreaterThan(
       costUsd("fast", { inputTokens: 1000, outputTokens: 0 }),
     );
