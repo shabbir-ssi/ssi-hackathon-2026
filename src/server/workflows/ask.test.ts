@@ -3,7 +3,7 @@ import { RefusedError } from "@/lib/errors";
 import { askReplies, ORDERS_CUBE, ordersDataset, type AskScript } from "../../../evals/harness/ask-fixture";
 import { recordedModels } from "../../../evals/harness/recorded";
 import { createCaller } from "../ai/provider";
-import { RunBudget } from "../budget/run-budget";
+import { CAPS, RunBudget } from "../budget/run-budget";
 import { askPipeline, plain } from "./ask";
 
 /** T-12 (AC-12) and the AC-22 answer types, on recorded agents. */
@@ -14,7 +14,7 @@ const table = first;
 
 async function askWith(question: string, script: AskScript = {}) {
   const models = recordedModels(askReplies(script));
-  const call = createCaller({ models, budget: new RunBudget(0.05) });
+  const call = createCaller({ models, budget: new RunBudget(CAPS.question) });
   const answer = await askPipeline(call, {
     question,
     dataset,
