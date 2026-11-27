@@ -1,27 +1,129 @@
 # Two-Key Data Auditor
 
-Upload a spreadsheet, CSV, JSON or XML file from finance, sales, HR, projects or anything else. Two-Key audits
-it, models it as a data cube, and answers plain-English questions about it. Every finding and every answer is
-computed by code along two independent paths and shown with its working.
+**Find what's wrong with a business file, and ask it questions you can trust.**
 
-- **Spec:** [`docs/specs/SPEC-S-0001-two-key-app.md`](docs/specs/SPEC-S-0001-two-key-app.md)
-- **Architecture:** [`docs/architecture.md`](docs/architecture.md) · **Security:** [`docs/security.md`](docs/security.md) · **Evals:** [`docs/evals.md`](docs/evals.md) · **Decisions:** [`docs/decisions/`](docs/decisions)
+Upload a ledger, invoice list, sales export, HR list or timesheet (Excel, CSV, JSON or XML). Two-Key audits it
+for errors and risks, models it as a data cube, and answers plain-English questions about it. AI agents plan
+the work, but **every number is computed by code**, and every answer is worked out **two independent ways**
+and compared before you see it. Each finding comes with its method, the exact cells and the proof alongside.
+Personal data is masked, files are parsed in your browser, and everything is deleted after 72 hours.
+
+| | |
+|---|---|
+| **Spec** | [`docs/specs/SPEC-S-0001-two-key-app.md`](docs/specs/SPEC-S-0001-two-key-app.md) (also served by the app at `/spec`) |
+| **More docs** | [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Evals](docs/evals.md) · [Decisions](docs/decisions) |
+| **Stack** | Next.js 16 · React 19 · Tailwind 4 · TypeScript · Vercel AI SDK + Workflows · Supabase Postgres · LiteLLM (Claude Haiku and Sonnet) |
+
+---
+
+## Contents
+
+1. [Why two keys?](#why-two-keys)
+2. [Main features](#main-features)
+3. [How it works](#how-it-works)
+4. [Architecture](#architecture)
+5. [Flow charts](#flow-charts)
+6. [The agents](#the-agents)
+7. [Domain packs](#domain-packs)
+8. [Safety, privacy and cost](#safety-privacy-and-cost)
+9. [Run it locally](#run-it-locally)
+10. [Checks and tests](#checks-and-tests)
+11. [Deploy](#deploy-vercel)
+12. [Project layout](#project-layout)
+
+---
+
+## Why two keys?
+
+A general AI assistant asked "what's our total spend with the top vendor?" may compute the number, or may guess
+it. You can't tell which. Two-Key never lets a model produce a number:
+
+- **Key 1** — an agent picks a metric, groups and filters from a fixed catalogue; **code** computes it from the cube.
+- **Key 2** — a separate agent writes one SQL query without seeing key 1; a **sandbox** runs it on a copy of the data.
+- **Code compares them.** If they agree, the answer is marked *verified by two keys*. If not, an arbiter picks the
+  verified result or asks you — it never invents a third number.
+
+The same idea runs through the audit: agents **propose** findings by naming a check, and code **re-runs** that
+exact check before anything is shown. Rejected proposals stay visible, struck through, with the reason.
+
+## Main features
+
+| Feature | What you get |
+|---|---|
+| **Automatic audit** | Data quality, spreadsheet forensics (broken ranges, hard-coded formulas, IDs turned into dates, files cut off at Excel's row limit), statistics and your domain's standard checks — each re-run by code before it's shown |
+| **A real data cube** | Kimball grain, facts and dimensions with correct additivity (headcount is never summed across months), ratios rebuilt from their parts, every total tied out to the raw data; exports as an Apache Ossie semantic model |
+| **Ask in plain English** | Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons, answered by two independent keys; honest "not answerable from this file" or "did you mean…?" when that's the truth |
+| **Eight domain packs** | General ledger, payables, receivables, sales orders, sales pipeline, HR, projects & timesheets, and generic |
+| **Shows all its working** | An animated flow of how each audit ran, every agent and model call with tokens, cost and time, formulas and thresholds, guardrails that fired, eval results and a plain list of limits |
+| **Private by design** | Parsed in the browser, personal values masked before any model sees them, special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
+| **Cheap and capped** | About $0.03–0.07 per audit and well under a cent per question, with real costs read from the AI gateway; pre-run samples and repeat questions cost nothing |
+| **Try without uploading** | Four pre-run samples (staff list, general ledger, supplier invoices, consulting timesheets) open instantly |
+| **Light and dark** | A System / Light / Dark switch, remembered per browser |
+
+The app's own pages explain more: **Features** (`/features`), **Scoring** (`/scoring`), **Why trust this**
+(`/trust`, every eval case and result) and **Spec File** (`/spec`).
 
 ## How it works
 
-1. **The browser** parses and checks the file (signature, size, nesting, zip caps, XXE) and sends only the
-   compressed canonical dataset. The original file never leaves the device.
-2. **Code** profiles the data, masks personal values and builds a 1–2K-token data card: the only view of the data
-   a model ever sees.
-3. **Agents** choose the domain, design the cube, plan the audit and propose findings. **Code** builds the cube,
-   runs every check, re-runs each proposed finding before showing it, and blocks any number it can't trace.
-4. **Ask:** a metric plan on the cube and an independent SQL query in a sandbox answer each question; code
-   compares them, and an arbiter runs only when they disagree.
+```mermaid
+flowchart LR
+  U(["You"]) -->|"drop a file"| B["Browser<br/>parse · safety checks · compress"]
+  B -->|"canonical dataset only"| P["Profile + mask<br/>data card"]
+  P --> D["Domain + cube<br/>design and tie-out"]
+  D --> A["Audit<br/>checks · specialists · verifier · skeptic"]
+  A --> R["Report<br/>every number traced"]
+  R --> S["Result screen<br/>findings · cube · flow · usage"]
+  S -->|"ask a question"| Q["Two keys<br/>plan ∥ SQL → compare"]
+  Q --> S
+```
+
+1. **The browser** parses and checks the file (signature, size, nesting, zip caps, XXE) and sends only a
+   compressed canonical dataset. The original file never leaves your device.
+2. **Code** profiles the data, masks personal values and builds a small data card (1–2K tokens): the only view of
+   the data a model ever sees — never raw rows.
+3. **Agents** pick the domain, design the cube, plan the audit and propose findings. **Code** builds the cube, runs
+   every check, re-runs each proposed finding, and blocks any number in the report it can't trace.
+4. **Ask:** two independent keys answer each question; code compares them; an arbiter runs only on disagreement.
+
+## Architecture
+
+One Next.js app on Vercel. A framework-free TypeScript engine does every calculation; durable Vercel Workflows
+run the audit; agents talk to Claude through a LiteLLM gateway; Supabase Postgres stores everything.
+
+```mermaid
+flowchart LR
+  B["Browser<br/>parse + compress file"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
+  API --> WF["Vercel Workflows"]
+  WF --> ENG["Engine<br/>profile · cube · detectors · verify · grounding"]
+  WF --> AG["Agents (AI SDK)"]
+  AG -->|"OpenAI-compatible"| GW["LiteLLM gateway<br/>Claude Haiku · Sonnet"]
+  WF --> SQL["SQLite sandbox<br/>(child process, 2 s kill)"]
+  WF <--> DB[("Supabase Postgres")]
+  CRON["Vercel Cron (daily)"] --> DB
+```
+
+| Layer | Path | Rule |
+|---|---|---|
+| Pages and API | `src/app` | Thin: validate input, call a server module, shape the response |
+| UI | `src/components` | Primitives in `ui/`; feature components compose them |
+| Engine | `src/engine` | Pure TypeScript, deterministic; no React, Next or Node-only APIs |
+| Domain packs | `src/packs` | Data: roles, checks, fixed-formula metrics, suggested questions |
+| Server | `src/server` | Agents, workflows, SQL sandbox, budget, guards, cache, database |
+| Shared | `src/lib` | Env, errors, formatting, ids, logging |
+
+Dependencies point one way: `app` → `server` → `engine`/`packs` → `lib`.
+
+Five product rules hold everywhere: **the model never computes a number** · **no raw rows to a model** ·
+**file content and questions are untrusted data** · **server-only data access** · **the model picks, code defines**
+(metrics, detectors and methods come only from a fixed catalogue).
+
+## Flow charts
+
+Agents are rounded (`fast` = Claude Haiku, `strong` = Claude Sonnet); code steps are square. Both charts are
+generated from `src/server/workflows/graph.ts` — the same source as the in-app flow and Agents tab — and a unit
+test fails if they drift.
 
 ### Audit flow
-
-Agents are rounded (`fast` = Haiku-class, `strong` = Sonnet-class); code steps are square. Generated from
-`src/server/workflows/graph.ts`; a unit test fails if this diagram drifts.
 
 ```mermaid
 flowchart LR
@@ -74,40 +176,138 @@ flowchart LR
   arbiter --> answer_writer
 ```
 
-## Stack
+Before the question guard, a **code screen** refuses injection attempts, raw-data requests and questions naming
+one person without calling any model.
 
-Next.js 16 (App Router, Cache Components) · React 19 · Tailwind CSS 4 · TypeScript (strict) · Vercel AI SDK +
-Vercel Workflows · Supabase Postgres (Drizzle) · LiteLLM gateway (Claude Haiku and Sonnet) · Vitest · Playwright.
+## The agents
 
-## Run locally
+Twelve agents, each with one job, a Zod output schema and a fixed prompt (`src/server/agents/`). Each hands its
+work to code that checks it before the next step.
 
-Requirements: Node 24+, Bun 1.3+, a local Postgres for tests.
+| # | Agent | Flow | Model | What it does | Checked by code |
+|---|---|---|---|---|---|
+| 1 | Semantic typer | Audit | fast | Labels what each column measures: money, percent, hours, ids, dates | Personal and special-category columns keep their mask |
+| 2 | Domain classifier | Audit | fast | Picks the business domain with a confidence and reasons | Required columns must exist; below 0.6 → generic and you choose |
+| 3 | Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; 2 attempts with feedback |
+| 4 | Orchestrator | Audit | strong | Chooses the specialists and extra checks for this file | Catalogue checks only; the pack's own checks always run |
+| 5 | Specialists | Audit | fast | Domain, integrity, formula and statistics reviewers propose findings | The verifier re-runs every proposed check |
+| 6 | Skeptic | Audit | fast | Challenges proven findings like a senior auditor | May only lower a severity or reject, always with a reason |
+| 7 | Reporter | Audit | strong | Writes the summary with `{{placeholders}}` for every number | Grounding check: an untraced number blocks the report |
+| 8 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen runs first |
+| 9 | Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics | Executed by code; compared with key 2 |
+| 10 | Key 2: SQL | Ask | fast | One SQLite `SELECT`, without seeing key 1 | SQL parser and sandbox (no personal columns, 2 s kill) |
+| 11 | Arbiter | Ask | strong | Runs only when the keys disagree | Must pick a verified result or ask you |
+| 12 | Answer writer | Ask | fast | Puts the verified result into a sentence | Grounding check |
+
+**Reliability:** every call has a token limit, timeout and temperature per role (`src/server/ai/models.ts`). A
+malformed reply is retried once, then sent to the strong model; a reply cut off at the token limit is retried
+with double the limit. If one key fails, the other answers alone; if both fail, you get a plain message, never a
+crash.
+
+## Domain packs
+
+A pack is data, not code paths: the columns it understands, the checks it runs and its metrics with fixed
+formulas (`src/packs/`). The classifier picks a pack; it can never add a check or change a formula.
+
+| Pack | Example checks |
+|---|---|
+| General ledger | Debits equal credits per entry, trial balance nets to zero, period-end and post-closing entries, unusual users, round amounts, first-digit (Benford) screen |
+| Accounts payable | Duplicate payments, duplicate vendors (one supplier spelt several ways), first-digit (Benford) screen; three-way-match coverage and days to pay |
+| Accounts receivable | Invoices dated before the customer existed, negative or zero invoices, credit-note spikes; ageing buckets, DSO and overdue |
+| Sales orders | Negative quantities, price outliers, discount outliers, orders outside trading days |
+| Sales pipeline | Stage dates out of order, deals closed without a close date, win rate and cycle time |
+| HR | Duplicate employee IDs, leavers before joining, reporting loops, impact ratio (four-fifths rule), UK gender pay gap — groups under 5 hidden |
+| Projects & timesheets | More than 24 hours per person per day, hours on closed projects, weekend entries, unapproved entries; utilization, realization |
+| Generic | Completeness, duplicates, error values, totals that don't tie out, data cut off at a format limit, instruction-like text in cells |
+
+## Safety, privacy and cost
+
+| Area | Control |
+|---|---|
+| Files | Type signature check; size, row, column and sheet caps; XML DOCTYPE rejected; zip-bomb and macro workbooks refused; parsed in the browser, never stored |
+| Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings; code screen + question guard on every question |
+| SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy without personal columns, killed after 2 seconds |
+| Personal data | Masked before any model sees it; special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
+| Secrets | Read only through `env()` on the server; nothing secret uses `NEXT_PUBLIC_`; CI fails on committed keys |
+| Spend | Hard caps of **$0.50 per audit** and **$0.05 per question**, a global stop line, 5 audits and 30 questions a day per visitor, a passcode gate |
+| Retention | Uploads, cubes and answers are deleted after **72 hours** by a daily cron |
+
+**Typical cost** (real figures from the gateway): an audit is about 10 model calls, 3 on the strong model, for
+**$0.03–0.07**; a question is 4 fast calls for **under $0.01**; samples and repeated questions are **free**. The
+remaining AI budget is shown on the home page.
+
+## Run it locally
+
+**You need:** Node 24+, Bun 1.3+, a Supabase (or any Postgres) database, and a LiteLLM gateway key with a fast
+and a strong Claude model. A local Postgres is only needed for the database tests.
 
 ```sh
 bun install
-cp .env.example .env.local        # fill in values; never commit this file
-bun run db:migrate                # apply migrations to DATABASE_URL
-bun run dev                       # http://localhost:3000
+cp .env.example .env.local      # fill in the values below; never commit this file
+bun run db:migrate              # create tables, row-level security and the budget row
+bun run dev                     # http://localhost:3000
 ```
 
-## Checks
+| Variable | What it is |
+|---|---|
+| `LITELLM_BASE_URL` | Your LiteLLM gateway, OpenAI-compatible, ending in `/v1` |
+| `LITELLM_API_KEY` | Gateway key (its remaining budget is shown in the app) |
+| `MODEL_FAST` / `MODEL_STRONG` | Model names on the gateway, e.g. a Claude Haiku and a Claude Sonnet |
+| `DATABASE_URL` | Postgres connection string (Supabase transaction pooler works) |
+| `APP_PASSCODE` | One shared passcode visitors enter before uploading or asking |
+| `SESSION_SECRET` | 32+ random characters for signing the session cookie |
+| `CRON_SECRET` | 16+ random characters protecting the daily clean-up route |
+| `TEST_DATABASE_URL` | Tests only: a local Postgres, never the real database |
+
+The four samples open without a passcode or any model call, so you can look around before configuring the AI.
+
+## Checks and tests
 
 ```sh
-bun run check        # typecheck, lint, format, unit tests, duplicate code
-bun run evals:ci     # deterministic eval suites (no model calls; also run by `bun run build`)
-bun run e2e          # Playwright at 375 px light/dark and desktop (build first)
+bun run check        # typecheck · lint (complexity ≤ 10, ≤ 60 lines per function, ≤ 400 per file) · format · unit tests · duplicate code (0 allowed)
+bun run evals:ci     # deterministic eval suites, no model calls (also run by `bun run build`)
+bun run e2e          # Playwright: phone light/dark and desktop (build first)
 bun run evals:ai     # live agent evals through the gateway (about $1; on demand)
-bun run samples      # rebuild the four pre-run samples with the real models
+bun run samples      # rebuild the four samples with the real models (add --only <id> for one)
 ```
 
-Database tests read `TEST_DATABASE_URL` (a local Postgres), never the real project.
+The eval suites that gate every build:
+
+| Suite | What it proves |
+|---|---|
+| Math | The statistics engine matches NIST's certified reference results |
+| Detectors | Every detector finds its planted defect in 40 seeded files and stays quiet on the clean twins |
+| Domains | Each pack's checks fire on their planted defects; each metric matches an independently computed answer |
+| Golden Q&A | Both keys agree with answers computed independently |
+| Determinism | The same file audited five times gives identical results |
+
+Results are listed case by case on the app's **Why trust this** page.
 
 ## Deploy (Vercel)
 
-1. Create the Vercel project with **Node.js 24** and connect this repo.
-2. Set the environment variables named in `.env.example` (Production and Preview).
-3. Run `bun run db:migrate` once against the production `DATABASE_URL` (creates tables, RLS and the budget row).
-4. Deploy; check `GET /api/health`, run one audit and one question.
+1. Create a Vercel project on **Node.js 24** and connect this repo.
+2. Add the environment variables above (Production and Preview).
+3. Run `bun run db:migrate` once against the production `DATABASE_URL`.
+4. Deploy, then check `GET /api/health`, open a sample, run one audit and ask one question.
+
+The daily clean-up cron is configured in `vercel.json`.
+
+## Project layout
+
+```
+src/
+  app/            pages (/, /features, /scoring, /trust, /spec, /runs/[id]) and API routes
+  components/     ui primitives, upload, result (flow, cards, panels), ask, marketing, scoring, shell
+  engine/         parse, profile, statistics, cube, detectors, verify, grounding, export — pure TypeScript
+  packs/          the eight domain packs
+  server/         ai (provider, models, prices), agents, workflows, sql sandbox, budget, guards, cache, db
+  lib/            env, errors, format, ids, log, product copy
+evals/            eval suites, fixtures, recorded-model harness, sample builder
+samples/          four pre-run samples and the script that generates their fictional data
+tests/e2e/        Playwright
+docs/             spec, architecture, security, evals, decisions (ADRs)
+drizzle/          database migrations
+```
 
 ## Data credits
 
@@ -116,4 +316,4 @@ reference datasets are public domain.
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE).
+MIT — see [`LICENSE`](LICENSE).
