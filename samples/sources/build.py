@@ -91,7 +91,7 @@ def timesheets():
             hours = rng.choice([6, 7, 7.5, 8, 8])
             billable = "No" if project == "Internal" else "Yes"
             rows.append([person, project, when.isoformat(), hours, billable, 8, rate, round(hours * rate * rng.uniform(0.75, 1.0), 2) if billable == "Yes" else 0, rng.choice(["Yes"] * 19 + ["No"]), projects[project]])
-    rows.append(["Dev Rao", "Atlas", "2026-09-15", 17, "Yes", 0, 130, 2210, "Yes", "2026-12-31"])  # with the day's other entry: over 24 h
+    rows.append(["Dev Rao", "Atlas", "2026-09-15", 18, "Yes", 0, 130, 2340, "Yes", "2026-12-31"])  # with the day's other entry: over 24 h
     rows.append(["Fay Lin", "Hermes", "2026-10-03", 6, "Yes", 0, 105, 630, "Yes", "2026-12-31"])  # a Saturday
     write("timesheets.csv", ["employee", "project", "work_date", "hours", "billable", "available_hours", "standard_rate", "billed_value", "approved", "project_close"], rows)
 

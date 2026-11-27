@@ -24,6 +24,31 @@ function standardValue(c: PackContext): number {
   }, 0);
 }
 
+/** Person-days whose hours add up to more than `limit`: an aggregate count, so no one is named. */
+export function personDaysOver(c: PackContext, limit: number): number {
+  const people = values(c, "person");
+  const dates = values(c, "work_date");
+  const hours = values(c, "hours");
+  const totals = new Map<string, number>();
+  allRows(c).forEach((r) => {
+    const h = hours[r] ?? null;
+    if (!isNumber(h)) return;
+    const key = `${String(people[r])}\u0000${String(dates[r])}`;
+    totals.set(key, (totals.get(key) ?? 0) + h);
+  });
+  return [...totals.values()].filter((t) => t > limit).length;
+}
+
+/** Hours on rows whose work date falls outside Monday–Friday (UTC day of the ISO date). */
+export function weekendHours(c: PackContext): number {
+  const dates = values(c, "work_date");
+  const weekend = allRows(c).filter((r) => {
+    const day = new Date(`${String(dates[r]).slice(0, 10)}T00:00:00Z`).getUTCDay();
+    return Number.isInteger(day) && !WEEKDAYS.includes(day);
+  });
+  return sumAt(c, "hours", weekend);
+}
+
 export const projects: Pack = {
   id: "projects",
   label: "Projects & timesheets",
@@ -75,6 +100,20 @@ export const projects: Pack = {
       compute: (c) => total(c, "hours"),
     },
     {
+      id: "person_days_over_24h",
+      label: "Person-days over 24 hours",
+      formula: "count of (person, work date) pairs whose Σ hours > 24",
+      needs: ["person", "work_date", "hours"],
+      compute: (c) => personDaysOver(c, 24),
+    },
+    {
+      id: "weekend_hours",
+      label: "Weekend hours",
+      formula: "Σ hours where the work date is a Saturday or Sunday",
+      needs: ["work_date", "hours"],
+      compute: weekendHours,
+    },
+    {
       id: "billable_utilization",
       label: "Billable utilization",
       formula: "Σ billable hours ÷ Σ available hours × 100",
@@ -97,10 +136,10 @@ export const projects: Pack = {
     },
   ],
   questions: [
-    "What is billable utilization by person?",
+    "What is overall billable utilization?",
     "Which projects have the lowest realization?",
     "Who logged more than 24 hours in a day?",
     "How many hours were logged on weekends?",
-    "What is the margin by project?",
+    "How many hours were logged by project each month?",
   ],
 };

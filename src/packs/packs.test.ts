@@ -34,6 +34,17 @@ describe("running a pack", () => {
     expect(run).toThrow(/Invoice number, Vendor, Invoice date, Amount/);
   });
 
+  it("counts person-days over 24 hours, summing a person's entries for the day", async () => {
+    const file = join(process.cwd(), "samples", "sources", "timesheets.csv");
+    const dataset = await parseFile(new Uint8Array(readFileSync(file)), "timesheets.csv");
+    const [t] = dataset.tables;
+    if (!t) throw new Error("no table");
+    const run = runPack(getPack("projects"), dataset, t.id, "2026-11-27");
+    expect(run.metrics.find((m) => m.id === "person_days_over_24h")?.value).toBe(1);
+    // The one planted Saturday entry (Fay Lin, 2026-10-03, 6 hours).
+    expect(run.metrics.find((m) => m.id === "weekend_hours")?.value).toBe(6);
+  });
+
   it("runs the generic pack on any table", () => {
     const t = table("misc", ["name", "colour"], [["a", "red"]]);
     const result = runPack(
