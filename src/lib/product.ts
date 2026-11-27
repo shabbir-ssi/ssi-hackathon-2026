@@ -16,3 +16,31 @@ export const PRODUCT = {
 } as const;
 
 export const retentionText = `${PRODUCT.retentionHours} hours`;
+
+/** One main-nav entry: an app route, or an outside page that opens in a new tab. */
+export interface NavLink {
+  label: string;
+  href: string;
+  external: boolean;
+}
+
+/** Main navigation, in display order: the app's own pages first, then the published write-ups. */
+export const NAV_LINKS: readonly NavLink[] = [
+  { label: "Audit a file", href: "/", external: false },
+  { label: "Features", href: "/features", external: false },
+  { label: "Scoring", href: "/scoring", external: false },
+  { label: "Why trust this", href: "/trust", external: false },
+  { label: "Research Artifact", href: "https://claude.ai/artifact/2G9yv2t32hiN78gWueXRht", external: true },
+  { label: "Technical Artifact", href: "https://claude.ai/artifact/MnPGWKZ3Wcs2gZfjbEaTWw", external: true },
+  { label: "Spec File", href: "/spec", external: false },
+];
+
+/** The binding spec, served by the app at /spec (formatted) and /spec/raw (Markdown) — the repo is private. */
+export const SPEC_FILE = "docs/specs/SPEC-S-0001-two-key-app.md";
+
+/** True when `href` is the page at `pathname` or one of its children ("/" only matches itself). */
+export function isActivePath(href: string, pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

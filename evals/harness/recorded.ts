@@ -11,9 +11,15 @@ export interface Turn {
   tier: Tier;
   system: string;
   prompt: string;
+  maxOutputTokens?: number;
 }
 
 export type Responder = (turn: Turn) => unknown;
+
+/** A reply that stops at the token limit (finish reason "length"), as a long answer does on a tight cap. */
+export class CutOff {
+  constructor(readonly text: string) {}
+}
 
 export const RECORDED_USAGE = { inputTokens: 1000, outputTokens: 200 } as const;
 
@@ -30,12 +36,19 @@ function mock(tier: Tier, respond: Responder, log: Turn[]): MockLanguageModelV4 
   return new MockLanguageModelV4({
     doGenerate: async (options) => {
       const messages = options.prompt as unknown as PromptPart[];
-      const turn = { tier, system: textOf(messages, "system"), prompt: textOf(messages, "user") };
+      const turn = {
+        tier,
+        system: textOf(messages, "system"),
+        prompt: textOf(messages, "user"),
+        ...(options.maxOutputTokens === undefined ? {} : { maxOutputTokens: options.maxOutputTokens }),
+      };
       log.push(turn);
       const reply = respond(turn);
+      const cut = reply instanceof CutOff;
+      const text = cut ? reply.text : typeof reply === "string" ? reply : JSON.stringify(reply);
       return {
-        content: [{ type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply) }],
-        finishReason: { unified: "stop", raw: undefined },
+        content: [{ type: "text", text }],
+        finishReason: { unified: cut ? "length" : "stop", raw: undefined },
         usage: {
           inputTokens: {
             total: RECORDED_USAGE.inputTokens,

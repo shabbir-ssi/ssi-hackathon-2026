@@ -4,7 +4,7 @@ Upload a spreadsheet, CSV, JSON or XML file from finance, sales, HR, projects or
 it, models it as a data cube, and answers plain-English questions about it. Every finding and every answer is
 computed by code along two independent paths and shown with its working.
 
-- **Spec:** [`specs/SPEC-S-0001-two-key-app.md`](specs/SPEC-S-0001-two-key-app.md)
+- **Spec:** [`docs/specs/SPEC-S-0001-two-key-app.md`](docs/specs/SPEC-S-0001-two-key-app.md)
 - **Architecture:** [`docs/architecture.md`](docs/architecture.md) · **Security:** [`docs/security.md`](docs/security.md) · **Evals:** [`docs/evals.md`](docs/evals.md) · **Decisions:** [`docs/decisions/`](docs/decisions)
 
 ## How it works

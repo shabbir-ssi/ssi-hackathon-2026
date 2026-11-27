@@ -74,7 +74,11 @@ const errorText = (error: unknown) =>
 
 /** A reply that arrived (and cost tokens) but did not match the agent's schema. */
 export class SchemaFailure extends Error {
-  constructor(readonly record: CallRecord) {
+  constructor(
+    readonly record: CallRecord,
+    /** True when the reply stopped at the token limit, so a retry should allow a longer one. */
+    readonly cutOff = false,
+  ) {
     super(`${record.role}: ${record.error ?? "the reply did not match the schema"}`);
   }
 }
@@ -92,13 +96,14 @@ function readOutput<T>(
   result: { output: unknown; text: string },
   schema: z.ZodType<T>,
 ): { ok: true; output: T } | { ok: false; error: string } {
+  let candidate: unknown;
   try {
-    if (result.output !== undefined) return { ok: true, output: result.output as T };
+    candidate = result.output;
   } catch {
-    // The SDK could not parse the reply (e.g. fenced JSON): parse and validate it here instead.
+    // The SDK could not parse the reply (e.g. fenced JSON or prose first): parse the text here instead.
   }
   try {
-    const parsed = schema.safeParse(extractJson(result.text));
+    const parsed = schema.safeParse(candidate ?? extractJson(result.text));
     return parsed.success
       ? { ok: true, output: parsed.data }
       : {
@@ -114,16 +119,17 @@ function readOutput<T>(
 }
 
 /** One model call in JSON mode; a reply the SDK rejects comes back as unparsed text instead of throwing. */
-function generate<T>(request: AgentRequest<T>, tier: Tier, options: CallerOptions) {
+function generate<T>(request: AgentRequest<T>, tier: Tier, options: CallerOptions, maxOutputTokens: number) {
   const config = ROLE_CONFIG[request.role];
   return withRateLimitRetry(() =>
     generateText({
       model: options.models.model(tier),
       system: withSchema(request.system, request.schema),
       prompt: request.prompt,
-      output: Output.object({ schema: request.schema }),
+      // JSON mode without a schema (the gateway can't enforce one); readOutput validates every reply.
+      output: Output.json(),
       temperature: config.temperature,
-      maxOutputTokens: config.maxOutputTokens,
+      maxOutputTokens,
       timeout: config.timeoutMs,
       maxRetries: 0,
     }).catch((error: unknown) => {
@@ -148,14 +154,14 @@ async function attempt<T>(
   request: AgentRequest<T>,
   tier: Tier,
   options: CallerOptions,
+  maxOutputTokens: number,
 ): Promise<CallResult<T>> {
-  const config = ROLE_CONFIG[request.role];
   const release = options.budget.hold(
-    worstCaseUsd(tier, request.system.length + request.prompt.length, config.maxOutputTokens),
+    worstCaseUsd(tier, request.system.length + request.prompt.length, maxOutputTokens),
   );
   const started = Date.now();
   try {
-    const result = await generate(request, tier, options);
+    const result = await generate(request, tier, options, maxOutputTokens);
     const usage = {
       inputTokens: result.usage.inputTokens ?? 0,
       outputTokens: result.usage.outputTokens ?? 0,
@@ -176,11 +182,10 @@ async function attempt<T>(
     };
     const read = readOutput(result, request.schema);
     if (!read.ok)
-      throw new SchemaFailure({
-        ...record,
-        ok: false,
-        error: `${read.error} (finish: ${result.finishReason})`,
-      });
+      throw new SchemaFailure(
+        { ...record, ok: false, error: `${read.error} (finish: ${result.finishReason})` },
+        result.finishReason === "length",
+      );
     return { ...record, output: read.output };
   } finally {
     release();
@@ -193,15 +198,19 @@ const plan = (tier: Tier): Tier[] => (tier === "fast" ? ["fast", "fast", "strong
 export function createCaller(options: CallerOptions) {
   const limiter = options.limiter ?? new Limiter();
   return async function call<T>(request: AgentRequest<T>): Promise<CallResult<T>> {
+    const config = ROLE_CONFIG[request.role];
     let last: unknown;
-    for (const tier of plan(ROLE_CONFIG[request.role].tier)) {
+    let limit = config.maxOutputTokens;
+    for (const tier of plan(config.tier)) {
       try {
-        const result = await limiter.run(() => attempt(request, tier, options));
+        const result = await limiter.run(() => attempt(request, tier, options, limit));
         await options.onCall?.(result);
         return result;
       } catch (error) {
         if (!(error instanceof SchemaFailure)) throw error;
         last = error;
+        // A reply cut off at the limit gets one doubled limit on the next attempt, instead of the same wall.
+        if (error.cutOff) limit = config.maxOutputTokens * 2;
         await options.onCall?.(error.record);
       }
     }

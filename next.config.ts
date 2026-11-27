@@ -5,8 +5,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // Files read from disk at request time: the committed samples and the eval results the trust pages show.
-  outputFileTracingIncludes: { "/*": ["./samples/*/result.json", "./evals/results/*.json"] },
+  // Files read from disk at request time: the committed samples, the eval results the trust pages show, and
+  // the spec served at /spec.
+  outputFileTracingIncludes: {
+    "/*": ["./samples/*/result.json", "./evals/results/*.json", "./docs/specs/*.md"],
+  },
   async headers() {
     return [
       {

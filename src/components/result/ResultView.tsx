@@ -3,19 +3,22 @@ import { Tabs, type Tab } from "@/components/ui/Tabs";
 import { PACKS } from "@/packs";
 import type { AuditResult } from "@/server/workflows/audit";
 import { AgentsPanel } from "./AgentsPanel";
+import { AuditFlow } from "./AuditFlow";
 import { CubePanel } from "./CubePanel";
 import { DomainChip } from "./DomainChip";
 import { EvalsPanel } from "./EvalsPanel";
+import { auditFlow, flowSummary } from "./flow-data";
 import { FindingsPanel } from "./FindingsPanel";
 import { GuardrailsPanel } from "./GuardrailsPanel";
 import { LiveProgress } from "./LiveProgress";
 import { MethodsPanel } from "./MethodsPanel";
 import { RisksPanel } from "./RisksPanel";
-import { SummaryStrip } from "./SummaryStrip";
+import { ResultHeading } from "./ResultHeading";
+import { SummaryCards } from "./SummaryCards";
 import type { ResultData } from "./types";
 import { UsagePanel } from "./UsagePanel";
 
-/** The result screen: header, summary strip and the nine panels (spec §5.6). */
+/** The result screen: headline, summary cards, the audit flow and the nine panels (spec §5.6). */
 type Run = Extract<ResultData["source"], { kind: "run" }> | null;
 
 function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
@@ -64,20 +67,30 @@ export function ResultView({ data }: { data: ResultData }) {
     return run ? <LiveProgress runId={run.runId} /> : null;
   if (!data.audit) return <NotFinished error={data.error} />;
   const audit = data.audit;
+  const nodes = auditFlow(data.steps, audit);
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <DomainChip
-          label={audit.domain.label}
-          confidence={audit.domain.confidence}
-          askUser={audit.domain.askUser}
-          uploadId={run?.uploadId ?? null}
-          packs={[...PACKS.values()].map((p) => ({ id: p.id, label: p.label }))}
-        />
-        <h2 className="font-heading text-xl font-semibold sm:text-2xl">{audit.report.headline}</h2>
-        <p className="max-w-3xl text-muted">{audit.report.summary}</p>
-      </div>
-      <SummaryStrip data={data} />
+    <div className="space-y-3">
+      <ResultHeading
+        chip={
+          <DomainChip
+            label={audit.domain.label}
+            confidence={audit.domain.confidence}
+            askUser={audit.domain.askUser}
+            uploadId={run?.uploadId ?? null}
+            packs={[...PACKS.values()].map((p) => ({ id: p.id, label: p.label }))}
+          />
+        }
+        headline={audit.report.headline}
+        summary={audit.report.summary}
+      />
+      <SummaryCards audit={audit} />
+      <AuditFlow
+        nodes={nodes}
+        summary={flowSummary(nodes)}
+        elapsedMs={data.elapsedMs}
+        costUsd={data.costUsd}
+        tokens={data.steps.reduce((n, s) => n + s.tokensIn + s.tokensOut, 0)}
+      />
       <Tabs tabs={buildTabs(data, audit, run)} />
     </div>
   );

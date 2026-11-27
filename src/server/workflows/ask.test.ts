@@ -123,6 +123,21 @@ describe("refusals before any key runs", () => {
   });
 });
 
+describe("graceful failure when a key's reply is unusable", () => {
+  it("answers from the other key when the SQL key never returns a valid query", async () => {
+    const { answer } = await askWith("What was total revenue?", { sql: "x" });
+    expect(answer).toMatchObject({ verifiedBy: "one_path", keys: { agree: false } });
+    expect(answer.keys?.detail).toMatch(/SQL key failed: the SQL key could not write a usable query/);
+  });
+
+  it("returns a plain 'too complex' answer, not an error, when both keys fail", async () => {
+    const { answer } = await askWith("What was total revenue?", { sql: "x", plan: { kind: "bogus" } });
+    expect(answer.verifiedBy).toBe("not_answerable");
+    expect(answer.text).toMatch(/too complex to answer reliably/);
+    expect(answer.result).toBeNull();
+  });
+});
+
 describe("plain", () => {
   it("strips placeholders and the punctuation they leave behind", () => {
     expect(plain("Total per day: {{x}}. Or by project: {{y}}.")).toBe("Total per day. Or by project.");

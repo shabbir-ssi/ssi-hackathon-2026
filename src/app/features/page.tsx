@@ -16,6 +16,7 @@ import {
 import { PackTable } from "@/components/marketing/PackTable";
 import { Section, SectionNav, TextTable } from "@/components/marketing/Section";
 import { KeyBudget } from "@/components/result/KeyBudget";
+import { RevealGroup, RevealItem } from "@/components/shell/Reveal";
 import { Card } from "@/components/ui/Card";
 import { PRODUCT } from "@/lib/product";
 
@@ -27,13 +28,15 @@ const SECTIONS: { id: string; title: string; intro?: string; body: ReactNode }[]
     id: "standout",
     title: "Why it stands out",
     body: (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <RevealGroup className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {STANDOUT.map((f) => (
-          <Card key={f.title} title={f.title}>
-            <p className="text-sm text-muted">{f.body}</p>
-          </Card>
+          <RevealItem key={f.title}>
+            <Card title={f.title} className="h-full">
+              <p className="text-sm text-muted">{f.body}</p>
+            </Card>
+          </RevealItem>
         ))}
-      </div>
+      </RevealGroup>
     ),
   },
   {
@@ -144,10 +147,12 @@ const SECTIONS: { id: string; title: string; intro?: string; body: ReactNode }[]
 
 export default function Features() {
   return (
-    <div className="space-y-10">
-      <div className="max-w-3xl space-y-3">
-        <h1 className="font-heading text-3xl font-bold">What {PRODUCT.name} does differently</h1>
-        <p className="text-muted">{PRODUCT.description.join(" ")}</p>
+    <div className="space-y-14">
+      <div className="rise-in max-w-3xl space-y-4">
+        <h1 className="font-heading text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl">
+          What {PRODUCT.name} does differently
+        </h1>
+        <p className="leading-relaxed text-muted">{PRODUCT.description.join(" ")}</p>
         <SectionNav items={SECTIONS} />
       </div>
       {SECTIONS.map((s) => (

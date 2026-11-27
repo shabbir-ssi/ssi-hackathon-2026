@@ -7,7 +7,7 @@ import { ground } from "@/engine/grounding/grounding";
 import { linkQuestion, type Link } from "@/engine/linker/linker";
 import { compareResults } from "@/engine/verify/compare";
 import type { MetricResult } from "@/packs/run";
-import type { Caller } from "../ai/provider";
+import { SchemaFailure, type Caller } from "../ai/provider";
 import { ask } from "../agents/agent";
 import { answerWriter } from "../agents/answer-writer";
 import { arbiter } from "../agents/arbiter";
@@ -66,16 +66,26 @@ const toResult = (sql: SqlResult): ResultTable => ({
   suppressed: 0,
 });
 
+/** An agent whose replies never matched its schema, even after retries, counts as failed (null), not a crash. */
+const orNull = <T>(work: Promise<T>) =>
+  work.catch((error: unknown) => (error instanceof SchemaFailure ? null : Promise.reject(error)));
+
 async function guard(call: Caller, input: AskInput, question: string): Promise<Answer | null> {
   const columns = input.table.columns
     .filter((c) => !c.specialCategory)
     .map((c) => `${c.id} (${c.physical})`)
     .join(", ");
-  const { output } = await ask(call, questionGuard, {
-    question,
-    columns,
-    metrics: input.metrics.map((m) => m.label),
-  });
+  const checked = await orNull(
+    ask(call, questionGuard, { question, columns, metrics: input.metrics.map((m) => m.label) }),
+  );
+  if (!checked) {
+    return done(question, {
+      verifiedBy: "not_answerable",
+      text: "This question couldn't be checked, so it wasn't run. Try asking it more simply.",
+      reason: "the question guard gave no usable decision",
+    });
+  }
+  const { output } = checked;
   if (output.decision === "refuse") {
     const alternative = output.alternative ? plain(output.alternative) : "";
     return done(question, {
@@ -111,21 +121,38 @@ export function plain(text: string): string {
     .trim();
 }
 
+const NO_PLAN: MetricPlan = {
+  kind: "none",
+  target: null,
+  groupBy: [],
+  filters: [],
+  order: null,
+  limit: null,
+  over: null,
+  missing: [],
+};
+
 async function runKeys(call: Caller, input: AskInput, question: string, links: Link[]) {
   const linked = links.map((l) => ({ word: l.word, kind: l.kind, target: l.target }));
   const [plan, sql] = await Promise.all([
-    ask(call, planKey, { question, catalogue: catalogue(input), linked }),
-    ask(call, sqlKey, { question, schema: schemaOf(input.dataset), linked }),
+    orNull(ask(call, planKey, { question, catalogue: catalogue(input), linked })),
+    orNull(ask(call, sqlKey, { question, schema: schemaOf(input.dataset), linked })),
   ]);
-  const planOutcome = executePlan(plan.output, {
-    table: input.table,
-    def: input.def,
-    packMetrics: input.metrics,
-  });
-  const sqlOutcome = await runSql(input.dataset, sql.output.sql).catch((error: unknown) =>
-    error instanceof RefusedError ? error : Promise.reject(error),
-  );
-  return { plan: plan.output, planOutcome, sql: sql.output.sql, sqlOutcome };
+  const planOutcome: PlanOutcome = plan
+    ? executePlan(plan.output, { table: input.table, def: input.def, packMetrics: input.metrics })
+    : { ok: false, reason: "the metric planner could not build a plan", missing: [] };
+  const sqlOutcome = sql
+    ? await runSql(input.dataset, sql.output.sql).catch((error: unknown) =>
+        error instanceof RefusedError ? error : Promise.reject(error),
+      )
+    : new RefusedError("the SQL key could not write a usable query");
+  return {
+    plan: plan?.output ?? NO_PLAN,
+    planOutcome,
+    sql: sql?.output.sql ?? "",
+    sqlOutcome,
+    bothFailed: !plan && !sql,
+  };
 }
 
 type Keys = Awaited<ReturnType<typeof runKeys>>;
@@ -272,5 +299,12 @@ export async function askPipeline(call: Caller, input: AskInput): Promise<Answer
   const stop = await guard(call, input, question);
   if (stop) return stop;
   const keys = await runKeys(call, input, question, linked.links);
+  if (keys.bothFailed) {
+    return done(question, {
+      verifiedBy: "not_answerable",
+      text: "This question was too complex to answer reliably. Try a narrower one: one measure, grouped by one thing, such as total hours by project.",
+      reason: "neither key produced a usable reply",
+    });
+  }
   return write(call, await decide(call, input, question, keys));
 }

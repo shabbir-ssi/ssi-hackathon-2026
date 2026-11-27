@@ -74,9 +74,13 @@ export function DomainChip({ label, confidence, askUser, uploadId, packs }: Prop
       </Badge>
       {uploadId ? (
         <>
-          <Button variant="quiet" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="min-h-6 rounded px-1 text-xs font-medium text-accent hover:underline"
+          >
             Change
-          </Button>
+          </button>
           <Dialog open={open} onClose={() => setOpen(false)} title="Which kind of data is this?">
             <DomainMenu uploadId={uploadId} packs={packs} askUser={askUser} onClose={() => setOpen(false)} />
           </Dialog>

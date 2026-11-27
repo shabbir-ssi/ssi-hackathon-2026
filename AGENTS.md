@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Two-Key Data Auditor — rules for coding agents
 
-The binding spec is `specs/SPEC-S-0001-two-key-app.md`. Read it before any change; this file and the
+The binding spec is `docs/specs/SPEC-S-0001-two-key-app.md`. Read it before any change; this file and the
 configs it lists win over the spec where they conflict (spec §0 rule 1).
 
 ## Product rules (never break)

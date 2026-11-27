@@ -54,9 +54,10 @@ export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
   specialist: fast(2500),
   skeptic: fast(3000),
   reporter: strong(1500),
-  question_guard: fast(400),
-  plan_key: fast(600),
-  sql_key: fast(600),
+  question_guard: fast(800),
+  // Measured 2026-11-27: simple questions need 100–250 output tokens, hard ones up to ~1,250.
+  plan_key: fast(1200),
+  sql_key: fast(2000),
   arbiter: strong(800),
   answer_writer: fast(500),
   judge: strong(1500),

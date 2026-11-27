@@ -62,11 +62,18 @@ async function context(database: Db, uploadId: string, asOf: string) {
   return { dataset, table, def, metrics, privacy: pack.id === "hr" || Boolean(def?.privacy) };
 }
 
+/**
+ * Only answers with a verified result are reused. Refusals and "can't answer" replies are re-asked, so an
+ * improved guard, metric or prompt takes effect instead of a stale refusal being served forever.
+ */
+const reusable = (answer: Pick<Answer, "verifiedBy">) =>
+  answer.verifiedBy === "two_keys" || answer.verifiedBy === "one_path";
+
 export async function answerQuestion(database: Db, req: QuestionRequest): Promise<AnswerResponse> {
   const uploadId = await resolveUpload(database, req);
   const normalized = normalizeQuestion(req.question);
   const cached = await findCachedAnswer<AnswerResponse>(database, uploadId, normalized);
-  if (cached)
+  if (cached && reusable(cached))
     return { ...cached, cached: true, usage: { calls: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, ms: 0 } };
   const question = screenQuestion(req.question, uploadId);
   await admit(database, { visitor: req.visitor, kind: "questions", capUsd: CAPS.question, now: req.now });
@@ -77,6 +84,7 @@ export async function answerQuestion(database: Db, req: QuestionRequest): Promis
     const call = createCaller({ models: req.models(), budget, onCall: (r) => void records.push(r) });
     const answer = await askPipeline(call, { question, ...ctx });
     const response: AnswerResponse = { ...answer, usage: usageOf(records), cached: false, uploadId };
+    if (!reusable(answer)) return response;
     await saveAnswer(database, {
       uploadId,
       normalized,
