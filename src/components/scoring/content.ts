@@ -61,13 +61,15 @@ export const FILTER: FilterCheck[] = [
   },
   {
     title: "Live on Vercel",
-    state: "pending",
-    badge: "Deploying",
+    state: "passed",
+    badge: "Passed",
     evidence: [
       {
-        text: "Deploy steps: Node 24, env vars, migrate, then check the health route.",
+        text: "Live at twokey-auditor.vercel.app, with no sign-in.",
+        link: page("https://twokey-auditor.vercel.app/", "Open the app"),
       },
-      { text: "Daily cron for expiry and keep-alive is configured." },
+      { text: "Deployed 2026-11-27; the health check answers at /api/health." },
+      { text: "Daily cron for expiry and keep-alive; Vercel Speed Insights on." },
     ],
   },
   {

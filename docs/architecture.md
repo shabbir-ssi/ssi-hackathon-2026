@@ -34,7 +34,10 @@ Dependencies point one way: `app` → `server` → `engine`/`packs` → `lib`. T
 The audit and Ask flows, agents and events are defined in spec §5.2–§5.4. The workflow graph in
 `src/server/workflows/graph.ts` is the single source for the in-app Agents panel and the diagram below.
 
-_The generated agent diagram is added in step 8._
+The generated audit and Ask diagrams are in the [README](../README.md#flow-charts); a unit test keeps them in
+line with `graph.ts`. While an audit runs, the live view (`src/components/result/LiveProgress.tsx`) maps the
+streamed step events onto the same 13 stages; the stream (`/api/runs/[id]/stream`) closes after 50 s and the
+client reconnects, and the page re-renders every 9 s as a fallback.
 
 ## Cube (src/engine/cube)
 
@@ -64,7 +67,8 @@ file round-trips exactly. Source: github.com/apache/ossie `core-spec/spec.yaml`.
   non-retrying step; ADR 0002), the Ask pipeline (`ask.ts`, with `ask-context.ts` for cache, admission and
   settlement), domain decisions and the agent graph used by the README and the Agents panel.
 - `budget/`, `guards/`, `session/`, `cache/`, `sql/` — spend stop and per-run caps, quotas and the question
-  screen, the passcode cookie, answer and sample reuse, and the SQL sandbox (ADR 0003).
+  screen, the visitor hash quotas count against (no sign-in), answer and sample reuse, and the SQL sandbox
+  (ADR 0003).
 
 Every model call goes through `createCaller`: structured output, a budget hold before the call, one retry on a
 schema failure, then one on the strong model for fast roles; each attempt is saved as a `steps` row.

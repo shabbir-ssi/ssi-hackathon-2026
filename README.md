@@ -10,6 +10,7 @@ Personal data is masked, files are parsed in your browser, and everything is del
 
 | | |
 |---|---|
+| **Live** | [https://twokey-auditor.vercel.app/](https://twokey-auditor.vercel.app/): no sign-in; open a sample or upload a file |
 | **Spec** | [`docs/specs/SPEC-S-0001-two-key-app.md`](docs/specs/SPEC-S-0001-two-key-app.md) (also served by the app at `/spec`) |
 | **More docs** | [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Evals](docs/evals.md) · [Decisions](docs/decisions) |
 | **Stack** | Next.js 16 · React 19 · Tailwind 4 · TypeScript · Vercel AI SDK + Workflows · Supabase Postgres · LiteLLM (Claude Haiku and Sonnet) |
@@ -88,6 +89,7 @@ the animated flow on each result and the Agents tab list each step's model, time
 | **A real data cube** | Kimball grain, facts and dimensions with correct additivity (headcount is never summed across months), ratios rebuilt from their parts, every total tied out to the raw data; exports as an Apache Ossie semantic model |
 | **Ask in plain English** | Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons, answered by two independent keys; honest "not answerable from this file" or "did you mean…?" when that's the truth |
 | **Eight domain packs** | General ledger, payables, receivables, sales orders, sales pipeline, HR, projects & timesheets, and generic |
+| **Live audit view** | While an audit runs: the stage now running (agent, model, time), the 13-stage pipeline, live calls, tokens, cost and findings, and a plain-language activity feed; a failure stays on screen with the reason and what was spent |
 | **Shows all its working** | An animated flow of how each audit ran, every agent and model call with tokens, cost and time, formulas and thresholds, guardrails that fired, eval results and a plain list of limits |
 | **Private by design** | Parsed in the browser, personal values masked before any model sees them, special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
 | **Cheap and capped** | About $0.03–0.07 per audit and well under a cent per question, with real costs read from the AI gateway; pre-run samples and repeat questions cost nothing |
@@ -234,10 +236,11 @@ work to code that checks it before the next step.
 | 11 | Arbiter | Ask | strong | Runs only when the keys disagree | Must pick a verified result or ask you |
 | 12 | Answer writer | Ask | fast | Puts the verified result into a sentence | Grounding check |
 
-**Reliability:** every call has a token limit, timeout and temperature per role (`src/server/ai/models.ts`). A
-malformed reply is retried once, then sent to the strong model; a reply cut off at the token limit is retried
-with double the limit. If one key fails, the other answers alone; if both fail, you get a plain message, never a
-crash.
+**Reliability:** every call may read and write up to **20,000 tokens**, with a timeout and temperature per role
+(`src/server/ai/models.ts`); a larger input is refused before any call with a plain message. A malformed or
+cut-off reply is retried once, then sent to the strong model. If one key fails, the other answers alone; if both
+fail, you get a plain message, never a crash. Column meanings are hints: if the semantic typer gives no usable
+reply, the audit continues on the column types.
 
 ## Domain packs
 
@@ -264,7 +267,7 @@ formulas (`src/packs/`). The classifier picks a pack; it can never add a check o
 | SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy without personal columns, killed after 2 seconds |
 | Personal data | Masked before any model sees it; special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
 | Secrets | Read only through `env()` on the server; nothing secret uses `NEXT_PUBLIC_`; CI fails on committed keys |
-| Spend | Hard caps of **$0.50 per audit** and **$0.05 per question**, a global stop line, 5 audits and 30 questions a day per visitor, a passcode gate |
+| Spend | No sign-in; hard caps of **$1.00 per audit** and **$0.60 per question** (ceilings: real costs are cents), a global stop line, 5 audits and 30 questions a day per visitor |
 | Retention | Uploads, cubes and answers are deleted after **72 hours** by a daily cron |
 
 **Typical cost** (real figures from the gateway): an audit is about 10 model calls, 3 on the strong model, for
@@ -289,12 +292,12 @@ bun run dev                     # http://localhost:3000
 | `LITELLM_API_KEY` | Gateway key (its remaining budget is shown in the app) |
 | `MODEL_FAST` / `MODEL_STRONG` | Model names on the gateway, e.g. a Claude Haiku and a Claude Sonnet |
 | `DATABASE_URL` | Postgres connection string (Supabase transaction pooler works) |
-| `APP_PASSCODE` | One shared passcode visitors enter before uploading or asking |
-| `SESSION_SECRET` | 32+ random characters for signing the session cookie |
+| `SESSION_SECRET` | 32+ random characters; keys the per-visitor quota hash (no IP is stored) |
 | `CRON_SECRET` | 16+ random characters protecting the daily clean-up route |
 | `TEST_DATABASE_URL` | Tests only: a local Postgres, never the real database |
 
-The four samples open without a passcode or any model call, so you can look around before configuring the AI.
+There is no sign-in: anyone can upload and ask, within the quotas and spend caps. The four samples open without
+any model call, so you can look around before configuring the AI.
 
 ## Checks and tests
 
@@ -324,6 +327,8 @@ Results are listed case by case on the app's **Why trust this** page.
 2. Add the environment variables above (Production and Preview).
 3. Run `bun run db:migrate` once against the production `DATABASE_URL`.
 4. Deploy, then check `GET /api/health`, open a sample, run one audit and ask one question.
+
+Production runs at [https://twokey-auditor.vercel.app/](https://twokey-auditor.vercel.app/). Vercel Speed Insights is on (`<SpeedInsights />` in the root layout).
 
 The daily clean-up cron is configured in `vercel.json`.
 
