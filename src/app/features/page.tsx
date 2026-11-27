@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/Card";
+import { PRODUCT } from "@/lib/product";
 
-/** Features: what Two-Key does that a general AI assistant doesn't. */
+/** Features: what Two-Key Data Auditor does that a general AI assistant doesn't. */
 export const metadata: Metadata = { title: "Features" };
 
 const FEATURES = [
@@ -39,7 +40,7 @@ const FEATURES = [
   },
   {
     title: "Private by design",
-    body: "Your file is parsed in your browser; only checked data is sent, personal values are masked before any model sees them, and everything is deleted after 24 hours.",
+    body: "Your file is parsed in your browser; only checked data is sent, personal values are masked before any model sees them, and everything is deleted after 72 hours.",
   },
   {
     title: "All the working on screen",
@@ -59,11 +60,8 @@ export default function Features() {
   return (
     <div className="space-y-6">
       <div className="max-w-2xl space-y-2">
-        <h1 className="font-heading text-3xl font-bold">What Two-Key does differently</h1>
-        <p className="text-muted">
-          General AI assistants answer questions about your data confidently, without proving their numbers.
-          Two-Key computes every number in code, twice, and shows its working.
-        </p>
+        <h1 className="font-heading text-3xl font-bold">What Two-Key Data Auditor does differently</h1>
+        <p className="text-muted">{PRODUCT.description.join(" ")}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => (

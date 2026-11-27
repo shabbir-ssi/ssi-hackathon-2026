@@ -2,15 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import { PRODUCT, retentionText } from "@/lib/product";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["600", "700", "800"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: { default: "Two-Key", template: "%s · Two-Key" },
-  description:
-    "Audit any business file and ask it questions. Every number is computed twice and shown with its working.",
+  title: { default: PRODUCT.name, template: `%s · ${PRODUCT.short}` },
+  description: PRODUCT.tagline,
 };
 
 export const viewport: Viewport = {
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
             <Link href="/" className="font-heading text-lg font-bold tracking-tight">
-              Two-Key
+              {PRODUCT.name}
             </Link>
             <nav aria-label="Main" className="flex gap-4 text-sm">
               {NAV.map((n) => (
@@ -44,8 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-10">{children}</main>
         <footer className="border-t border-line">
           <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted">
-            Files are parsed in your browser and deleted from the server after 24 hours. Every number is
-            computed by code, never by a model.
+            Files are parsed in your browser and deleted from the server after {retentionText}. Every number
+            is computed by code, never by a model.
           </div>
         </footer>
       </body>

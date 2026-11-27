@@ -2,6 +2,8 @@ import { BarChart } from "@/components/charts/BarChart";
 import { Card } from "@/components/ui/Card";
 import { Stat } from "@/components/ui/Stat";
 import { usd, type ResultData } from "./types";
+import { Suspense } from "react";
+import { KeyBudget } from "./KeyBudget";
 
 /** AI usage: calls, tokens and cost by agent and model, and what is left of the app's budget. */
 export function UsagePanel({ data }: { data: ResultData }) {
@@ -25,10 +27,13 @@ export function UsagePanel({ data }: { data: ResultData }) {
           data={[...byAgent].map(([label, value]) => ({ label: label.replaceAll("_", " "), value }))}
         />
       </Card>
+      <Suspense fallback={null}>
+        <KeyBudget />
+      </Suspense>
       {data.budget ? (
         <p className="text-sm text-muted">
-          App budget: {usd(data.budget.spent)} spent of {usd(data.budget.stopAt)}. Prices come from the price
-          table in the code; every call is saved with its tokens and cost.
+          This app has used {usd(data.budget.spent)} of its {usd(data.budget.stopAt)} stop limit. Prices come
+          from the price table in the code; every call is saved with its tokens and cost.
         </p>
       ) : null}
     </div>

@@ -1,4 +1,5 @@
 import type { AuditResult } from "@/server/workflows/audit";
+import { retentionText } from "@/lib/product";
 
 /** What this result can't tell you, stated plainly. */
 export function RisksPanel({ audit }: { audit: AuditResult }) {
@@ -13,7 +14,7 @@ export function RisksPanel({ audit }: { audit: AuditResult }) {
         ]
       : []),
     ...audit.notRun.map((n) => `“${n.title}” did not run: the file has no ${n.missing.join(", ")} column.`),
-    "Uploads and everything derived from them are deleted after 24 hours. The original file never left your browser.",
+    `Uploads and everything derived from them are deleted after ${retentionText}. The original file never left your browser.`,
   ];
   return (
     <ul className="list-disc space-y-2 pl-5 text-sm">

@@ -3,8 +3,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { UploadPanel } from "@/components/upload/UploadPanel";
 import { availableSamples } from "@/server/cache/samples";
+import { Suspense } from "react";
+import { KeyBudget } from "@/components/result/KeyBudget";
+import { PRODUCT } from "@/lib/product";
 
-/** Home: what Two-Key does, the upload, and pre-run samples that open instantly. */
+/** Home: what Two-Key Data Auditor does, the upload, and pre-run samples that open instantly. */
 const STEPS = [
   {
     title: "Audit",
@@ -59,13 +62,16 @@ export default function Home() {
             Find what’s wrong with a business file, and ask it questions you can trust.
           </h1>
           <p className="max-w-xl text-muted">
-            Upload a ledger, invoice list, sales export, HR file or timesheet. Two-Key audits it and answers
-            questions about it. Every number is computed by code along two independent paths and shown with
-            its working.
+            {PRODUCT.description[0]} {PRODUCT.description[1]}
           </p>
         </div>
         <Card title="Audit a file">
-          <UploadPanel />
+          <div className="space-y-4">
+            <UploadPanel />
+            <Suspense fallback={null}>
+              <KeyBudget />
+            </Suspense>
+          </div>
         </Card>
       </section>
       <section aria-labelledby="how" className="space-y-3">

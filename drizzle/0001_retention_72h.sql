@@ -1,0 +1,1 @@
+ALTER TABLE "uploads" ALTER COLUMN "expires_at" SET DEFAULT now() + interval '72 hours';

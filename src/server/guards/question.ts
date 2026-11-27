@@ -37,7 +37,7 @@ export function screenQuestion(question: string, runId: string): string {
     log("warn", "guardrail.triggered", { runId, guard: "question", reason });
     throw new RefusedError(
       reason === "asks for raw rows"
-        ? "Two-Key answers with aggregates, not raw rows. Try asking for a total, count or breakdown."
+        ? "Two-Key Data Auditor answers with aggregates, not raw rows. Try asking for a total, count or breakdown."
         : "That question can't be answered. Ask about totals, counts, trends or comparisons in the data.",
       { reason },
     );
