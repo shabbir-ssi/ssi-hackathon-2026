@@ -27,8 +27,11 @@ describe("global spend stop", () => {
 
   it("admits exactly as many of 20 concurrent audits as fit under the stop", async () => {
     await setSpent(22);
+    const { stopAt } = await budgetState(database);
     const results = await Promise.allSettled(Array.from({ length: 20 }, () => reserve(database, CAPS.audit)));
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(4);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(
+      Math.floor((stopAt - 22) / CAPS.audit),
+    );
     const state = await budgetState(database);
     expect(state.spent + state.reserved).toBeLessThanOrEqual(state.stopAt);
   });

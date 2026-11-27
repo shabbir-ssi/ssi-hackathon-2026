@@ -56,6 +56,7 @@ export async function loadRunResult(database: Db, runId: string): Promise<Result
       : {}),
     steps: stepRows(steps),
     costUsd: Number(run.costUsd),
+    startedAt: run.createdAt.toISOString(),
     elapsedMs: last ? Math.max(0, Date.parse(last.timestamp) - run.createdAt.getTime()) : 0,
     cubes: cubes.map((c) => ({ id: c.id, table: c.definition.table })),
     packQuestions: audit ? getPack(audit.domain.pack as PackId).questions : [],

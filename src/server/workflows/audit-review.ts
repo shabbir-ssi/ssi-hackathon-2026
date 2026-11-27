@@ -79,6 +79,13 @@ export async function analyse(
   const extra = planned.optional.filter((c) => planned.plan.extraCalls.includes(c.id));
   const calls = uniqueCalls([...pack, ...baseline, ...extra]);
   const outputs = new Map(calls.map((c) => [c.id, safeRun(ctx, c)]));
+  // Emitted once the catalogue tools have run, so the live view can show the plan and the tools as done.
+  await deps.emit("audit.planned", "orchestrator", {
+    specialists: planned.plan.specialists,
+    extraCalls: planned.plan.extraCalls.length,
+    checks: calls.length,
+    flagged: [...outputs.values()].filter((o) => Number(o.measures.hits ?? o.hits.length) > 0).length,
+  });
   const packIds = new Set(pack.map((c) => c.id));
   const proposals = (
     await Promise.all(
@@ -93,7 +100,9 @@ export async function analyse(
       }),
     )
   ).flat();
-  for (const p of proposals) await deps.emit("finding.proposed", p.by, { callId: p.callId, kind: p.kind });
+  const titleOf = (callId: string) => calls.find((c) => c.id === callId)?.title ?? null;
+  for (const p of proposals)
+    await deps.emit("finding.proposed", p.by, { callId: p.callId, kind: p.kind, title: titleOf(p.callId) });
   const mandatory = new Set([...baseline, ...pack].map((c) => c.id));
   const findings = await assembleFindings({
     dataset: ctx.dataset,
@@ -107,6 +116,8 @@ export async function analyse(
     await deps.emit(f.status === "proven" ? "finding.verified" : "finding.rejected", "verifier", {
       id: f.id,
       tool: f.tool,
+      title: f.title,
+      hits: f.hits,
       reason: f.reason ?? null,
     });
   }

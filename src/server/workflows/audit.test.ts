@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
 import { auditReplies, PAYABLES_CUBE } from "../../../evals/harness/audit-replies";
-import { recordedModels } from "../../../evals/harness/recorded";
+import { CutOff, recordedModels } from "../../../evals/harness/recorded";
 import { budgetState, reserve } from "../budget/budget";
 import { CAPS } from "../budget/run-budget";
 import type { Db } from "../db/client";
@@ -66,6 +66,22 @@ describe("audit workflow on recorded agents", () => {
     const budget = await budgetState(database);
     expect(budget.reserved).toBe(0);
     expect(budget.spent).toBeCloseTo(Number(run.costUsd), 6);
+  });
+
+  it("finishes without column meanings when the semantic typer's replies are always cut off", async () => {
+    const uploadId = await upload("invoices.csv");
+    await reserve(database, CAPS.audit);
+    const runId = await createRun(database, uploadId, CAPS.audit);
+    const replies = auditReplies({ pack: "payables", cube: PAYABLES_CUBE });
+    const models = recordedModels((turn) =>
+      turn.system.includes("For every column listed") ? new CutOff('{"columns":[{"table"') : replies(turn),
+    );
+    await executeAudit(database, runId, models);
+
+    expect((await getRun(database, runId)).status).toBe("done");
+    const types = (await listSteps(database, runId)).map((s) => (s.event as { type: string }).type);
+    expect(types).toContain("semantics.skipped");
+    expect(types.at(-1)).toBe("run.finished");
   });
 
   it("marks the run failed, keeps its events and still settles when an agent breaks", async () => {

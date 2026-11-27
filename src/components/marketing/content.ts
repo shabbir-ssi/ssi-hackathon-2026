@@ -331,7 +331,7 @@ export const SAVINGS = [
   { technique: "Reuse", how: "Same file, same question or a sample → the stored result" },
   {
     technique: "Hard limits",
-    how: "$0.50 per audit, $0.05 per question, daily quotas per visitor and a global stop",
+    how: "$1.00 per audit, $0.60 per question, 20,000 tokens per agent call, daily quotas per visitor and a global stop",
   },
 ];
 

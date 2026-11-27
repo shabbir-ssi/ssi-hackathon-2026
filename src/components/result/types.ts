@@ -27,6 +27,8 @@ export interface ResultData {
   error?: string;
   steps: StepRow[];
   costUsd: number;
+  /** When the run was created (live runs only): the live view's clock starts here. */
+  startedAt?: string;
   elapsedMs: number;
   cubes: { id: string | null; table: string }[];
   packQuestions: string[];

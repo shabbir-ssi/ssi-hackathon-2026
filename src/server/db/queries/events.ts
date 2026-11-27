@@ -10,6 +10,7 @@ import { steps } from "../schema";
 export const EVENT_TYPES = [
   "upload.received",
   "dataset.profiled",
+  "semantics.skipped",
   "domain.classified",
   "domain.overridden",
   "cube.built",

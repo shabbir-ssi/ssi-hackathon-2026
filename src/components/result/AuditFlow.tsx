@@ -4,6 +4,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useId, useState } from "react";
 import { AuditFlowPopover } from "./AuditFlowPopover";
 import { AuditFlowStep } from "./AuditFlowStep";
+import { FlowLegend } from "./FlowLegend";
 import type { FlowNode } from "./flow-data";
 import { seconds, usd } from "./types";
 
@@ -42,19 +43,6 @@ function useActiveNode() {
   };
 }
 
-function Legend() {
-  return (
-    <span className="flex items-center gap-3 text-[11px] text-muted" aria-hidden>
-      <span className="flex items-center gap-1">
-        <span className="size-2 rounded-full bg-model" /> AI agent
-      </span>
-      <span className="flex items-center gap-1">
-        <span className="size-2 rounded-[2px] bg-accent" /> Code
-      </span>
-    </span>
-  );
-}
-
 function RunFacts({ elapsedMs, costUsd, tokens }: Omit<Props, "nodes" | "summary">) {
   return (
     <p className="tabular text-[11px] text-muted">
@@ -82,7 +70,7 @@ export function AuditFlow({ nodes, summary, ...facts }: Props) {
           <h3 id={`${tipId}-title`} className="text-xs font-medium text-fg">
             How this audit ran
           </h3>
-          <Legend />
+          <FlowLegend />
         </div>
         <RunFacts {...facts} />
       </div>
