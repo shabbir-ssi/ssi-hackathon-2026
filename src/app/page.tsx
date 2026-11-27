@@ -6,6 +6,7 @@ import { UploadPanel } from "@/components/upload/UploadPanel";
 import { availableSamples } from "@/server/cache/samples";
 import { Suspense } from "react";
 import { KeyBudget } from "@/components/result/KeyBudget";
+import { DatasetList } from "@/components/marketing/DatasetList";
 import { KeyPoints } from "@/components/marketing/KeyPoints";
 import { PRODUCT } from "@/lib/product";
 
@@ -136,6 +137,7 @@ export default function Home() {
           </p>
         </div>
         <Samples />
+        <DatasetList />
       </section>
     </div>
   );
