@@ -3,7 +3,7 @@ import { TooLargeError } from "@/lib/errors";
 import { buildTable } from "../dataset/build-table";
 import { decodeDataset, encodeDataset } from "../dataset/codec";
 import type { Dataset } from "../dataset/types";
-import { assertCompressedSize, assertDatasetLimits, assertSheetCount, LIMITS } from "./limits";
+import { assertCompressedSize, assertDatasetLimits, LIMITS } from "./limits";
 
 function dataset(rows: number, columns: number): Dataset {
   const headers = Array.from({ length: columns }, (_, i) => `c${i}`);
@@ -27,8 +27,8 @@ describe("limits (T-4, engine part)", () => {
     expect(() => assertDatasetLimits(dataset(1, 501))).toThrow(/500/);
   });
 
-  it("refuses more than 50 sheets and more than 3 MB compressed", () => {
-    expect(() => assertSheetCount(51)).toThrow(TooLargeError);
+  it("refuses more than 3 MB compressed", () => {
+    expect(() => assertCompressedSize(LIMITS.compressedBytes + 1)).toThrow(TooLargeError);
     expect(() => assertCompressedSize(LIMITS.compressedBytes + 1)).toThrow(/3 MB/);
   });
 

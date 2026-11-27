@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { StorageFullError } from "@/lib/errors";
+import { StorageFullError, ValidationError } from "@/lib/errors";
 import { decodeDataset } from "@/engine/dataset/codec";
 import { FORMATS } from "@/engine/dataset/types";
 import { LIMITS } from "@/engine/safety/limits";
+import { CSV_ONLY_MESSAGE } from "@/engine/safety/signature";
 import { db } from "@/server/db/client";
 import { databaseBytes } from "@/server/db/queries/maintenance";
 import { findUploadBySha, insertUpload, latestFinishedRun } from "@/server/db/queries/uploads";
@@ -17,14 +18,22 @@ export const maxDuration = 30;
 
 const bodySchema = z.strictObject({
   fileName: z.string().min(1).max(300),
-  format: z.enum(FORMATS),
+  format: z.string().min(1).max(20),
   datasetGz: z.string().min(1),
 });
+
+/** Only CSV may be uploaded (spec §9 #36): any other format is refused before the data is read. */
+function assertCsv(format: string): void {
+  if (!(FORMATS as readonly string[]).includes(format)) {
+    throw new ValidationError(CSV_ONLY_MESSAGE, {}, "invalid_dataset");
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   return handle("uploads", async () => {
     visitor(request);
     const body = await readBody(request, bodySchema);
+    assertCsv(body.format);
     const { dataset, gz } = await decodeDataset(body.datasetGz);
     const database = db();
     const known = await findUploadBySha(database, dataset.sha256);

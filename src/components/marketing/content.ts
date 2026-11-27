@@ -24,8 +24,8 @@ export const STANDOUT = [
     body: "Grain, facts, dimensions and additivity (Kimball). Totals are never added where adding is wrong, such as headcount across months.",
   },
   {
-    title: "Any file you have",
-    body: "Excel with formulas, CSV, JSON and XML, with every value traced to its cell, line or path.",
+    title: "Any CSV export",
+    body: "The CSV your ledger, ERP, HR or CRM system exports, or any sheet saved as CSV, with every value traced to its line and column.",
   },
   {
     title: "Shows all its working",
@@ -40,8 +40,8 @@ export const STANDOUT = [
     body: "About $0.07 per audit and well under a cent per question, with real costs read from the AI gateway. Samples and repeat questions cost nothing.",
   },
   {
-    title: "Spreadsheet forensics",
-    body: "Broken ranges, inconsistent and hard-coded formulas, error cells, IDs turned into dates, totals that don't tie out and files cut off at Excel's row limit.",
+    title: "Export forensics",
+    body: "Error cells such as #REF! and #N/A, IDs turned into dates, totals that don't tie out and exports cut off at a spreadsheet's row limit.",
   },
   {
     title: "Statistics with honest limits",
@@ -100,7 +100,7 @@ export const COMPARISON: {
     copilot: ["no", "No"],
   },
   {
-    capability: "Cell-level provenance for every finding",
+    capability: "Line- and column-level provenance for every finding",
     twoKey: "Yes",
     assistant: ["partly", "If asked"],
     copilot: ["partly", "Partly"],
@@ -267,21 +267,16 @@ export const AGENT_NOTES: Record<string, { does: string; checkedBy: string }> = 
 
 export const SAFETY = [
   {
-    format: "All files",
-    threat: "Disguised type, oversized upload",
-    control: "Signature check; size, row, column and sheet caps; parsed in your browser, never stored",
+    format: "Files",
+    threat: "Workbooks, macros, XML or JSON, disguised type, oversized upload",
+    control:
+      "CSV only: anything else is refused, even renamed to .csv; size, row and column caps; parsed in your browser, never stored",
   },
   {
-    format: "XML",
-    threat: 'XXE, "billion laughs"',
-    control: "Any DOCTYPE rejected; entities off; nesting depth capped",
+    format: "Upload data",
+    threat: "Prototype pollution, deep nesting, tampered dataset",
+    control: "Safe parser; depth capped; re-validated and re-hashed on the server",
   },
-  {
-    format: "Excel",
-    threat: "Zip bomb, macros, external links",
-    control: "Expanded size and entry caps; macro workbooks refused; links never followed",
-  },
-  { format: "JSON", threat: "Prototype pollution, deep nesting", control: "Safe parser; depth capped" },
   {
     format: "Cells",
     threat: "Instructions hidden in data",

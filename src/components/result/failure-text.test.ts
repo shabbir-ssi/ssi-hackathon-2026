@@ -6,7 +6,7 @@ describe("failureText", () => {
     const raw = "semantic_typer: No object generated: could not parse the response (finish: length)";
     expect(failureText(raw)).toEqual({
       summary:
-        "An agent’s reply was cut off — this file may have too many columns. Try a smaller file or fewer sheets.",
+        "An agent’s reply was cut off — this file may have too many columns. Try a smaller CSV or fewer columns.",
       detail: raw,
     });
   });

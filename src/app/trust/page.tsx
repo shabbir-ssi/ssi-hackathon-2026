@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: "Why trust this" };
 
 const ABOUT: Record<string, string> = {
   math: "The statistics engine against NIST's certified reference results.",
-  detectors:
-    "Every spreadsheet and integrity detector on 40 seeded files with planted defects and their clean twins.",
+  detectors: "Every integrity detector on 40 seeded cases with planted defects and their clean twins.",
   domains:
     "Every domain pack on a labelled file: each check fires on its planted defect, each metric matches an independent answer.",
   qa: "Golden questions where both keys must agree with an answer computed independently.",

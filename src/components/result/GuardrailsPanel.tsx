@@ -18,7 +18,7 @@ function dataGuards(audit: AuditResult): Guard[] {
       name: "File safety",
       status: "passed",
       detail:
-        "Signature, size, rows, columns, sheets, nesting and zip limits checked in the browser and again on the server.",
+        "CSV-only check (by name and contents), size, row and column limits checked in the browser and again on the server.",
     },
     {
       name: "Personal data masking",

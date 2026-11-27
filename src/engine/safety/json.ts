@@ -23,7 +23,7 @@ export function parseSafeJson(text: string): unknown {
   } catch (error) {
     const forbidden = error instanceof Error && /forbidden/i.test(error.message);
     const reason = forbidden ? "it contains forbidden keys" : "it is not valid JSON";
-    throw new ValidationError(`This JSON file was refused: ${reason}.`, {}, "invalid_dataset");
+    throw new ValidationError(`The data was refused: ${reason}.`, {}, "invalid_dataset");
   }
   if (jsonDepth(parsed) > LIMITS.depth) {
     throw new ValidationError(`JSON nesting is deeper than ${LIMITS.depth} levels.`, {}, "invalid_dataset");

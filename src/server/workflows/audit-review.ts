@@ -16,12 +16,7 @@ import type { AuditDeps, PlannedCalls, Prepared } from "./audit-prepare";
 
 /** Audit steps 6–9 (spec §5.3): tools, specialists, verifier, skeptic, report with grounding. */
 
-const FORMULA_TOOLS = new Set([
-  "error_values",
-  "hardcoded_constant",
-  "inconsistent_formula",
-  "range_omits_adjacent",
-]);
+const FORMULA_TOOLS = new Set(["hardcoded_constant", "inconsistent_formula", "range_omits_adjacent"]);
 const WHERE_TO_MODEL = 5;
 
 function areaOf(call: ToolCall, packIds: ReadonlySet<string>): Specialist {

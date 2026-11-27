@@ -1,9 +1,10 @@
 /**
- * The canonical dataset (spec §5.5). Every parser produces this shape; everything downstream reads only this.
- * Values are stored column by column; `locate` turns (table, row, column) back into a cell, line or path.
+ * The canonical dataset (spec §5.5). The CSV parser produces this shape; everything downstream reads only this.
+ * Values are stored column by column; `locate` turns (table, row, column) back into a line, cell or path.
  */
 
-export const FORMATS = ["csv", "xlsx", "json", "xml"] as const;
+/** Only CSV may be uploaded (spec §9 #36). */
+export const FORMATS = ["csv"] as const;
 export type Format = (typeof FORMATS)[number];
 
 export const PHYSICAL_TYPES = ["number", "boolean", "date", "string", "empty"] as const;
@@ -60,6 +61,7 @@ export interface Table {
   parentRows?: number[];
 }
 
+/** A spreadsheet formula read as text. CSV uploads never carry formulas (spec §9 #36). */
 export interface Formula {
   table: string;
   cell: string;
@@ -67,20 +69,10 @@ export interface Formula {
   cached: Cell;
 }
 
-export interface SheetMeta {
-  table: string;
-  hiddenRows: number[];
-  hiddenCols: number[];
-  merged: string[];
-  namedRanges: Record<string, string>;
-}
-
 export interface Dataset {
   sha256: string;
   format: Format;
   tables: Table[];
+  /** Only set on datasets built in code; the formula detectors report "not applicable" without it. */
   formulas?: Formula[];
-  sheetMeta?: SheetMeta[];
-  /** Things the parser noticed and reported instead of acting on (e.g. external links). */
-  notices?: string[];
 }

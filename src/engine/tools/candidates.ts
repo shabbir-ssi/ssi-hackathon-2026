@@ -8,12 +8,7 @@ import type { ToolName } from "./types";
  * the orchestrator picks from. Agents never invent a call: they can only name one of these ids.
  */
 const MAX_OPTIONAL = 40;
-const SPREADSHEET_TOOLS: ToolName[] = [
-  "error_values",
-  "hardcoded_constant",
-  "inconsistent_formula",
-  "range_omits_adjacent",
-];
+const SPREADSHEET_TOOLS: ToolName[] = ["hardcoded_constant", "inconsistent_formula", "range_omits_adjacent"];
 
 /** A call factory with its own numbering, so ids are stable for the same dataset. */
 function make(prefix: string) {
@@ -34,6 +29,8 @@ export function baselineCalls(dataset: Dataset): ToolCall[] {
       call("format_limit_truncation", `Row count at a format limit in ${t.id}`, { table: t.id }),
     ]),
     call("injection_scan", "Instruction-like text in cells", {}),
+    // CSV exports keep spreadsheet error text (#REF!, #N/A…), so this runs on every audit (§9 #36).
+    call("error_values", "Error values in cells (#REF!, #N/A…)", {}),
   ];
 }
 

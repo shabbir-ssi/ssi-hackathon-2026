@@ -1,5 +1,5 @@
 import type { Cell } from "@/engine/dataset/types";
-import { csv, int, isoDate, money, pick, rng, sample, workbook, type Defect, type Plant } from "./shared";
+import { csv, int, isoDate, money, pick, rng, sample, type Defect, type Plant } from "./shared";
 
 /** Data defects: mangled IDs, totals, keys, rules, references, loops, spelling variants and injection. */
 
@@ -132,25 +132,20 @@ export const crossFieldRule: Defect = {
 
 export const foreignKey: Defect = {
   tool: "foreign_key",
-  args: { table: "Orders", column: "customer_id", refTable: "Customers", refColumn: "customer_id" },
+  // A CSV is one table, so the reference is inside it: each account's parent must be an account in the file.
+  args: { table: "accounts", column: "parent_account", refTable: "accounts", refColumn: "account_id" },
   make(seed, dirty) {
     const r = rng(seed);
-    const customers: Cell[][] = Array.from({ length: int(r, 5, 15) }, (_, i) => [
-      `C${100 + i}`,
-      `Customer ${i}`,
+    const n = int(r, 20, 60);
+    const rows: Cell[][] = Array.from({ length: n }, (_, i) => [
+      `A${1000 + i}`,
+      `Account ${i}`,
+      i < 3 ? null : `A${1000 + int(r, 0, 2)}`,
     ]);
-    const orders: Cell[][] = Array.from({ length: int(r, 20, 60) }, (_, i) => [
-      `O${i}`,
-      pick(r, customers)[0] ?? null,
-      money(r, 10, 500),
-    ]);
-    const planted = dirty ? sample(r, 0, orders.length, int(r, 1, 3)) : [];
-    for (const row of planted) (orders[row] as Cell[])[1] = `C${900 + row}`;
-    const bytes = workbook([
-      { name: "Orders", rows: [["order_id", "customer_id", "total"], ...orders] },
-      { name: "Customers", rows: [["customer_id", "name"], ...customers] },
-    ]);
-    return { bytes, fileName: "orders.xlsx", plants: at(planted, "customer_id", "Orders") };
+    const planted = dirty ? sample(r, 3, n, int(r, 1, 3)) : [];
+    for (const row of planted) (rows[row] as Cell[])[2] = `A${9000 + row}`;
+    const bytes = csv(["account_id", "name", "parent_account"], rows);
+    return { bytes, fileName: "accounts.csv", plants: at(planted, "parent_account") };
   },
 };
 

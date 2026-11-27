@@ -1,10 +1,13 @@
-import * as XLSX from "xlsx";
-import type { Cell } from "@/engine/dataset/types";
+import { buildTable } from "@/engine/dataset/build-table";
+import { decodeAddress } from "@/engine/detectors/formulas";
+import type { Cell, Dataset } from "@/engine/dataset/types";
 import type { ToolName } from "@/engine/tools/types";
 
 /**
- * Planted-defect generator building blocks. Every case is a real file (CSV text or an XLSX written by
- * SheetJS) that goes through the app's own parser, plus the exact places the defect was planted.
+ * Planted-defect generator building blocks. Every data case is a real CSV file that goes through the app's
+ * own parser, plus the exact places the defect was planted. Uploads are CSV only (spec §9 #36), so a CSV
+ * never carries formulas: the formula detectors stay in the catalogue and are scored on a sheet built in
+ * code (`sheet`), the same canonical shape the retired XLSX parser produced.
  */
 
 /** Mulberry32: small, fast, and the same sequence for the same seed on every machine. */
@@ -43,45 +46,49 @@ export function csv(headers: string[], rows: Cell[][]): Uint8Array {
   return new TextEncoder().encode([headers, ...rows].map((row) => row.map(field).join(",")).join("\n"));
 }
 
+/** The error texts a spreadsheet writes into a CSV export in place of a broken value. */
+export const ERROR_TEXTS = ["#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#N/A"];
+
 export interface SheetSpec {
   name: string;
+  /** Row-major grid starting at A1; the first row is the header. */
   rows: Cell[][];
-  /** Address → formula text and its cached value. */
-  formulas?: Record<string, { f: string; v: number }>;
-  /** Address → Excel error code (0x07 #DIV/0!, 0x17 #REF!, 0x2A #N/A …). */
-  errors?: Record<string, number>;
+  /** Address → formula text and its cached value (the value is written into the grid). */
+  formulas: Record<string, { f: string; v: number }>;
 }
 
-export const ERROR_CODES: Record<number, string> = {
-  0x07: "#DIV/0!",
-  0x0f: "#VALUE!",
-  0x17: "#REF!",
-  0x1d: "#NAME?",
-  0x2a: "#N/A",
-};
-
-export function workbook(sheets: SheetSpec[]): Uint8Array {
-  const book = XLSX.utils.book_new();
-  for (const spec of sheets) {
-    const sheet = XLSX.utils.aoa_to_sheet(spec.rows);
-    for (const [address, { f, v }] of Object.entries(spec.formulas ?? {})) sheet[address] = { t: "n", v, f };
-    for (const [address, code] of Object.entries(spec.errors ?? {})) {
-      sheet[address] = { t: "e", v: code, w: ERROR_CODES[code] ?? "#REF!" };
-    }
-    XLSX.utils.book_append_sheet(book, sheet, spec.name);
+/** A one-sheet dataset with formulas, in the canonical shape (cell provenance from A1). */
+export function sheet(spec: SheetSpec): Dataset {
+  const grid = spec.rows.map((row) => [...row]);
+  for (const [address, { v }] of Object.entries(spec.formulas)) {
+    const at = decodeAddress(address);
+    if (!at) throw new Error(`bad address ${address}`);
+    while (grid.length <= at.row) grid.push([]);
+    (grid[at.row] as Cell[])[at.col] = v;
   }
-  return new Uint8Array(XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+  const [headers = [], ...rows] = grid;
+  const table = buildTable({
+    id: spec.name,
+    origin: spec.name,
+    headers: headers.map(String),
+    rows,
+    locator: { kind: "cell", sheet: spec.name, firstRow: 1, firstCol: 0 },
+  });
+  const formulas = Object.entries(spec.formulas).map(([cell, { f, v }]) => ({
+    table: spec.name,
+    cell,
+    text: f,
+    cached: v,
+  }));
+  return { sha256: "", format: "csv", tables: [table], formulas };
 }
 
 /** Where a defect was planted: a data cell (row, column id), a formula cell, or a literal location. */
 export type Plant =
   { table?: string; row: number; column: string } | { sheet: string; cell: string } | { where: string };
 
-export interface Case {
-  bytes: Uint8Array;
-  fileName: string;
-  plants: Plant[];
-}
+/** A real CSV file for the parser, or (formula detectors only) a dataset built in code. */
+export type Case = ({ bytes: Uint8Array; fileName: string } | { dataset: Dataset }) & { plants: Plant[] };
 
 export interface Defect {
   tool: ToolName;

@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { FORMATS, PHYSICAL_TYPES, SEMANTIC_TYPES, type Dataset } from "./types";
 
-/** Server-side re-validation of a dataset built in the browser (never trust the client). */
+/**
+ * Server-side re-validation of a dataset built in the browser (never trust the client). Only what the CSV
+ * parser produces is accepted: line provenance and no formulas (spec §9 #36).
+ */
 const cell = z.union([z.string().max(10_000), z.number(), z.boolean(), z.null()]);
 
 const column = z.strictObject({
@@ -13,16 +16,7 @@ const column = z.strictObject({
   specialCategory: z.boolean().optional(),
 });
 
-const locator = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("line"), headerLine: z.int().nonnegative() }),
-  z.strictObject({
-    kind: z.literal("cell"),
-    sheet: z.string().max(200),
-    firstRow: z.int().nonnegative(),
-    firstCol: z.int().nonnegative(),
-  }),
-  z.strictObject({ kind: z.literal("path"), base: z.string().max(500) }),
-]);
+const locator = z.strictObject({ kind: z.literal("line"), headerLine: z.int().nonnegative() });
 
 const table = z
   .strictObject({
@@ -42,26 +36,4 @@ export const datasetSchema = z.strictObject({
   sha256: z.string().regex(/^[0-9a-f]{64}$|^$/),
   format: z.enum(FORMATS),
   tables: z.array(table).min(1),
-  formulas: z
-    .array(
-      z.strictObject({
-        table: z.string(),
-        cell: z.string().max(20),
-        text: z.string().max(8_000),
-        cached: cell,
-      }),
-    )
-    .optional(),
-  sheetMeta: z
-    .array(
-      z.strictObject({
-        table: z.string(),
-        hiddenRows: z.array(z.int()),
-        hiddenCols: z.array(z.int()),
-        merged: z.array(z.string()),
-        namedRanges: z.record(z.string(), z.string()),
-      }),
-    )
-    .optional(),
-  notices: z.array(z.string().max(500)).optional(),
 }) satisfies z.ZodType<Dataset>;

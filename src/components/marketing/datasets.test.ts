@@ -4,10 +4,11 @@ import { DATASETS } from "./datasets";
 describe("public datasets list", () => {
   const all = DATASETS.flatMap((g) => g.items);
 
-  it("links every dataset over https, once, with a known file type", () => {
+  it("links every dataset over https, once, and only CSV files (§9 #36)", () => {
     for (const d of all) {
       expect(d.url.startsWith("https://")).toBe(true);
-      expect(["CSV", "XLSX", "ZIP"]).toContain(d.type);
+      expect(d.type).toBe("CSV");
+      expect(d.url).not.toMatch(/\.(xlsx|zip|json|xml)(\?|$)/i);
     }
     expect(new Set(all.map((d) => d.url)).size).toBe(all.length);
   });
