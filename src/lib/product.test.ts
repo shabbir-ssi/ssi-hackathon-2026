@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { isActivePath, NAV_LINKS } from "./product";
+import { CAPS } from "@/server/budget/run-budget";
+import { NODES } from "@/server/workflows/graph";
+import { isActivePath, KEY_POINTS, NAV_LINKS } from "./product";
+
+describe("home key points", () => {
+  it("has six points of at most 8 words each", () => {
+    expect(KEY_POINTS).toHaveLength(6);
+    for (const p of KEY_POINTS) expect(p.text.split(/\s+/).length).toBeLessThanOrEqual(8);
+  });
+
+  it("states the agent count and the audit cap the code actually uses", () => {
+    const agents = NODES.filter((n) => n.kind === "agent").length;
+    expect(KEY_POINTS[0].text).toContain(`${agents} specialised agents`);
+    expect(KEY_POINTS[5].text).toContain(`$${CAPS.audit.toFixed(2)} per audit`);
+  });
+});
 
 describe("main navigation", () => {
   it("lists the app pages, then the outside write-ups, in order", () => {
@@ -14,8 +29,8 @@ describe("main navigation", () => {
     ]);
   });
 
-  it("marks only absolute https links as external", () => {
-    for (const link of NAV_LINKS) expect(link.external).toBe(link.href.startsWith("https://"));
+  it("opens only the hosted artifact write-ups in a new tab", () => {
+    for (const link of NAV_LINKS) expect(link.external).toBe(link.href.startsWith("/artifacts/"));
   });
 
   it("matches the current page and its children, and home only exactly", () => {

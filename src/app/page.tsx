@@ -6,6 +6,7 @@ import { UploadPanel } from "@/components/upload/UploadPanel";
 import { availableSamples } from "@/server/cache/samples";
 import { Suspense } from "react";
 import { KeyBudget } from "@/components/result/KeyBudget";
+import { KeyPoints } from "@/components/marketing/KeyPoints";
 import { PRODUCT } from "@/lib/product";
 
 /** Home: what Two-Key Data Auditor does, the upload, and pre-run samples that open instantly. */
@@ -83,7 +84,7 @@ function Hero() {
           </li>
         </ul>
       </div>
-      <div className="rise-in [animation-delay:80ms]">
+      <div className="rise-in space-y-3 [animation-delay:80ms]">
         <Card title="Audit a file" className="shadow-lift">
           <div className="space-y-4">
             <UploadPanel />
@@ -92,6 +93,7 @@ function Hero() {
             </Suspense>
           </div>
         </Card>
+        <KeyPoints />
       </div>
     </section>
   );

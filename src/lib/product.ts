@@ -17,10 +17,21 @@ export const PRODUCT = {
 
 export const retentionText = `${PRODUCT.retentionHours} hours`;
 
-/** One main-nav entry: an app route, or an outside page that opens in a new tab. */
+/** The home page's key points, under the upload card: one claim each, at most 8 words, all true in the code. */
+export const KEY_POINTS = [
+  { icon: "agents", text: "12 specialised agents on Vercel AI SDK" },
+  { icon: "workflow", text: "Durable audits run as Vercel Workflows" },
+  { icon: "code", text: "Every number computed by code, never AI" },
+  { icon: "keys", text: "Two independent keys check every answer" },
+  { icon: "privacy", text: "Personal data masked; secrets stay server-side" },
+  { icon: "cost", text: "Spend capped at $0.50 per audit" },
+] as const;
+
+/** One main-nav entry: an app route, or a separate document (a write-up) that opens in a new tab. */
 export interface NavLink {
   label: string;
   href: string;
+  /** True for documents outside the app's pages: opened in a new tab with an arrow. */
   external: boolean;
 }
 
@@ -30,8 +41,9 @@ export const NAV_LINKS: readonly NavLink[] = [
   { label: "Features", href: "/features", external: false },
   { label: "Scoring", href: "/scoring", external: false },
   { label: "Why trust this", href: "/trust", external: false },
-  { label: "Research Artifact", href: "https://claude.ai/artifact/2G9yv2t32hiN78gWueXRht", external: true },
-  { label: "Technical Artifact", href: "https://claude.ai/artifact/MnPGWKZ3Wcs2gZfjbEaTWw", external: true },
+  // The design write-ups, hosted by the app (public/artifacts) because the claude.ai originals are private.
+  { label: "Research Artifact", href: "/artifacts/research.html", external: true },
+  { label: "Technical Artifact", href: "/artifacts/technical.html", external: true },
   { label: "Spec File", href: "/spec", external: false },
 ];
 
