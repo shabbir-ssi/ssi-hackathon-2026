@@ -4,13 +4,14 @@ import { Badge, type Tone } from "@/components/ui/Badge";
 import { Table } from "@/components/ui/Table";
 import type { Cell } from "@/engine/dataset/types";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
+import { verdictLabel } from "./verdict";
 
 /** One answer with its proof: verdict, result, both keys side by side, and the working in the footer. */
-const VERDICT: Record<AnswerResponse["verifiedBy"], { label: string; tone: Tone }> = {
-  two_keys: { label: "Verified by two keys", tone: "code" },
-  one_path: { label: "Verified by one path", tone: "warn" },
-  refused: { label: "Refused", tone: "bad" },
-  not_answerable: { label: "Needs more", tone: "neutral" },
+const TONE: Record<AnswerResponse["verifiedBy"], Tone> = {
+  two_keys: "code",
+  one_path: "warn",
+  refused: "bad",
+  not_answerable: "neutral",
 };
 
 function Chart({ answer }: { answer: AnswerResponse }) {
@@ -107,11 +108,10 @@ function Working({ answer }: { answer: AnswerResponse }) {
 }
 
 export function AnswerCard({ answer }: { answer: AnswerResponse }) {
-  const verdict = VERDICT[answer.verifiedBy];
   return (
     <article className="space-y-3 rounded-lg border border-line p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={verdict.tone}>{verdict.label}</Badge>
+        <Badge tone={TONE[answer.verifiedBy]}>{verdictLabel(answer)}</Badge>
         {answer.cached ? <Badge>from cache · no AI calls</Badge> : null}
         <span className="text-sm text-muted">{answer.question}</span>
       </div>

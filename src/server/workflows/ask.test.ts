@@ -42,6 +42,7 @@ describe("two keys", () => {
     expect(turns.filter((t) => t.system.includes("Two independent methods answered"))).toHaveLength(1);
     expect(answer).toMatchObject({
       verifiedBy: "one_path",
+      path: "plan",
       keys: { agree: false },
       reason: "The SQL ignored the region filter.",
     });
@@ -83,7 +84,7 @@ describe("answer types (AC-22)", () => {
       plan: { kind: "none", target: null, missing: ["distinct region count"] },
       sql: "SELECT COUNT(DISTINCT region) AS regions FROM orders",
     });
-    expect(answer).toMatchObject({ verifiedBy: "one_path", result: { rows: [{ regions: 3 }] } });
+    expect(answer).toMatchObject({ verifiedBy: "one_path", path: "sql", result: { rows: [{ regions: 3 }] } });
   });
 
   it("answers a trend question with Mann-Kendall, Theil–Sen and Pettitt", async () => {
@@ -126,7 +127,7 @@ describe("refusals before any key runs", () => {
 describe("graceful failure when a key's reply is unusable", () => {
   it("answers from the other key when the SQL key never returns a valid query", async () => {
     const { answer } = await askWith("What was total revenue?", { sql: "x" });
-    expect(answer).toMatchObject({ verifiedBy: "one_path", keys: { agree: false } });
+    expect(answer).toMatchObject({ verifiedBy: "one_path", path: "plan", keys: { agree: false } });
     expect(answer.keys?.detail).toMatch(/SQL key failed: the SQL key could not write a usable query/);
   });
 
