@@ -7,6 +7,7 @@ import { availableSamples } from "@/server/cache/samples";
 import { Suspense } from "react";
 import { KeyBudget } from "@/components/result/KeyBudget";
 import { DatasetList } from "@/components/marketing/DatasetList";
+import { DatasetsJump } from "@/components/marketing/DatasetsJump";
 import { KeyPoints } from "@/components/marketing/KeyPoints";
 import { PRODUCT } from "@/lib/product";
 
@@ -89,6 +90,7 @@ function Hero() {
         <Card title="Audit a file" className="shadow-lift">
           <div className="space-y-4">
             <UploadPanel />
+            <DatasetsJump />
             <Suspense fallback={null}>
               <KeyBudget />
             </Suspense>
