@@ -2,14 +2,21 @@ import "server-only";
 import type { Tier } from "./models";
 
 /**
- * USD per million tokens, by tier. These are Anthropic list prices for the model classes behind the
- * gateway; replace them with the gateway's own prices once confirmed (spec §9 #2). Every cost shown in the
- * app and every budget decision is computed from this table.
+ * USD per million tokens, by tier: the gateway's own rates, measured 2026-11-27 from its
+ * `x-litellm-response-cost` header (Haiku 5.5 $0.10 / $0.50; Sonnet 5.5 $2.20 / $11). Each call's recorded
+ * cost comes from that header; this table is the fallback and sizes the worst-case hold before a call.
  */
 export const PRICES: Record<Tier, { input: number; output: number; cacheRead: number }> = {
-  fast: { input: 1, output: 5, cacheRead: 0.1 },
-  strong: { input: 3, output: 15, cacheRead: 0.3 },
+  fast: { input: 0.1, output: 0.5, cacheRead: 0.01 },
+  strong: { input: 2.2, output: 11, cacheRead: 0.22 },
 };
+
+/** The gateway's real cost for one call, from its response header, or null when it is not there. */
+export function gatewayCost(headers: Record<string, string> | undefined): number | null {
+  const raw = headers?.["x-litellm-response-cost"];
+  const value = raw === undefined ? Number.NaN : Number(raw);
+  return Number.isFinite(value) && value >= 0 ? Math.round(value * 1e6) / 1e6 : null;
+}
 
 export interface Usage {
   inputTokens: number;

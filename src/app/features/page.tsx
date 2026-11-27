@@ -1,75 +1,160 @@
 import type { Metadata } from "next";
+import { Suspense, type ReactNode } from "react";
+import { AgentTable } from "@/components/marketing/AgentTable";
+import { AskFlow } from "@/components/marketing/AskFlow";
+import { Comparison } from "@/components/marketing/Comparison";
+import {
+  ANSWER_TYPES,
+  COSTS,
+  CUBE_STANDARDS,
+  ROW_TYPES,
+  SAFETY,
+  SAVINGS,
+  STANDARDS,
+  STANDOUT,
+} from "@/components/marketing/content";
+import { PackTable } from "@/components/marketing/PackTable";
+import { Section, SectionNav, TextTable } from "@/components/marketing/Section";
+import { KeyBudget } from "@/components/result/KeyBudget";
 import { Card } from "@/components/ui/Card";
 import { PRODUCT } from "@/lib/product";
 
-/** Features: what Two-Key Data Auditor does that a general AI assistant doesn't. */
+/** Features: what Two-Key Data Auditor does, and how, limited to what the app actually runs. */
 export const metadata: Metadata = { title: "Features" };
 
-const FEATURES = [
+const SECTIONS: { id: string; title: string; intro?: string; body: ReactNode }[] = [
   {
-    title: "Two keys on every answer",
-    body: "A metric plan on the data cube and an independent SQL query in a sandbox answer each question. You see whether they agree; an arbiter steps in only when they don't, and no unverified number is ever shown.",
-  },
-  {
-    title: "Findings that are proven, not guessed",
-    body: "Agents propose findings by naming a check; code re-runs that exact check before anything is shown. Rejected proposals stay visible, struck through, with the reason.",
-  },
-  {
-    title: "Numbers only from code",
-    body: "Models write prose with placeholders; code fills every number and a grounding check blocks any number it can't trace.",
-  },
-  {
-    title: "Eight business domains",
-    body: "General ledger, payables, receivables, sales orders, sales pipeline, HR, projects and timesheets, and a generic pack: each with fixed formulas and the checks auditors use.",
-  },
-  {
-    title: "A real data cube",
-    body: "Kimball grain, facts and dimensions with correct additivity: headcount is never summed across months, ratios are rebuilt from their parts, and every total ties out to the raw data.",
-  },
-  {
-    title: "Spreadsheet forensics",
-    body: "Broken ranges, inconsistent and hard-coded formulas, error cells, IDs turned into dates, totals that don't tie out and files cut off at Excel's row limit.",
-  },
-  {
-    title: "Statistics with honest limits",
-    body: "Outliers, trends, change points, relationships and first-digit screening, each with the rule it uses and the cases where it doesn't apply. Patterns are observations, never causes.",
-  },
-  {
-    title: "HR without exposing people",
-    body: "Impact ratios and the UK gender pay gap measures, groups under 5 people hidden, special-category data never sent to a model, and questions about one person refused.",
-  },
-  {
-    title: "Private by design",
-    body: "Your file is parsed in your browser; only checked data is sent, personal values are masked before any model sees them, and everything is deleted after 72 hours.",
-  },
-  {
-    title: "All the working on screen",
-    body: "Agents and models used, every call's tokens and cost, formulas and thresholds, guardrails that fired, the eval suites behind the build, and a plain list of limits.",
-  },
-  {
-    title: "Standard exports",
-    body: "Findings as formula-safe CSV and each cube as an Apache Ossie semantic model that other analytics tools can read.",
-  },
-  {
-    title: "Built to stay cheap",
-    body: "Small models by default, the strong model only where reasoning matters, cached answers for repeat questions and a hard spending cap on every audit and question.",
-  },
-];
-
-export default function Features() {
-  return (
-    <div className="space-y-6">
-      <div className="max-w-2xl space-y-2">
-        <h1 className="font-heading text-3xl font-bold">What Two-Key Data Auditor does differently</h1>
-        <p className="text-muted">{PRODUCT.description.join(" ")}</p>
-      </div>
+    id: "standout",
+    title: "Why it stands out",
+    body: (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => (
+        {STANDOUT.map((f) => (
           <Card key={f.title} title={f.title}>
             <p className="text-sm text-muted">{f.body}</p>
           </Card>
         ))}
       </div>
+    ),
+  },
+  {
+    id: "compare",
+    title: "Compared with general AI tools",
+    intro:
+      "General assistants and spreadsheet copilots are good at many things. Verified numbers aren't one of them.",
+    body: <Comparison />,
+  },
+  {
+    id: "domains",
+    title: "Domain packs",
+    intro:
+      "The classifier picks a pack; it can never add a check or change a formula. This table is generated from the packs that run.",
+    body: <PackTable />,
+  },
+  {
+    id: "cube",
+    title: "A real data cube",
+    intro: "Each file becomes a small warehouse model, built on public standards.",
+    body: (
+      <div className="space-y-3">
+        <TextTable
+          rows={CUBE_STANDARDS}
+          columns={{ standard: "Standard", gives: "What it gives you" }}
+          caption="Cube standards"
+        />
+        <TextTable
+          rows={ROW_TYPES}
+          columns={{
+            means: "A row means",
+            type: "Row type",
+            rollup: "How it rolls up",
+            examples: "Examples",
+          }}
+          caption="Row types"
+        />
+      </div>
+    ),
+  },
+  {
+    id: "ask",
+    title: "Ask: two keys on every answer",
+    intro: "Two independent methods answer each question, and code compares them.",
+    body: (
+      <div className="space-y-3">
+        <AskFlow />
+        <TextTable
+          rows={ANSWER_TYPES}
+          columns={{ type: "Answer type", example: "Example", behaviour: "What you get" }}
+          caption="Answer types"
+        />
+      </div>
+    ),
+  },
+  {
+    id: "agents",
+    title: "Agents, and the code behind each",
+    intro:
+      "Every agent's output is checked by code before it reaches you. Generated from the workflow graph.",
+    body: <AgentTable />,
+  },
+  {
+    id: "safety",
+    title: "File and question safety",
+    body: (
+      <TextTable
+        rows={SAFETY}
+        columns={{ format: "Where", threat: "Threat", control: "Control" }}
+        caption="Safety controls"
+      />
+    ),
+  },
+  {
+    id: "cost",
+    title: "Cost",
+    intro: "Costs are read from the AI gateway on every call, not estimated.",
+    body: (
+      <div className="space-y-3">
+        <Suspense fallback={null}>
+          <KeyBudget />
+        </Suspense>
+        <TextTable
+          rows={COSTS}
+          columns={{ action: "Action", calls: "Model calls", cost: "Typical cost" }}
+          caption="Typical costs"
+        />
+        <TextTable
+          rows={SAVINGS}
+          columns={{ technique: "Technique", how: "How" }}
+          caption="Cost-saving techniques"
+        />
+      </div>
+    ),
+  },
+  {
+    id: "standards",
+    title: "Standards it follows",
+    body: (
+      <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+        {STANDARDS.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ul>
+    ),
+  },
+];
+
+export default function Features() {
+  return (
+    <div className="space-y-10">
+      <div className="max-w-3xl space-y-3">
+        <h1 className="font-heading text-3xl font-bold">What {PRODUCT.name} does differently</h1>
+        <p className="text-muted">{PRODUCT.description.join(" ")}</p>
+        <SectionNav items={SECTIONS} />
+      </div>
+      {SECTIONS.map((s) => (
+        <Section key={s.id} id={s.id} title={s.title} {...(s.intro ? { intro: s.intro } : {})}>
+          {s.body}
+        </Section>
+      ))}
     </div>
   );
 }
