@@ -14,6 +14,7 @@ export interface Turn {
   maxOutputTokens?: number;
 }
 
+/** May return a promise, so a test can give an agent a fixed delay (AC-48). */
 export type Responder = (turn: Turn) => unknown;
 
 /** A reply that stops at the token limit (finish reason "length"), as a long answer does on a tight cap. */
@@ -43,7 +44,7 @@ function mock(tier: Tier, respond: Responder, log: Turn[]): MockLanguageModelV4 
         ...(options.maxOutputTokens === undefined ? {} : { maxOutputTokens: options.maxOutputTokens }),
       };
       log.push(turn);
-      const reply = respond(turn);
+      const reply: unknown = await respond(turn);
       const cut = reply instanceof CutOff;
       const text = cut ? reply.text : typeof reply === "string" ? reply : JSON.stringify(reply);
       return {

@@ -73,8 +73,8 @@ describe("auditFlow", () => {
   });
 
   it("ignores rows that were not model calls", () => {
-    const steps = [step("orchestrator", { model: null, costUsd: 0, ms: 0 })];
-    expect(auditFlow(steps, audit).find((n) => n.id === "orchestrator")?.calls).toBe(0);
+    const steps = [step("ai_analyst", { model: null, costUsd: 0, ms: 0 })];
+    expect(auditFlow(steps, audit).find((n) => n.id === "ai_analyst")?.calls).toBe(0);
   });
 
   it("marks a cube that needed a second design, and one that failed", () => {

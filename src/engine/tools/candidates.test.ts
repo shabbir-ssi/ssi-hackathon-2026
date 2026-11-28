@@ -3,10 +3,9 @@ import { table } from "../cube/fixtures";
 import type { Cell, Dataset } from "../dataset/types";
 import {
   auditCalls,
-  baselineCalls,
   coverageOf,
-  optionalCalls,
   outcomeCalls,
+  packCalls,
   PAIR_COLUMN_LIMIT,
   TREND_ROW_LIMIT,
 } from "./candidates";
@@ -187,9 +186,9 @@ describe("auditCalls on other shapes", () => {
     expect(auditCalls(dated).calls.map((c) => c.tool)).not.toContain("inconsistent_formula");
   });
 
-  it("keeps the earlier builders working", () => {
-    expect(baselineCalls(dated).map((c) => c.id)).toEqual(["b1", "b2", "b3", "b4", "b5"]);
-    expect(optionalCalls(dated).length).toBeGreaterThan(0);
+  it("gives pack checks stable ids of their own", () => {
+    const checks = [{ title: "Duplicate rows", tool: "uniqueness" as const, args: { table: "sales" } }];
+    expect(packCalls(checks)).toEqual([{ id: "p1", ...checks[0] }]);
   });
 });
 

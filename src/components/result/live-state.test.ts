@@ -36,11 +36,9 @@ const happyPath = () => [
   ev("domain.classified", "domain_classifier", { pack: "ap", confidence: 0.95 }),
   call("cube_architect"),
   ev("cube.built", "cube_builder", { attempt: 1, problems: [], dimensions: 3, measures: 2 }),
-  call("orchestrator"),
-  ev("audit.planned", "orchestrator", { specialists: ["domain", "integrity"], extraCalls: 2, checks: 18 }),
-  call("specialist"),
-  call("specialist"),
-  ev("finding.proposed", "domain specialist", { callId: "c1", kind: "error", title: "Duplicate payments" }),
+  // Amendment A1: code plans and runs every check (no orchestrator), and the AI analyst reads the file.
+  ev("audit.planned", "tools", { specialists: ["domain", "integrity"], extraCalls: 0, checks: 18 }),
+  call("ai_analyst"),
   ev("finding.verified", "verifier", {
     id: "f1",
     tool: "duplicate_rows",
@@ -53,6 +51,9 @@ const happyPath = () => [
     title: "Outliers",
     reason: "not reproduced",
   }),
+  // The specialists now interpret verified findings; they no longer propose any.
+  call("specialist"),
+  call("specialist"),
   call("skeptic"),
   call("reporter"),
   ev("report.grounded", "grounding", { ok: true, numbers: 3, traced: 3, round: 0 }),
@@ -74,14 +75,13 @@ describe("live state", () => {
       "cube_architect",
       "cube_architect",
       "cube_builder",
-      "orchestrator",
       "tools",
-      "specialist",
-      "specialist",
-      "specialist",
+      "ai_analyst",
       "verifier",
-      "skeptic",
-      "skeptic",
+      "specialist",
+      "specialist",
+      "specialist",
+      "specialist",
       "reporter",
       "grounding",
       null,
@@ -101,7 +101,7 @@ describe("live state", () => {
 
   it("counts model calls, tokens, cost, findings and checks", () => {
     const { counters } = run(happyPath());
-    expect(counters).toMatchObject({ calls: 8, tokens: 8 * 1240, proposed: 1, verified: 1, rejected: 1 });
+    expect(counters).toMatchObject({ calls: 8, tokens: 8 * 1240, proposed: 0, verified: 1, rejected: 1 });
     expect(counters.costUsd).toBeCloseTo(0.0016, 10);
     expect(counters).toMatchObject({ checks: 18, specialists: 2 });
   });
@@ -129,7 +129,7 @@ describe("live state", () => {
     const failed = run([
       call("cube_architect"),
       ev("cube.rejected", "cube_builder", { attempt: 1, problems: ["grain"] }),
-      call("orchestrator"),
+      call("ai_analyst"),
     ]);
     expect(statusOf(failed, "cube_builder")).toBe("failed");
     expect(failed.facts.cube_builder).toBe("1 rejected");

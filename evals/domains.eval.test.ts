@@ -8,6 +8,8 @@ import type { ToolName, ToolOutput } from "@/engine/tools/types";
 import { getPack, runPack } from "@/packs";
 import type { PackRun } from "@/packs/run";
 import { HR_SNAPSHOT, hrSnapshot, type HrSnapshotExpected } from "./generators/hr-snapshot";
+import { groupRow, medianByHand, ratesByHand, readPlainCsv } from "./harness/by-hand";
+import { auditSnapshot, loadSnapshot, SNAPSHOT_TICKED } from "./harness/hr-snapshot-audit";
 import { writeResult, type SuiteResult } from "./record";
 
 /**
@@ -249,11 +251,194 @@ const QUIET: ToolName[] = [
   "category_variants",
 ];
 
+/**
+ * Amendment A1 end to end (§10.9; AC-44, AC-43, AC-47): the same fixture through the whole audit with
+ * recorded agents. All nine results appear with the stated mark, the domain is the AI's, and the analysis
+ * block equals answers computed here from the raw file with plain arithmetic.
+ */
+const AUDIT_CASES = 7;
+
+describe("HR snapshot audited end to end with recorded agents (§10.9)", async () => {
+  const { dataset, expected } = await loadSnapshot();
+  const { result } = await auditSnapshot(dataset, expected);
+  const want = expected.results;
+  const coded = result.findings.filter((f) => f.origin === "code");
+  const ai = result.findings.filter((f) => f.origin === "ai");
+  const where = (tool: ToolName) => coded.filter((f) => f.tool === tool).flatMap((f) => f.where);
+  const audited = (name: string, detail: string, assertions: () => void) =>
+    it(name, () => {
+      let passed = false;
+      try {
+        assertions();
+        passed = true;
+      } finally {
+        cases.push({ name: `hr-snapshot audit: ${name}`, passed, detail });
+      }
+    });
+
+  audited(
+    "the domain shown is HR, by the AI's verdict (AC-47)",
+    "first pick generic, corrected by the AI",
+    () => {
+      expect(result.domainVerdict).toMatchObject({
+        pack: "hr",
+        firstPick: "generic",
+        corrected: true,
+        source: "ai",
+      });
+      expect(result.domainVerdict?.reasons).toHaveLength(1);
+      expect(result.domain).toMatchObject({
+        pack: "hr",
+        label: "HR",
+        overridden: false,
+        missing: ["Hire date"],
+      });
+      // The HR pack's date checks cannot run on a snapshot: each is listed, none stops the audit.
+      expect(result.notRun.map((n) => n.title)).toEqual(
+        expect.arrayContaining(["Left before joining", "Headcount"]),
+      );
+      expect(result.roles?.find((r) => r.role === "outcome")).toMatchObject({
+        column: "left_firm",
+        verified: true,
+      });
+    },
+  );
+
+  audited(
+    "results 1–4 and 6–9 are found by code, ticked and worded by code",
+    "13 code-found findings",
+    () => {
+      const counts = Object.fromEntries(
+        Object.keys(SNAPSHOT_TICKED).map((t) => [t, coded.filter((f) => f.tool === t).length]),
+      );
+      expect(counts).toEqual(SNAPSHOT_TICKED);
+      expect(coded).toHaveLength(13);
+      for (const f of coded) {
+        expect(f, f.id).toMatchObject({ mark: "verified", status: "proven", proposedBy: "code" });
+        expect(f.claim, f.id).not.toMatch(/\{\{|need a look/);
+        expect(f.meaning, f.id).toMatch(/need a look before this data is used/);
+      }
+      expect(where("noise_column")).toEqual(want.noise_column);
+      expect(where("constant_column")).toEqual(want.constant_column);
+      expect(where("threshold_dependency")).toEqual([want.threshold_dependency.where]);
+      expect(where("collinear_pair")).toEqual(want.collinear_pair);
+      expect(where("id_gaps")).toEqual([want.id_gaps.where]);
+      expect(coded.find((f) => f.tool === "conditional_constant")?.hits).toBe(
+        want.conditional_constant.rows.length,
+      );
+      const rates = coded.find((f) => f.tool === "group_rates");
+      expect([...(rates?.where ?? [])].sort()).toEqual(
+        want.group_rates.flagged.map((c) => `staff_snapshot.${c}`).sort(),
+      );
+      expect(rates?.claim).toMatch(/family_status; a protected attribute: a screening flag for review/);
+      expect(rates?.severity).toBe("observation");
+    },
+  );
+
+  audited(
+    "result 5, ages too low for the education level: tick, from AI",
+    `${want.implies.rows.length} rows`,
+    () => {
+      expect(ai[0]).toMatchObject({
+        id: "a1",
+        mark: "verified",
+        status: "proven",
+        tool: "cross_field_rule",
+        hits: want.implies.rows.length,
+        severity: "medium",
+        checkedBy: { tool: "cross_field_rule", args: { table: "staff_snapshot", rule: want.implies.rule } },
+      });
+      expect(ai[0]?.claim).toBe(
+        `${want.implies.rows.length} people look too young for the education level recorded for them.`,
+      );
+    },
+  );
+
+  audited("AI results code could not confirm are shown without the tick", "no support; not checkable", () => {
+    expect(ai.map((f) => [f.id, f.mark, f.severity])).toEqual([
+      ["a1", "verified", "medium"],
+      ["a2", "no_support", undefined],
+      ["a3", "not_checkable", undefined],
+    ]);
+    expect(ai[1]).toMatchObject({
+      checkedBy: { tool: "category_variants" },
+      reason: expect.stringMatching(/found no support/),
+    });
+    expect(ai[2]?.reason).toBe("no catalogue check can test this");
+    expect(ai[2]?.checkedBy).toBeUndefined();
+  });
+
+  audited(
+    "result 9, unlabelled rating scales: an AI note code could not check",
+    "about workplace_score",
+    () => {
+      expect(result.notes).toEqual([
+        expect.objectContaining({ by: "AI analyst", about: "workplace_score", mark: "not_checkable" }),
+      ]);
+      expect(expected.columns.filter((c) => c.endsWith("_score"))).toHaveLength(4);
+    },
+  );
+
+  audited(
+    "the old result is gone, and every check is accounted for",
+    "no outlier finding for salary_rise_pct",
+    () => {
+      expect(result.findings.filter((f) => f.tool === "outliers")).toEqual([]);
+      expect(result.coverage?.notRun).toContainEqual({
+        title: "Outliers in salary_rise_pct",
+        reason: "fewer than 20 distinct values",
+      });
+      expect(result.coverage?.flagged).toBe(coded.length);
+      expect(result.report).toMatchObject({ ok: true, headline: "14 findings need attention." });
+    },
+  );
+
+  audited(
+    "the analysis block equals hand-computed answers (AC-43)",
+    "every group of every category column",
+    () => {
+      const { header, rows, column } = readPlainCsv(join(SNAPSHOT_DIR, `${HR_SNAPSHOT.table}.csv`));
+      const left = column("left_firm").map((v) => v === "Yes");
+      const analysis = result.analysis;
+      if (!analysis?.outcome) throw new Error("no outcome analysis");
+      expect(analysis.overview).toEqual({
+        rows: rows.length,
+        columns: header.length,
+        byType: { number: 25, string: 9 },
+        emptyCells: rows.flat().filter((cell) => cell === "").length,
+      });
+      // No column of this file is masked or special-category, so every column is summarised.
+      expect(analysis.columns.map((c) => c.id)).toEqual(header);
+      const pay = column("monthly_pay").map(Number);
+      expect(analysis.columns.find((c) => c.id === "monthly_pay")).toMatchObject({
+        distinct: new Set(pay).size,
+        min: Math.min(...pay),
+        max: Math.max(...pay),
+        median: medianByHand(pay),
+      });
+      expect(analysis.relationships).toHaveLength(10);
+      expect(analysis.relationships[0]).toMatchObject({ a: "monthly_pay", b: "annual_package" });
+      expect(analysis.outcome.positiveShare).toBe(left.filter(Boolean).length / rows.length);
+      expect(analysis.outcome.positiveShare).toBeCloseTo(want.class_balance.share, 12);
+      // Every category column (2–20 values) other than the id and the outcome, each with every group of
+      // 5 rows or more: count, rate and Wilson interval.
+      const eligible = header.filter((h) => {
+        const distinct = new Set(column(h)).size;
+        return h !== "staff_id" && h !== "left_firm" && distinct >= 2 && distinct <= 20;
+      });
+      expect(analysis.outcome.breakdowns.map((b) => b.by)).toEqual(eligible);
+      for (const b of analysis.outcome.breakdowns)
+        expect(b.groups.map(groupRow), b.by).toEqual(ratesByHand(column(b.by), left).map(groupRow));
+    },
+  );
+});
+
 afterAll(() => {
+  const total = PACKS.length + SNAPSHOT_CASES + AUDIT_CASES;
   writeResult({
     suite: "domains",
-    passed: cases.length === PACKS.length + SNAPSHOT_CASES && cases.every((c) => c.passed),
-    summary: `${cases.filter((c) => c.passed).length}/${PACKS.length + SNAPSHOT_CASES} cases: ${PACKS.length} packs where every check fires on its planted defect and every metric matches its independent answer; the HR snapshot's planted results found with the planted counts`,
+    passed: cases.length === total && cases.every((c) => c.passed),
+    summary: `${cases.filter((c) => c.passed).length}/${total} cases: ${PACKS.length} packs where every check fires on its planted defect and every metric matches its independent answer; the HR snapshot's planted results found with the planted counts; the HR snapshot audited end to end with every result of §10.9 carrying its mark`,
     cases,
   });
 });

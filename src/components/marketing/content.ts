@@ -226,23 +226,23 @@ export const AGENT_NOTES: Record<string, { does: string; checkedBy: string }> = 
     checkedBy: "Personal and special-category columns keep their mask",
   },
   domain_classifier: {
-    does: "Picks the business domain with a confidence and reasons",
-    checkedBy: "Required columns must exist; below 0.6 → generic and you choose",
+    does: "Makes a fast first pick of the business domain so work can start",
+    checkedBy: "Nothing rests on it: the AI analyst gives the domain, and you can change it",
   },
   cube_architect: {
     does: "Designs grain, facts, dimensions, additivity and grouping sets",
     checkedBy: "Unique grain, additivity rules and tie-out in code; 2 attempts",
   },
-  orchestrator: {
-    does: "Chooses the specialists and extra checks for this file",
-    checkedBy: "Only catalogue checks; the pack's checks always run",
+  ai_analyst: {
+    does: "Gives the domain, the column roles, what looks wrong and notes",
+    checkedBy: "Code runs each check it names: a tick when confirmed, the reason when not",
   },
   specialist: {
-    does: "Domain, integrity, formula and statistics reviewers propose findings",
-    checkedBy: "Verifier re-runs every proposed check",
+    does: "Domain, integrity and statistics interpreters say what each verified finding means",
+    checkedBy: "Claims are written by code; an untraced number is withheld; fixes from a fixed list",
   },
   skeptic: {
-    does: "Challenges proven findings as a senior auditor would",
+    does: "Challenges the findings code found as a senior auditor would",
     checkedBy: "May only lower a severity or reject, always with a reason",
   },
   reporter: {

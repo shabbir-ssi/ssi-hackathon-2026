@@ -2,8 +2,12 @@ import "server-only";
 import { FatalError } from "workflow";
 import { slice, type CubeCell } from "@/engine/cube/build";
 import type { Dataset } from "@/engine/dataset/types";
+import type { Analysis } from "@/engine/profile/analysis";
+import type { Coverage } from "@/engine/tools/candidates";
 import type { Finding } from "@/engine/verify/findings";
+import type { Note } from "@/engine/verify/notes";
 import { getPack, type PackId } from "@/packs";
+import { confirmedRoles, readRoles, type RoleReading } from "@/packs/role-readings";
 import type { MetricResult, PackRun } from "@/packs/run";
 import {
   gatewayModels,
@@ -19,19 +23,24 @@ import { insertStep, type EventType, type RunEvent } from "../db/queries/events"
 import { saveCube, saveFindings } from "../db/queries/results";
 import { getRun, updateRun } from "../db/queries/runs";
 import { loadDataset, setUploadDetails } from "../db/queries/uploads";
+import { askAnalyst, settleReading } from "./audit-ai";
+import { everyCheck, finishChecks, planCalls, verifyCode } from "./audit-checks";
+import { analyse, challenge, interpret } from "./audit-interpret";
 import {
-  classify,
   designAndBuild,
   packRunFor,
-  planAudit,
   prepare,
+  together,
   type AuditDeps,
   type CubeResult,
 } from "./audit-prepare";
-import { analyse, challenge, writeReport, type GroundedReport } from "./audit-review";
-import type { DomainDecision } from "./domain";
+import { writeReport, type GroundedReport } from "./audit-review";
+import { aiVerdict, decisionOf, userVerdict, type DomainDecision, type DomainVerdict } from "./domain";
 
-/** The audit (spec §5.3): a pure pipeline over injected dependencies, wrapped in a durable workflow step. */
+/**
+ * The audit (spec §5.3, staged by §10.8): a pure pipeline over injected dependencies, wrapped in a durable
+ * workflow step. Work that does not depend on other work starts together; code plans and runs every check.
+ */
 export interface AuditResult {
   domain: DomainDecision & { label: string };
   profile: { hash: string; tables: { id: string; rows: number; columns: number }[] };
@@ -43,32 +52,75 @@ export interface AuditResult {
     derived?: { definition: CubeResult["definition"]; sample: CubeCell[] };
   };
   plan: {
+    /** The interpreters that ran. */
     specialists: string[];
+    /** The retired Orchestrator's words on results stored before Amendment A1; empty since. */
     rationale: string;
+    /** Every call code ran. `mandatory` is always true since Amendment A1: no model picks a call. */
     calls: { id: string; tool: string; title: string; mandatory: boolean; hits: number }[];
   };
+  /** Code-found findings (ids f1…) and the AI analyst's results (ids a1…), each with its mark. */
   findings: Finding[];
   report: GroundedReport;
+  /** Amendment A1 (§10.8). Optional so results stored before it still load and render. */
+  domainVerdict?: DomainVerdict;
+  roles?: RoleReading[];
+  coverage?: Coverage;
+  notes?: Note[];
+  analysis?: Analysis;
 }
 
 const firstSet = (cube: CubeResult) => cube.definition?.groupingSets.find((s) => s.length > 0) ?? [];
+
+function cubeView(cube: CubeResult): AuditResult["cube"] {
+  const { cells, derived, ...info } = cube;
+  return {
+    ...info,
+    sample: slice(cells, firstSet(cube), 12),
+    ...(derived
+      ? { derived: { definition: derived.definition, sample: slice(derived.cells, ["month"], 12) } }
+      : {}),
+  };
+}
 
 export async function auditPipeline(
   deps: AuditDeps,
   raw: Dataset,
   override?: PackId,
 ): Promise<{ result: AuditResult; cells: CubeCell[]; derived?: CubeResult["derived"] }> {
-  const ctx = await prepare(deps, raw);
-  const decision = await classify(deps, ctx, override);
-  const run = packRunFor(ctx, decision, deps.asOf);
-  const cube = await designAndBuild(deps, ctx, run);
-  const planned = await planAudit(deps, ctx, cube);
-  const analysis = await analyse(deps, ctx, run, planned);
-  const findings = await challenge(deps, ctx, analysis.findings);
-  const report = await writeReport(deps, ctx, findings, run);
-  const { cells, derived, ...cubeInfo } = cube;
+  // Stages 1–2: profile, then the Semantic typer and the Domain classifier's first pick.
+  const { ctx, first } = await prepare(deps, raw, override);
+  const startRun = packRunFor(ctx, override ?? first?.pack ?? "generic", deps.asOf);
+  // Stage 3: every code check, the AI analyst and the cube design start together.
+  const [checked, reading, startCube] = await together([
+    everyCheck(deps, ctx),
+    askAnalyst(deps, ctx),
+    designAndBuild(deps, ctx, startRun),
+  ]);
+  // Stage 4: code verifies the AI's roles and findings; the verdict's pack and the outcome checks run.
+  const verdict = first && !override ? aiVerdict(first, reading.domain) : userVerdict(startRun.pack);
+  const roles = readRoles(ctx.table, reading.roles);
+  const confirmed = confirmedRoles(ctx.table, roles);
+  const run = verdict.pack === startRun.pack ? startRun : packRunFor(ctx, verdict.pack, deps.asOf);
+  const [ai, cube, checks] = await together([
+    settleReading(deps, ctx, { reading, verdict, roles }),
+    // The cube is designed again once, and only when the AI corrected the domain.
+    run === startRun ? Promise.resolve(startCube) : designAndBuild(deps, ctx, run),
+    finishChecks(ctx, checked, run, confirmed),
+  ]);
+  const coded = await verifyCode(deps, ctx, checks);
+  // Stage 5: interpreters, the Skeptic and the analysis block together.
+  const all = [...coded, ...ai.findings];
+  const [interpreted, judge, analysis] = await together([
+    interpret(deps, ctx, all, checks.packIds),
+    challenge(deps, ctx, coded, checks),
+    analyse(deps, ctx, confirmed),
+  ]);
+  const findings = judge(interpreted.apply(all));
+  // Stage 6: the report, then the grounding check.
+  const report = await writeReport(deps, ctx, { findings, run, coverage: checks.coverage, analysis });
   const result: AuditResult = {
-    domain: { ...decision, label: getPack(decision.pack).label },
+    domain: { ...decisionOf(ai.verdict, first, ctx.table), label: getPack(ai.verdict.pack).label },
     profile: {
       hash: ctx.sheet.hash,
       tables: ctx.dataset.tables.map((t) => ({ id: t.id, rows: t.rows, columns: t.columns.length })),
@@ -76,28 +128,17 @@ export async function auditPipeline(
     card: ctx.card,
     metrics: run.metrics,
     notRun: run.notRun,
-    cube: {
-      ...cubeInfo,
-      sample: slice(cells, firstSet(cube), 12),
-      ...(derived
-        ? { derived: { definition: derived.definition, sample: slice(derived.cells, ["month"], 12) } }
-        : {}),
-    },
-    plan: {
-      specialists: planned.plan.specialists,
-      rationale: planned.plan.rationale,
-      calls: analysis.calls.map((c) => ({
-        id: c.id,
-        tool: c.tool,
-        title: c.title,
-        mandatory: analysis.mandatory.has(c.id),
-        hits: Number(analysis.outputs.get(c.id)?.measures.hits ?? 0),
-      })),
-    },
+    cube: cubeView(cube),
+    plan: { specialists: interpreted.specialists, rationale: "", calls: planCalls(checks) },
     findings,
     report,
+    domainVerdict: ai.verdict,
+    roles: ai.roles,
+    coverage: checks.coverage,
+    notes: ai.notes,
+    analysis,
   };
-  return { result, cells, derived };
+  return { result, cells: cube.cells, derived: cube.derived };
 }
 
 /**
@@ -156,6 +197,21 @@ export function recorder(database: Db, runId: string) {
   };
 }
 
+/** What `findings.evidence` keeps: the proof, and the A1 fields that have no column of their own. */
+function evidenceOf(f: Finding) {
+  return {
+    hits: f.hits,
+    resultHash: f.resultHash,
+    measures: f.measures,
+    origin: f.origin,
+    mark: f.mark,
+    checkedBy: f.checkedBy,
+    meaning: f.meaning,
+    fix: f.fix,
+    relatedTo: f.relatedTo,
+  };
+}
+
 async function persist(
   database: Db,
   runId: string,
@@ -171,10 +227,11 @@ async function persist(
     result.findings.map((f) => ({
       kind: f.kind,
       tool: f.tool,
-      severity: f.severity,
+      // The column is not nullable; an unticked AI result carries no severity (AC-41).
+      severity: f.severity ?? "none",
       status: f.status,
       reason: f.reason,
-      evidence: { hits: f.hits, resultHash: f.resultHash, measures: f.measures },
+      evidence: evidenceOf(f),
       provenance: f.where,
     })),
   );

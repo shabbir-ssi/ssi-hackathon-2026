@@ -179,7 +179,7 @@ export const CRITERIA: Criterion[] = [
     where: page("/features#agents", "Agents"),
     evidence: [
       {
-        text: "Audit: typer, classifier, cube architect, orchestrator, specialists, skeptic, reporter.",
+        text: "Audit: typer, classifier, cube architect, AI analyst, specialists, skeptic, reporter.",
       },
       {
         text: "Ask: question guard, two keys, comparator, arbiter only when the keys disagree.",

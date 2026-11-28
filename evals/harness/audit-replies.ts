@@ -2,31 +2,74 @@ import type { CubeDefinition } from "@/engine/cube/definition";
 import { byTask, type Responder } from "./recorded";
 
 /**
- * Recorded agent replies for an audit, keyed by each agent's task text. Specialists propose the first result
- * with hits in their area, so the pipeline exercises proposal → verification → skeptic → report for $0.
+ * Recorded agent replies for an audit, keyed by each agent's task text. The analyst gives the scripted
+ * reading, the specialists interpret every finding they are shown, and the reporter uses placeholders only,
+ * so the pipeline exercises reading → verification → interpretation → skeptic → report for $0.
  */
-function dataBlock(prompt: string, name: string): unknown {
+export function dataBlock(prompt: string, name: string): unknown {
   const start = prompt.indexOf(`<data name="${name}">\n`);
   if (start < 0) return null;
   const body = prompt.slice(start + name.length + 14, prompt.indexOf("\n</data>", start));
   return JSON.parse(body);
 }
 
-const proposeFirstHit: Responder = (turn) => {
-  const results = (dataBlock(turn.prompt, "tool_results") ?? []) as { callId: string; hits: number }[];
-  const first = results.find((r) => r.hits > 0);
+/** What a recorded analyst says; every part is optional so a script states only what its test needs. */
+export interface AnalystScript {
+  reasons?: string[];
+  roles?: {
+    role: string;
+    column: string;
+    reason: string;
+    positive?: string | null;
+    polarity?: "favourable" | "adverse" | null;
+  }[];
+  findings?: { statement: string; call: { tool: string; args: Record<string, unknown> } | null }[];
+  notes?: { text: string; about?: string | null }[];
+}
+
+export function analystReply(pack: string, script: AnalystScript = {}) {
   return {
-    findings: first
-      ? [{ callId: first.callId, claim: "{{hits}} items need a look here.", kind: "error" }]
-      : [],
+    domain: { pack, reasons: script.reasons ?? ["The column names match this kind of file."] },
+    roles: (script.roles ?? []).map((r) => ({ positive: null, polarity: null, ...r })),
+    findings: script.findings ?? [],
+    notes: (script.notes ?? []).map((n) => ({ about: null, ...n })),
+  };
+}
+
+const interpretEach: Responder = (turn) => {
+  const findings = (dataBlock(turn.prompt, "findings") ?? []) as { id: string }[];
+  return {
+    interpretations: findings.map((f) => ({
+      id: f.id,
+      meaning: "{{hits}} items need a look before this data is used.",
+      fix: null,
+      relatedTo: [],
+    })),
   };
 };
 
+export const REPORT_REPLY = {
+  headline: "{{count.findings}} findings need attention.",
+  summary: "The audit found {{count.findings}} verified problems; the most serious are listed first.",
+  cleanBill: "Code ran {{coverage.checks}} checks and {{coverage.passed}} of them found nothing.",
+  analysis: "The file holds {{analysis.rows}} rows in {{analysis.columns}} columns.",
+  questions: [
+    "Which vendors have duplicate payments?",
+    "How long do we take to pay?",
+    "What is spend by category?",
+  ],
+};
+
 export interface AuditScript {
+  /** The Domain classifier's first pick. */
   pack: string;
   confidence?: number;
   cube: CubeDefinition;
-  extraCalls?: string[];
+  /** The AI analyst's domain; the first pick when omitted. */
+  verdict?: string;
+  analyst?: AnalystScript;
+  /** Replies for agents a plain audit never calls (the "restate without the number" retry), by task text. */
+  extra?: Record<string, unknown>;
 }
 
 export function auditReplies(script: AuditScript): Responder {
@@ -38,22 +81,11 @@ export function auditReplies(script: AuditScript): Responder {
       reasons: ["column names match"],
     },
     "Design a data cube": script.cube,
-    "Plan the audit": {
-      specialists: ["domain", "integrity", "statistics"],
-      extraCalls: script.extraCalls ?? [],
-      rationale: "Check the pack rules first.",
-    },
-    "Review the tool results": proposeFirstHit,
+    "Read the file as a senior data analyst": analystReply(script.verdict ?? script.pack, script.analyst),
+    "Explain the verified findings": interpretEach,
     "Act as a sceptical senior auditor": { verdicts: [] },
-    "Write the audit report": {
-      headline: "{{count.findings}} findings need attention.",
-      summary: "The audit found {{count.findings}} verified problems; the most serious are listed first.",
-      questions: [
-        "Which vendors have duplicate payments?",
-        "How long do we take to pay?",
-        "What is spend by category?",
-      ],
-    },
+    "Write the audit report": REPORT_REPLY,
+    ...script.extra,
   });
 }
 

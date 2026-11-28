@@ -170,7 +170,6 @@ function onPlanned(s: LiveState, e: LiveEvent): void {
   const specialists = Array.isArray(e.data.specialists) ? e.data.specialists.length : 0;
   s.counters.specialists = specialists;
   if (typeof e.data.checks === "number") s.counters.checks = e.data.checks;
-  touch(s, "orchestrator", e.timestamp, true);
   touch(s, "tools", e.timestamp, true);
   if (s.counters.checks !== null) s.facts.tools = plural(s.counters.checks, "check");
 }

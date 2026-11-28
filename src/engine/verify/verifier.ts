@@ -21,6 +21,7 @@ export type Verification =
 
 /** Tools that report measures rather than hits (pay gap): proven when they apply and produce measures. */
 const MEASURE_ONLY: ToolName[] = ["pay_gap", "ols", "theil_sen"];
+export const isMeasureOnly = (tool: ToolName) => MEASURE_ONLY.includes(tool);
 
 function rerun(dataset: Dataset, call: ToolCall): { output: ToolOutput } | { error: string } {
   try {
@@ -41,7 +42,7 @@ export async function verify(dataset: Dataset, call: ToolCall): Promise<Verifica
       reason: `${call.tool} does not apply: ${output.reason ?? "no reason given"}`,
       output,
     };
-  const reproduced = MEASURE_ONLY.includes(call.tool)
+  const reproduced = isMeasureOnly(call.tool)
     ? Object.keys(output.measures).length > 1
     : output.hits.length > 0;
   if (!reproduced) return { status: "rejected", reason: `re-running ${call.tool} found nothing`, output };

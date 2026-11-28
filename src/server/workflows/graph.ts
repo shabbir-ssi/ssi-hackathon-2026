@@ -1,6 +1,6 @@
 /**
- * The agent graph (spec §5.3). The README diagram and the in-app Agents panel are both generated from this
- * list, so they cannot drift from what the workflows run.
+ * The agent graph (spec §5.3, staged by §10.8). The README diagram and the in-app Agents panel are both
+ * generated from this list, so they cannot drift from what the workflows run.
  */
 export interface GraphNode {
   id: string;
@@ -14,25 +14,31 @@ export const NODES: GraphNode[] = [
   { id: "parse", label: "Parse + safety (browser)", kind: "code", flow: "audit" },
   { id: "semantic_typer", label: "Semantic typer", kind: "agent", model: "fast", flow: "audit" },
   { id: "profile", label: "Profiler + data card", kind: "code", flow: "audit" },
-  { id: "domain_classifier", label: "Domain classifier", kind: "agent", model: "fast", flow: "audit" },
-  { id: "cube_architect", label: "Cube architect", kind: "agent", model: "strong", flow: "audit" },
-  { id: "cube_builder", label: "Cube builder + tie-out", kind: "code", flow: "audit" },
   {
-    id: "orchestrator",
-    label: "Orchestrator (plans the review)",
-    kind: "agent",
-    model: "strong",
-    flow: "audit",
-  },
-  { id: "tools", label: "Catalogue tools", kind: "code", flow: "audit" },
-  {
-    id: "specialist",
-    label: "Specialists (domain, integrity, formula, statistics)",
+    id: "domain_classifier",
+    label: "Domain classifier (first pick)",
     kind: "agent",
     model: "fast",
     flow: "audit",
   },
-  { id: "verifier", label: "Verifier", kind: "code", flow: "audit" },
+  { id: "cube_architect", label: "Cube architect", kind: "agent", model: "strong", flow: "audit" },
+  { id: "cube_builder", label: "Cube builder + tie-out", kind: "code", flow: "audit" },
+  { id: "tools", label: "Every catalogue check + analysis", kind: "code", flow: "audit" },
+  {
+    id: "ai_analyst",
+    label: "AI analyst (domain, roles, findings, notes)",
+    kind: "agent",
+    model: "strong",
+    flow: "audit",
+  },
+  { id: "verifier", label: "Verifier (ticks what code confirms)", kind: "code", flow: "audit" },
+  {
+    id: "specialist",
+    label: "Specialists (interpret: domain, integrity, statistics)",
+    kind: "agent",
+    model: "fast",
+    flow: "audit",
+  },
   { id: "skeptic", label: "Skeptic", kind: "agent", model: "fast", flow: "audit" },
   { id: "reporter", label: "Reporter", kind: "agent", model: "strong", flow: "audit" },
   { id: "grounding", label: "Grounding check", kind: "code", flow: "audit" },
@@ -48,16 +54,20 @@ export const NODES: GraphNode[] = [
 
 export const EDGES: [string, string][] = [
   ["parse", "semantic_typer"],
+  ["parse", "domain_classifier"],
   ["semantic_typer", "profile"],
-  ["profile", "domain_classifier"],
-  ["domain_classifier", "cube_architect"],
+  ["domain_classifier", "profile"],
+  ["profile", "cube_architect"],
+  ["profile", "tools"],
+  ["profile", "ai_analyst"],
   ["cube_architect", "cube_builder"],
   ["cube_builder", "cube_architect"],
-  ["cube_builder", "orchestrator"],
-  ["orchestrator", "tools"],
-  ["tools", "specialist"],
-  ["specialist", "verifier"],
+  ["tools", "verifier"],
+  ["ai_analyst", "verifier"],
+  ["cube_builder", "verifier"],
+  ["verifier", "specialist"],
   ["verifier", "skeptic"],
+  ["specialist", "reporter"],
   ["skeptic", "reporter"],
   ["reporter", "grounding"],
   ["screen", "linker"],

@@ -37,7 +37,7 @@ function FindingItem({ f }: { f: Finding }) {
   return (
     <li className="rounded-md border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={rejected ? "neutral" : SEVERITY_TONE[f.severity]}>
+        <Badge tone={rejected || !f.severity ? "neutral" : SEVERITY_TONE[f.severity]}>
           {rejected ? "rejected" : f.severity}
         </Badge>
         <span className="text-xs text-muted">{f.title}</span>
@@ -51,7 +51,7 @@ function FindingItem({ f }: { f: Finding }) {
 export function FindingsPanel({ findings, exportHref }: { findings: Finding[]; exportHref: string | null }) {
   const proven = findings
     .filter((f) => f.status === "proven")
-    .sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity));
+    .sort((a, b) => ORDER.indexOf(a.severity ?? "") - ORDER.indexOf(b.severity ?? ""));
   const rejected = findings.filter((f) => f.status === "rejected");
   return (
     <div className="space-y-4">

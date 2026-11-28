@@ -16,7 +16,8 @@ export function toCsv(headers: readonly string[], rows: readonly (readonly unkno
 
 export interface ExportableFinding {
   id: string;
-  severity: string;
+  /** Absent on an AI result that code did not confirm. */
+  severity?: string;
   status: string;
   title: string;
   claim: string;
@@ -47,7 +48,7 @@ export function findingsCsv(findings: readonly ExportableFinding[]): string {
     FINDING_COLUMNS,
     findings.map((f) => [
       f.id,
-      f.severity,
+      f.severity ?? "",
       f.status,
       f.title,
       f.claim,

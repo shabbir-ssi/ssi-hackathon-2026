@@ -20,7 +20,11 @@ const GROUPS: { id: SeverityGroupId; label: string; severities: Severity[] }[] =
 
 const ORDER: Severity[] = ["security", "critical", "high", "medium", "low", "observation"];
 
-export const proven = (findings: Finding[]) => findings.filter((f) => f.status === "proven");
+/** A proven finding always carries a severity; an AI result without the tick carries none (spec §10.2). */
+export type ProvenFinding = Finding & { severity: Severity };
+
+export const proven = (findings: Finding[]) =>
+  findings.filter((f): f is ProvenFinding => f.status === "proven" && f.severity !== undefined);
 
 /** Proven findings by severity band. "High" counts security, critical and high, as the old strip did. */
 export function severityGroups(findings: Finding[]): SeverityGroup[] {
@@ -37,7 +41,7 @@ export function severityGroupOf(severity: Severity): SeverityGroupId {
 }
 
 /** The most severe proven findings, ties broken by hit count. */
-export function topFindings(findings: Finding[], limit = 3): Finding[] {
+export function topFindings(findings: Finding[], limit = 3): ProvenFinding[] {
   return proven(findings)
     .map((f, i) => ({ f, i }))
     .sort(

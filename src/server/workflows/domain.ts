@@ -4,19 +4,41 @@ import type { Table } from "@/engine/dataset/types";
 import { getPack, mapRoles, missingRoles, type PackId } from "@/packs";
 
 /**
- * Domain decision (spec §5.3 step 3, AC-21). Below 0.6 confidence the Generic pack runs and the user is asked
- * to pick. A chosen pack whose required columns are missing falls back to Generic with the missing names; a
- * pack the user picks explicitly is refused instead (MissingColumnsError, 422).
+ * The domain (spec §10.6, AC-47): decided and verified by AI only. The Domain classifier makes a fast first
+ * pick so work can start; the AI analyst's verdict is the domain shown and the pack that runs. Code never
+ * overrules it: no confidence floor and no fallback for a missing column (a pack's checks whose columns are
+ * absent are listed as not run). Only the user's own choice replaces it, and a pack picked by hand is still
+ * refused when its required columns are missing (amended AC-21).
  */
-export const CONFIDENCE_FLOOR = 0.6;
+export interface DomainVerdict {
+  pack: PackId;
+  /** Up to three, in the AI's words ("chosen by you" for a user's pick). */
+  reasons: string[];
+  /** From the Domain classifier. */
+  firstPick: PackId;
+  /** pack !== firstPick. */
+  corrected: boolean;
+  source: "ai" | "user";
+}
 
+export interface FirstPick {
+  pack: PackId;
+  confidence: number;
+  reasons: string[];
+}
+
+/** The domain as the result screen has always read it; `domainVerdict` on the audit result says who decided. */
 export interface DomainDecision {
   pack: PackId;
+  /** The first pick (the Domain classifier's), or the user's choice. */
   suggested: PackId;
+  /** The classifier's confidence in its first pick (1 for a user's choice). It never changes the pack. */
   confidence: number;
+  /** True when the AI found no pack that fits, so the picker is offered. */
   askUser: boolean;
   overridden: boolean;
   reasons: string[];
+  /** Required columns of the pack that the file lacks: information only. */
   missing: string[];
 }
 
@@ -40,22 +62,36 @@ export function overrideDomain(pack: PackId, table: Table): DomainDecision {
   };
 }
 
-export function decideDomain(
-  choice: { pack: PackId; confidence: number; reasons: string[] },
-  table: Table,
-): DomainDecision {
-  const missing = choice.pack === "generic" ? [] : requiredColumnsMissing(choice.pack, table);
-  const unsure = choice.confidence < CONFIDENCE_FLOOR;
-  const pack: PackId = unsure || missing.length > 0 ? "generic" : choice.pack;
+export const userVerdict = (pack: PackId): DomainVerdict => ({
+  pack,
+  reasons: ["chosen by you"],
+  firstPick: pack,
+  corrected: false,
+  source: "user",
+});
+
+/** The analyst's domain, taken as given. */
+export function aiVerdict(first: FirstPick, analyst: { pack: PackId; reasons: string[] }): DomainVerdict {
   return {
-    pack,
-    suggested: choice.pack,
-    confidence: choice.confidence,
-    askUser: pack !== choice.pack || choice.pack === "generic",
+    pack: analyst.pack,
+    reasons: analyst.reasons.slice(0, 3),
+    firstPick: first.pack,
+    corrected: analyst.pack !== first.pack,
+    source: "ai",
+  };
+}
+
+/** The legacy view of a verdict. Nothing here can change the pack. */
+export function decisionOf(verdict: DomainVerdict, first: FirstPick | null, table: Table): DomainDecision {
+  if (verdict.source === "user" || !first) return overrideDomain(verdict.pack, table);
+  return {
+    pack: verdict.pack,
+    suggested: first.pack,
+    confidence: first.confidence,
+    askUser: verdict.pack === "generic",
     overridden: false,
-    reasons:
-      missing.length > 0 ? [...choice.reasons, `missing columns: ${missing.join(", ")}`] : choice.reasons,
-    missing,
+    reasons: verdict.reasons,
+    missing: verdict.pack === "generic" ? [] : requiredColumnsMissing(verdict.pack, table),
   };
 }
 

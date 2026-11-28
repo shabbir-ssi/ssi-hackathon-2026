@@ -4,10 +4,11 @@ import { BASE_RULES, data } from "./agent";
 import { arbiter } from "./arbiter";
 import { cubeArchitect } from "./cube-architect";
 import { domainClassifier } from "./domain-classifier";
-import { orchestrator } from "./orchestrator";
+import { aiAnalyst } from "./ai-analyst";
 import { planKey } from "./plan-key";
 import { questionGuard } from "./question-guard";
 import { reporter } from "./reporter";
+import { restater } from "./restater";
 import { semanticTyper } from "./semantic-typer";
 import { skeptic } from "./skeptic";
 import { specialist } from "./specialist";
@@ -30,14 +31,52 @@ const CASES = [
     },
   ],
   [
-    orchestrator,
-    { specialists: ["domain", "integrity"], extraCalls: ["c1"], rationale: "Focus on duplicates." },
+    aiAnalyst,
+    {
+      domain: { pack: "hr", reasons: ["staff_id and left_firm describe employees"] },
+      roles: [
+        {
+          role: "outcome",
+          column: "left_firm",
+          reason: "It records who left.",
+          positive: "Yes",
+          polarity: "adverse",
+        },
+      ],
+      findings: [
+        {
+          statement: "{{hits}} ages look too low for the education level.",
+          call: { tool: "cross_field_rule", args: { table: "t", rule: { kind: "implies" } } },
+        },
+        { statement: "The pay columns may be stale.", call: null },
+      ],
+      notes: [{ text: "The score scales have no labels.", about: "team_score" }],
+    },
   ],
-  [specialist, { findings: [{ callId: "c1", claim: "{{hits}} invoices were paid twice.", kind: "error" }] }],
+  [
+    specialist,
+    {
+      interpretations: [
+        {
+          id: "f1",
+          meaning: "{{hits}} invoices were paid twice, so spend is overstated.",
+          fix: { type: "review_rows", columns: ["invoice_no"], detail: null },
+          relatedTo: [],
+        },
+      ],
+    },
+  ],
+  [restater("ai_analyst"), { texts: [{ id: "a1", text: "{{hits}} ages look too low." }] }],
   [skeptic, { verdicts: [{ id: "f1", verdict: "downgrade", severity: "medium", reason: "Small amounts." }] }],
   [
     reporter,
-    { headline: "Two problems.", summary: "{{finding.f1.hits}} duplicates.", questions: ["a", "b", "c"] },
+    {
+      headline: "Two problems.",
+      summary: "{{finding.f1.hits}} duplicates.",
+      cleanBill: "{{coverage.passed}} checks found nothing.",
+      analysis: "The file holds {{analysis.rows}} rows.",
+      questions: ["a", "b", "c"],
+    },
   ],
   [
     questionGuard,
