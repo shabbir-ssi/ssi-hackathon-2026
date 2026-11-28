@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { AiDesign } from "@/components/marketing/AiDesign";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
 import { loadEvalSuites, type EvalCase } from "@/server/cache/evals";
 
-/** Why trust this: the eval suites that gate every deploy, with every case and its result. */
+/** Why trust this: how the AI works and is checked, then the eval suites that gate every deploy, case by case. */
 export const metadata: Metadata = { title: "Why trust this" };
 
 const ABOUT: Record<string, string> = {
@@ -24,10 +25,13 @@ export default async function Trust() {
       <div className="max-w-2xl space-y-2">
         <h1 className="font-heading text-3xl font-bold">Why trust this</h1>
         <p className="text-muted">
-          These suites run on every build. A failing suite stops the deploy, so what you use has passed all of
-          them.
+          Jev makes the quick typed decisions, Claude&apos;s agents do the reasoning and writing, and tested
+          code verifies every result and computes every number. The eval suites below run on every build; a
+          failing suite stops the deploy.
         </p>
       </div>
+      <AiDesign />
+      <h2 className="font-heading text-xl font-semibold">Evals that gate every deploy</h2>
       {suites.length === 0 ? (
         <p className="text-sm text-muted">Eval results appear after the build runs them.</p>
       ) : null}

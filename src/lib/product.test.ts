@@ -1,22 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { STANDARDS } from "@/components/marketing/content";
-import { NODES } from "@/server/workflows/graph";
-import { isActivePath, KEY_POINTS, NAV_LINKS, opensInNewTab } from "./product";
+import { CLAUDE_AGENT_COUNT, NODES } from "@/server/workflows/graph";
+import { isActivePath, KEY_FACTS, KEY_POINTS, NAV_LINKS, opensInNewTab } from "./product";
 
 describe("home key points", () => {
-  it("has six points of at most 8 words each", () => {
-    expect(KEY_POINTS).toHaveLength(6);
-    for (const p of KEY_POINTS) expect(p.text.split(/\s+/).length).toBeLessThanOrEqual(8);
+  it("shows the four-step flow, each step short", () => {
+    expect(KEY_POINTS.map((p) => p.icon)).toEqual(["system1", "agents", "verify", "keys"]);
+    for (const p of KEY_POINTS) expect(p.text.split(/\s+/).length).toBeLessThanOrEqual(16);
   });
 
-  it("states the agent count the code actually runs", () => {
-    const agents = NODES.filter((n) => n.kind === "agent").length;
-    expect(KEY_POINTS[0].text).toContain(`${agents} AI agents`);
+  it("states the Claude agent count the code actually runs", () => {
+    expect(KEY_POINTS[1].title).toContain(`${CLAUDE_AGENT_COUNT} Claude agents`);
+    expect(CLAUDE_AGENT_COUNT).toBe(NODES.filter((n) => n.kind === "agent").length + 2);
   });
 
   it("names only standards the app lists as followed", () => {
     const followed = STANDARDS.join(" ");
-    for (const name of ["Kimball", "NIST", "ISO 30414", "OWASP"]) expect(followed).toContain(name);
+    for (const name of ["Kimball", "NIST", "ISO 30414", "OWASP"]) {
+      expect(followed).toContain(name);
+      expect(KEY_FACTS).toContain(name);
+    }
   });
 });
 
