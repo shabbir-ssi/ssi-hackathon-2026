@@ -66,7 +66,9 @@ export function gatewayModels(): ModelSource {
 
 /** The output contract, appended after the stable prompt so prompt caching still covers the instructions. */
 export function withSchema(systemPrompt: string, schema: z.ZodType): string {
-  const json = JSON.stringify(z.toJSONSchema(schema, { io: "output", unrepresentable: "any" }));
+  // Without the `$schema` marker: a model shown it sometimes echoes it as a key (seen live on 2026-11-28).
+  const { $schema: _marker, ...shape } = z.toJSONSchema(schema, { io: "output", unrepresentable: "any" });
+  const json = JSON.stringify(shape);
   return `${systemPrompt}\n\nRespond with one JSON object only, no prose, matching this JSON Schema:\n${json}`;
 }
 
@@ -84,13 +86,39 @@ export class SchemaFailure extends Error {
   }
 }
 
-/** The JSON object in a reply: tolerates code fences and stray prose around it. */
+/** Where the JSON object that opens at `start` closes (string-aware), or -1 when it never does. */
+function objectEnd(text: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === "\\") i += 1;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * The first JSON object in a reply: tolerates code fences, stray prose around it and a second object after it
+ * (seen live on 2026-11-28: the restater sent two objects one after the other, and parsing both failed).
+ */
 export function extractJson(text: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1] ?? text;
   const start = fenced.indexOf("{");
-  const end = fenced.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("no JSON object in the reply");
+  const end = start < 0 ? -1 : objectEnd(fenced, start);
+  if (end < 0) throw new Error("no JSON object in the reply");
   return JSON.parse(fenced.slice(start, end + 1));
+}
+
+/** A top-level `$schema` key echoed from the prompt carries no answer: it is dropped before validation. */
+function withoutMarker(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !("$schema" in value)) return value;
+  const { $schema: _marker, ...rest } = value as Record<string, unknown>;
+  return rest;
 }
 
 function readOutput<T>(
@@ -104,7 +132,7 @@ function readOutput<T>(
     // The SDK could not parse the reply (e.g. fenced JSON or prose first): parse the text here instead.
   }
   try {
-    const parsed = schema.safeParse(candidate ?? extractJson(result.text));
+    const parsed = schema.safeParse(withoutMarker(candidate ?? extractJson(result.text)));
     return parsed.success
       ? { ok: true, output: parsed.data }
       : {

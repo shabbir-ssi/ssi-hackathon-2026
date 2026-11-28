@@ -96,6 +96,40 @@ def timesheets():
     write("timesheets.csv", ["employee", "project", "work_date", "hours", "billable", "available_hours", "standard_rate", "billed_value", "approved", "project_close"], rows)
 
 
+def sales_orders():
+    """A year of order lines with a negative quantity, a price outlier, a discount outlier, weekend orders and a
+    line entered twice. Its own seeded generator, so adding it leaves the other files unchanged."""
+    own = random.Random(20261128)
+    customers = ["Alder Home Goods", "Birchway Outfitters", "Calder & Sons", "Dunmore Cafe Supply", "Eastgate Hardware", "Fenwick Studio", "Glenrose Florists", "Hartley Bikes", "Islay Kitchens", "Juniper Books", "Kestrel Labs", "Linden Pharmacy"]
+    products = {"Desk lamp": 42.0, "Office chair": 189.0, "Notebook pack": 9.5, "Monitor arm": 74.0, "Cable kit": 18.0, "Standing mat": 55.0}
+    rows = []
+    order = 50000
+    start = date(2025, 11, 3)
+    while len(rows) < 900:
+        when = start + timedelta(days=own.randrange(360))
+        if when.weekday() >= 5:
+            continue
+        order += 1
+        customer = own.choice(customers)
+        for line, (product, price) in enumerate(own.sample(list(products.items()), own.randint(1, 3)), start=1):
+            qty = own.randint(1, 12)
+            discount = own.choice([0, 0, 0, 0.05, 0.05, 0.1])
+            rows.append([f"SO-{order}", line, customer, when.isoformat(), product, qty, price, discount, round(qty * price * (1 - discount), 2)])
+    rows[120][5] = -6  # negative quantity
+    rows[120][8] = round(-6 * rows[120][6] * (1 - rows[120][7]), 2)
+    rows[300][6] = 1890.0  # price keyed ten times too high
+    rows[300][8] = round(rows[300][5] * 1890.0 * (1 - rows[300][7]), 2)
+    rows[450][7] = 0.85  # discount far outside the usual 0-10%
+    rows[450][8] = round(rows[450][5] * rows[450][6] * 0.15, 2)
+    rows[600][3] = "2026-06-13"  # a Saturday
+    rows[601][3] = "2026-06-14"  # a Sunday
+    twice = list(rows[700])  # the same line entered twice, under the next line number
+    twice[1] = 9
+    rows.append(twice)
+    write("sales-orders.csv", ["order_no", "line_no", "customer", "order_date", "product", "quantity", "unit_price", "discount", "revenue"], rows)
+
+
 for build in (hr, ledger, payables, timesheets):
     build()
+sales_orders()
 print("sample sources written")

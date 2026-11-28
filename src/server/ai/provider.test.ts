@@ -5,10 +5,22 @@ import { CutOff, recordedModels, RECORDED_USAGE } from "../../../evals/harness/r
 import { RunBudget } from "../budget/run-budget";
 import { costUsd, gatewayCost, PRICES, worstCaseUsd } from "./prices";
 import { TOKEN_LIMIT } from "./models";
-import { createCaller, inputTokens, type CallRecord } from "./provider";
+import { createCaller, extractJson, inputTokens, withSchema, type CallRecord } from "./provider";
 
 const schema = z.strictObject({ pack: z.string(), confidence: z.number() });
 const request = { role: "domain_classifier" as const, system: "classify", prompt: "<data>…</data>", schema };
+
+describe("extractJson", () => {
+  it("reads the first object of a reply that sends two, with braces inside strings", () => {
+    const reply = '{"texts":[{"id":"a5","text":"a } brace and a \\" quote"}]}\n\n{"texts":[]}';
+    expect(extractJson(reply)).toEqual({ texts: [{ id: "a5", text: 'a } brace and a " quote' }] });
+  });
+
+  it("tolerates fences and prose, and refuses a reply with no complete object", () => {
+    expect(extractJson('Here:\n```json\n{"ok": true}\n```')).toEqual({ ok: true });
+    expect(() => extractJson('{"ok": tr')).toThrow("no JSON object");
+  });
+});
 
 describe("prices", () => {
   it("computes cost from the price table, cached tokens at the cache rate", () => {
@@ -49,6 +61,14 @@ describe("createCaller", () => {
     expect(result.costUsd).toBe(costUsd("fast", RECORDED_USAGE));
     expect(budget.spentUsd).toBe(result.costUsd);
     expect(records).toHaveLength(1);
+  });
+
+  it("accepts a reply that echoes the schema marker, and never shows the marker to the model", async () => {
+    const models = recordedModels(() => ({ $schema: "https://json-schema.org/x", pack: "hr", confidence: 1 }));
+    const call = createCaller({ models, budget: new RunBudget(0.5) });
+    expect((await call(request)).output).toEqual({ pack: "hr", confidence: 1 });
+    expect(models.turns).toHaveLength(1);
+    expect(withSchema("x", schema)).not.toContain("$schema");
   });
 
   it("retries a schema failure once, then once on the strong model", async () => {
