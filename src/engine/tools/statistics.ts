@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Cell, Table } from "../dataset/types";
+import { median } from "../stats/basic";
 import { benford as benfordTest } from "../stats/benford";
 import { benjaminiHochberg } from "../stats/correlation";
 import { fisherExact } from "../stats/fisher";
@@ -72,26 +73,63 @@ const SCORE_RULE = "0.6745·(x − median) / MAD (MeanAD form when MAD = 0); fla
  * The modified z-score; with `group`, each value is scored against its own group's median and spread (a unit
  * price against the same product's prices). Groups under 10 values are not scored.
  */
+type Point = { row: number; value: number };
+
+/** One group's flagged rows, each hit saying how far its value sits from the group's median. */
+function groupHits(ref: ColumnRef, g: Point[], label: string) {
+  const values = g.map((p) => p.value);
+  const result = modifiedZTest(values);
+  if (!result.applicable) return null;
+  const mid = median(values);
+  return result.flagged.map((i) =>
+    hitAt(ref, g[i]?.row ?? 0, `${g[i]?.value} against a median of ${mid}${label} (|M| > 3.5)`),
+  );
+}
+
+/** Each group's hits, and how many groups were scored, held one value throughout, or had under 10 values. */
+function scoreGroups(ref: ColumnRef, groups: Point[][], label: string) {
+  const counts = { groups: groups.length, scored: 0, oneValue: 0, small: 0 };
+  const hits = groups.flatMap((g) => {
+    const found = groupHits(ref, g, label);
+    if (found) counts.scored += 1;
+    else if (g.length < 10) counts.small += 1;
+    else counts.oneValue += 1;
+    return found ?? [];
+  });
+  return { hits, counts };
+}
+
 export const modifiedZ: Tool<z.infer<typeof groupedArgs>> = {
   name: "modified_z",
   family: "statistics",
   rule: SCORE_RULE,
   args: groupedArgs,
   run(dataset, args) {
-    if (!args.group) return outlierTool("modified_z", modifiedZTest, SCORE_RULE).run(dataset, args);
     const ref = column(dataset, args);
-    const groups = groupsOf(ref.table, args.group, numericRows(ref.values));
-    const scored = groups.map((g) => ({ g, result: modifiedZTest(g.map((p) => p.value)) }));
-    const tested = scored.filter((s) => s.result.applicable);
-    if (tested.length === 0) return notApplicable(`no ${args.group} group has 10 values that differ`);
-    const hits = tested.flatMap(({ g, result }) =>
-      result.applicable
-        ? result.flagged.map((i) =>
-            hitAt(ref, g[i]?.row ?? 0, `outlier within its ${args.group} by |M| > 3.5`),
-          )
-        : [],
+    const points = numericRows(ref.values);
+    if (!args.group) {
+      const result = modifiedZTest(points.map((p) => p.value));
+      if (!result.applicable) return notApplicable(result.reason);
+      const hits = groupHits(ref, points, "") ?? [];
+      return output(hits, {
+        n: points.length,
+        median: median(points.map((p) => p.value)),
+        threshold: "|M| > 3.5",
+      });
+    }
+    const { hits, counts } = scoreGroups(
+      ref,
+      groupsOf(ref.table, args.group, points),
+      ` for its ${args.group}`,
     );
-    return output(hits, { groups: groups.length, tested: tested.length, threshold: "|M| > 3.5" });
+    if (counts.scored === 0) return notApplicable(`no ${args.group} group has 10 values that differ`);
+    return output(hits, {
+      groups: counts.groups,
+      groups_scored: counts.scored,
+      groups_with_one_value: counts.oneValue,
+      groups_under_10: counts.small,
+      threshold: "|M| > 3.5",
+    });
   },
 };
 export const tukeyFences = outlierTool(

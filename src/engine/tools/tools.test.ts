@@ -189,7 +189,13 @@ describe("statistics tools", () => {
     const grouped = runTool(prices, "modified_z", { table: "o", column: "unit_price", group: "product" });
     expect(grouped.hits.map((h) => h.row)).toEqual([23]);
     // Desks all cost the same (nothing to score); the lamp group has one value.
-    expect(grouped.measures).toMatchObject({ groups: 3, tested: 1 });
+    expect(grouped.measures).toMatchObject({
+      groups: 3,
+      groups_scored: 1,
+      groups_with_one_value: 1,
+      groups_under_10: 1,
+    });
+    expect(grouped.hits[0]?.detail).toBe("180 against a median of 18 for its product (|M| > 3.5)");
   });
 
   it("scores a mostly-zero column by its MeanAD form", () => {

@@ -205,10 +205,17 @@ function checkDraft(deps: StagedDeps, result: GroundedReport, facts: readonly st
   return claimCheck(deps, sentences, facts);
 }
 
+/** Verified results by severity first, then the AI results without a tick. */
+const reportRank = (f: Finding) =>
+  f.status === "proven" && f.mark !== "withheld" && (f.mark ?? "verified") === "verified"
+    ? SEVERITY_ORDER.indexOf(f.severity ?? "observation")
+    : SEVERITY_ORDER.length;
+
 function resultsOf(findings: readonly Finding[]) {
   // Every AI result, ticked or not, and every finding code found that the Skeptic did not reject.
   return findings
     .filter((f) => f.status === "proven" || f.origin === "ai")
+    .sort((a, b) => reportRank(a) - reportRank(b))
     .map((f) => ({
       id: f.id,
       mark: f.mark ?? "verified",
