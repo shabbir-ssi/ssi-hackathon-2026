@@ -8,10 +8,13 @@ export function ResultHeading({
   chip,
   headline,
   summary,
+  note,
 }: {
   chip: ReactNode;
   headline: string;
   summary: string;
+  /** A label on the summary: "Summary written by code" (AC-31) or "flagged by System 1" (§5.3). */
+  note?: string;
 }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
@@ -34,6 +37,9 @@ export function ResultHeading({
         {headline}
       </h2>
       <p id={panel} hidden={!open} className="max-w-3xl pt-1 text-sm text-muted">
+        {note ? (
+          <span className="mr-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs text-fg">{note}</span>
+        ) : null}
         {summary}
       </p>
     </div>

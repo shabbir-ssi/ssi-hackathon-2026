@@ -38,13 +38,13 @@ describe("parseCallError", () => {
 describe("what happens after a failed attempt", () => {
   it("follows the role's plan: retry, escalate, then stop", () => {
     expect(attemptPlan("semantic_typer")).toEqual(["fast", "fast", "strong"]);
-    expect(attemptPlan("cube_architect")).toEqual(["strong", "strong"]);
+    expect(attemptPlan("ai_analyst")).toEqual(["strong", "strong"]);
     expect(nextStep({ agent: "skeptic", tier: "fast", attempt: 1 })).toBe("Retrying on Claude Haiku");
     expect(nextStep({ agent: "skeptic", tier: "fast", attempt: 2 })).toBe("Escalating to Claude Sonnet");
     expect(nextStep({ agent: "skeptic", tier: "strong", attempt: 3 })).toBe(
       "No retries left — the audit stops",
     );
-    expect(nextStep({ agent: "cube_architect", tier: "strong", attempt: 1 }, "length")).toBe(
+    expect(nextStep({ agent: "ai_analyst", tier: "strong", attempt: 1 }, "length")).toBe(
       "Retrying on Claude Sonnet with a longer reply limit",
     );
     expect(nextStep({ agent: "semantic_typer", tier: "strong", attempt: 3 })).toBe(

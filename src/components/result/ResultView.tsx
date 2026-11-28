@@ -14,6 +14,7 @@ import { ResultHeading } from "./ResultHeading";
 import { SummaryCards } from "./SummaryCards";
 import { TrustPanel } from "./TrustPanel";
 import type { ResultData } from "./types";
+import { reportNote } from "./summary-data";
 
 /**
  * The result screen (spec §5.6, AC-57): headline, the domain chip, the summary strip and exactly five panels:
@@ -112,6 +113,7 @@ export function ResultView({ data }: { data: ResultData }) {
         }
         headline={audit.report.headline}
         summary={audit.report.summary}
+        note={reportNote(audit.report)}
       />
       <SummaryCards audit={audit} usage={usageOf(data)} />
       <Tabs tabs={buildTabs(data, audit, run)} />

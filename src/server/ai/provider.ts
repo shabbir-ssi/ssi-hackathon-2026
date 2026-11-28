@@ -5,7 +5,7 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import { TooLargeError } from "@/lib/errors";
 import type { RunBudget } from "../budget/run-budget";
-import { ROLE_CONFIG, TOKEN_LIMIT, type AgentRole, type Tier } from "./models";
+import { effortOf, ROLE_CONFIG, TOKEN_LIMIT, type AgentRole, type Tier } from "./models";
 import { costUsd, gatewayCost, worstCaseUsd } from "./prices";
 import { Limiter, withRateLimitRetry } from "./throttle";
 
@@ -24,6 +24,8 @@ export interface AgentRequest<T> {
   system: string;
   prompt: string;
   schema: z.ZodType<T>;
+  /** Run this call on another tier than the role's (a Sonnet redo of a Haiku role, a Sonnet tie-break). */
+  tier?: Tier;
 }
 
 export interface CallRecord {
@@ -158,6 +160,8 @@ function generate<T>(request: AgentRequest<T>, tier: Tier, options: CallerOption
       // JSON mode without a schema (the gateway can't enforce one); readOutput validates every reply.
       output: Output.json(),
       temperature: config.temperature,
+      // Sent as `reasoning_effort`, the field the gateway validated and forwarded in the step 1 check (§9 #27).
+      providerOptions: { openaiCompatible: { reasoningEffort: effortOf(request.role, tier) } },
       maxOutputTokens,
       timeout: config.timeoutMs,
       maxRetries: 0,
@@ -280,7 +284,7 @@ export function createCaller(options: CallerOptions) {
     const config = ROLE_CONFIG[request.role];
     let last: unknown;
     let limit = config.maxOutputTokens;
-    for (const tier of plan(config.tier)) {
+    for (const tier of plan(request.tier ?? config.tier)) {
       try {
         const result = await limiter.run(() => attempt(request, tier, options, limit));
         await options.onCall?.(result);

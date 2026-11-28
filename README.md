@@ -159,14 +159,14 @@ flowchart LR
   system1{{"System 1 (first pick, column readings, injection screen)"}}
   typed_judge(["Typed judge (Claude answers what Jev left unsure) · fast"])
   profile["Profiler + data card"]
-  cube_architect(["Cube architect · strong"])
+  cube_architect(["Cube architect (Sonnet redo) · fast"])
   cube_builder["Cube builder + tie-out"]
   tools["Every catalogue check + analysis"]
   ai_analyst(["AI analyst (domain, roles, findings, notes) · strong"])
   verifier["Verifier (ticks what code confirms)"]
   specialist(["Interpreters (business rules, integrity, statistics) · fast"])
-  skeptic(["Skeptic · fast"])
-  reporter(["Reporter · strong"])
+  skeptic(["Skeptic (votes, Sonnet tie-break) · fast"])
+  reporter(["Reporter (Sonnet redo) · fast"])
   grounding["Grounding check"]
   parse --> system1
   system1 --> typed_judge
@@ -226,10 +226,10 @@ code that checks it before the next step.
 |---|---|---|---|---|
 | System 1 (typed questions) | Audit and Ask | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), and the Ask router | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
 | AI analyst | Audit | strong | Gives the domain with reasons, the column roles, what looks wrong (with the check that would test it) and notes | Code runs each check it names and marks it; roles are fit-tested; an untraced number is withheld |
-| Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; at most 2 designs, the second with code's reasons |
+| Cube architect | Audit | fast, one Sonnet redo | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; at most 2 designs, the second with code's reasons |
 | Interpreters ×3 | Audit | fast | Business rules, integrity and statistics: what each verified finding means and a fix from a fixed list | Claims are written by code; a meaning with an untraced number is withheld |
-| Skeptic | Audit | fast | Challenges the findings code found on its own, like a senior auditor | May only lower a severity or reject, always with a reason; never sees or hides an AI result |
-| Reporter | Audit | strong | Writes the summary with `{{placeholders}}` for every number | Grounding: an untraced number blocks the text; a code-written summary is the fallback |
+| Skeptic | Audit | fast; Sonnet tie-break | Challenges the findings code found on its own, like a senior auditor; rejecting or lowering a High or Critical finding needs two more votes in other orders, else Sonnet decides | May only lower a severity or reject, always with a reason; never sees or hides an AI result |
+| Reporter | Audit | fast, one Sonnet redo | Writes the summary with `{{placeholders}}` for every number | Grounding: an untraced number blocks the text; a code-written summary is the fallback |
 | Typed judge | Audit and Ask | fast | Answers System 1's typed questions when Jev is unsure or unavailable | The same schema and band function as Jev |
 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen and value linker run first |
 | Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics | Executed by code; compared with key 2 |

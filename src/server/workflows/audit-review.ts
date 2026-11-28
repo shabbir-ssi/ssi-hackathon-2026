@@ -28,6 +28,8 @@ export interface GroundedReport {
   numbers: number;
   traced: number;
   untraced: string[];
+  /** True when both drafts failed and the summary is code's fixed sentences with the counts (AC-31). */
+  byCode?: boolean;
 }
 
 export interface ReportInput {
@@ -137,14 +139,26 @@ function groundDraft(output: Report, values: Record<string, number>, labels: str
   };
 }
 
-function withheld(result: GroundedReport): GroundedReport {
+const SEVERITY_ORDER = ["critical", "security", "high", "medium", "low", "observation"] as const;
+
+/** The summary code writes from fixed sentences and the counts when both drafts failed (AC-31). */
+export function codeSummary(input: Pick<ReportInput, "findings" | "coverage">): string {
+  const totals = severityTotals(input.findings);
+  const bySeverity = SEVERITY_ORDER.filter((s) => (totals[s] ?? 0) > 0).map((s) => `${totals[s]} ${s}`);
+  const verified = input.findings.filter((f) => f.status === "proven" && f.mark !== "withheld").length;
+  const aiOnly = input.findings.filter(unticked).length;
+  const { passed, flagged, notRun } = input.coverage;
+  return [
+    "The AI's written summary did not pass code's checks twice, so it is not shown.",
+    `Code verified ${verified} finding${verified === 1 ? "" : "s"}${bySeverity.length ? ` (${bySeverity.join(", ")})` : ""}.`,
+    `${aiOnly} AI result${aiOnly === 1 ? "" : "s"} could not be confirmed by code.`,
+    `Code ran ${passed + flagged + notRun.length} checks: ${passed} passed, ${flagged} flagged and ${notRun.length} could not run.`,
+  ].join(" ");
+}
+
+function withheld(result: GroundedReport, input: ReportInput): GroundedReport {
   const { cleanBill: _cleanBill, analysis: _analysis, ...rest } = result;
-  return {
-    ...rest,
-    headline: "Report withheld",
-    summary:
-      "The written summary contained numbers that code could not trace, so it is not shown. Every ticked finding below was verified by code.",
-  };
+  return { ...rest, headline: "Report withheld", summary: codeSummary(input), byCode: true };
 }
 
 export async function writeReport(
@@ -167,12 +181,14 @@ export async function writeReport(
   }));
   let feedback: string[] = [];
   for (let round = 0; round < 2; round += 1) {
-    const { output } = await ask(deps.call, reporter, {
+    // Haiku writes first; a draft that fails grounding is rewritten once by Sonnet with code's feedback (AC-31).
+    const draft = {
       domain: input.run.pack,
       results,
       placeholders: placeholders.map(({ key, meaning }) => ({ key, meaning })),
       feedback,
-    });
+    };
+    const { output } = await ask(deps.call, reporter, draft, round === 0 ? undefined : "strong");
     const result = groundDraft(output, values, labels);
     await deps.emit("report.grounded", "grounding", {
       ok: result.ok,
@@ -181,7 +197,7 @@ export async function writeReport(
       round,
     });
     if (result.ok) return result;
-    if (round === 1) return withheld(result);
+    if (round === 1) return withheld(result, input);
     feedback = [
       `Use placeholders instead of these numbers, and keep to the limits: ${result.untraced.join(", ")}`,
     ];

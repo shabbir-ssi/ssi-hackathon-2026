@@ -8,11 +8,12 @@ import { settleTexts } from "@/engine/verify/notes";
 import { lowerOnly, type Severity } from "@/engine/verify/severity";
 import type { ConfirmedRoles } from "@/packs/role-readings";
 import { ask } from "../agents/agent";
-import { skeptic, type SkepticInput, type Verdicts } from "../agents/skeptic";
+import type { SkepticInput, Verdicts } from "../agents/skeptic";
 import { specialist, SPECIALISTS, type FindingBrief, type Specialist } from "../agents/specialist";
 import { columnLabels, restateWith } from "./audit-ai";
 import type { CheckRun } from "./audit-checks";
 import type { AuditDeps, Prepared } from "./audit-prepare";
+import { confirmedVerdicts } from "./audit-skeptic";
 
 /**
  * Stage 5 (spec §10.8): the specialists interpret the ticked findings, the Skeptic challenges what code
@@ -135,7 +136,7 @@ export async function challenge(
     findings: proven.map((f) => ({ ...briefOf(f), severity: f.severity ?? "observation" })),
     columns: namedColumns(ctx, proven, checks),
   };
-  return applyVerdicts((await ask(deps.call, skeptic, input)).output.verdicts);
+  return applyVerdicts(await confirmedVerdicts(deps, input));
 }
 
 /** The analysis block, built by code; the outcome breakdowns appear once an outcome role is ticked. */

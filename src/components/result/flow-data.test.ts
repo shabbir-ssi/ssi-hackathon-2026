@@ -63,7 +63,7 @@ describe("auditFlow", () => {
       step("typed_judge", { ok: false }),
       step("typed_judge"),
       step("ai_analyst", { ok: false }),
-      step("cube_architect", { tier: "fast" }),
+      step("cube_architect", { tier: "strong" }),
     ];
     const byId = new Map(auditFlow(steps, audit).map((n) => [n.id, n]));
     expect(byId.get("typed_judge")).toMatchObject({ state: "retried", calls: 2, failures: 1 });

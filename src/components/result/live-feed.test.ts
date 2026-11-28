@@ -123,7 +123,7 @@ describe("now sentence and models", () => {
 
   it("uses the tier's family until a call reports the real model", () => {
     const state = initialState();
-    expect(stageModel(stage("cube_architect"), state)).toBe("Claude Sonnet");
+    expect(stageModel(stage("cube_architect"), state)).toBe("Claude Haiku");
     expect(stageModel(stage("profile"), state)).toBeNull();
     const usage = { model: "claude-opus-5", tokensIn: 1, tokensOut: 1, costUsd: 0, ms: 1 };
     const after = applyEvent(state, ev("run.step.finished", "cube_architect", { ok: true }, { usage }));
@@ -133,7 +133,7 @@ describe("now sentence and models", () => {
   it("says who is doing what", () => {
     const state = initialState();
     expect(nowSentence(stage("cube_architect"), state)).toBe(
-      "Cube architect (Claude Sonnet) is designing the data cube",
+      "Cube architect (Claude Haiku) is designing the data cube",
     );
     expect(nowSentence(stage("verifier"), state)).toBe(
       "Verifier is re-running each proposed finding to verify it",

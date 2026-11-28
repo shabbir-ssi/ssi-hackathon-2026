@@ -137,7 +137,8 @@ export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRu
       })),
       feedback,
     };
-    return (await ask(deps.call, cubeArchitect, input)).output;
+    // Haiku designs first; a rejected design is redone once by Sonnet with code's reasons (AC-17).
+    return (await ask(deps.call, cubeArchitect, input, feedback.length > 0 ? "strong" : undefined)).output;
   }, ctx.table);
   const shape = outcome.ok
     ? { dimensions: outcome.definition.dimensions.length, measures: outcome.definition.measures.length }
