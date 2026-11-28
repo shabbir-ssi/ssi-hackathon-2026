@@ -17,7 +17,7 @@ import { sqlKey } from "./sql-key";
 /** Recorded outputs each agent schema must accept, and one it must reject. */
 const CASES = [
   [semanticTyper, { columns: [{ table: "t", column: "amount", semantic: "currency", unit: "USD" }] }],
-  [domainClassifier, { pack: "payables", confidence: 0.91, reasons: ["invoice and vendor columns"] }],
+  [domainClassifier, { pack: "sales-orders", confidence: 0.91, reasons: ["order and customer columns"] }],
   [
     cubeArchitect,
     {

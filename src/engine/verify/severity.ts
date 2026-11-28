@@ -30,7 +30,6 @@ const HIGH_BY_NATURE: ToolName[] = [
   "target_leakage",
 ];
 const PRACTICE: ToolName[] = [
-  "hardcoded_constant",
   "category_variants",
   "completeness",
   "constant_column",

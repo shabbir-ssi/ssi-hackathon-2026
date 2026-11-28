@@ -8,8 +8,8 @@ const built = existsSync(dir)
   ? readdirSync(dir).filter((id) => existsSync(join(dir, id, "result.json")))
   : [];
 
-test("all four samples are committed", () => {
-  expect(built.sort()).toEqual(["ap-invoices", "gl-journal", "hr-kestrel", "timesheets"]);
+test("all three samples are committed", () => {
+  expect(built.sort()).toEqual(["gl-journal", "hr-kestrel", "sales-orders"]);
 });
 
 for (const id of built) {

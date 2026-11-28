@@ -77,10 +77,16 @@ export const FILTER: FilterCheck[] = [
     state: "passed",
     badge: "Passed",
     evidence: [
-      { text: "Audit: upload, agents plan, code checks, findings with proof.", link: page("/#how") },
-      { text: "Ask: two independent keys answer each question.", link: page("/features#ask") },
-      { text: "Four pre-run samples open with no upload.", link: page("/#samples") },
-      { text: "Playwright opens every sample and every result tab." },
+      {
+        text: "Audit: upload, the AI reads the file, code checks and marks every result.",
+        link: page("/#how"),
+      },
+      {
+        text: "Ask: two independent keys answer each question.",
+        link: page("/runs/sales-orders", "Ask panel"),
+      },
+      { text: "Three pre-run samples open with no upload.", link: page("/#samples") },
+      { text: "Playwright opens every sample and every result panel." },
     ],
   },
   {
@@ -89,7 +95,7 @@ export const FILTER: FilterCheck[] = [
     badge: "Passed",
     evidence: [
       {
-        text: "The four samples are fictional, made by a seeded script.",
+        text: "The three samples are fictional, made by a seeded script.",
       },
       {
         text: "Eval fixtures are generated, with answers worked out by plain arithmetic.",
@@ -133,10 +139,13 @@ export const FILTER: FilterCheck[] = [
     evidence: [
       {
         text: `${AGENT_COUNT} agent roles, each with its own prompt, model and limits.`,
-        link: page("/features#agents"),
+        link: page("/runs/gl-journal", "Agents panel"),
       },
       { text: "Agents hand work on through two flows." },
-      { text: "Code checks the work between agents.", link: page("/features#agents") },
+      {
+        text: "Code checks the work between agents.",
+        link: page("/artifacts/technical.html", "Technical Artifact"),
+      },
     ],
   },
   {
@@ -176,20 +185,20 @@ export const CRITERIA: Criterion[] = [
   {
     title: "Completeness",
     covers: "Including multi-agent orchestration",
-    where: page("/features#agents", "Agents"),
+    where: page("/artifacts/technical.html", "Technical Artifact"),
     evidence: [
       {
-        text: "Audit: typer, classifier, cube architect, AI analyst, specialists, skeptic, reporter.",
+        text: "Audit: first pick, AI analyst, cube architect, three interpreters, skeptic, reporter.",
       },
       {
         text: "Ask: question guard, two keys, comparator, arbiter only when the keys disagree.",
-        link: page("/features#ask"),
+        link: page("/runs/sales-orders", "Ask panel"),
       },
       {
         text: "The cube architect gets code's problems back and fixes its design.",
       },
       {
-        text: "The verifier re-runs each finding; the skeptic then challenges it.",
+        text: "Code tests each AI claim and marks it; the skeptic challenges what code found on its own.",
       },
     ],
   },
@@ -215,32 +224,32 @@ export const CRITERIA: Criterion[] = [
   {
     title: "Creativity & uniqueness",
     covers: "What no general AI tool does",
-    where: page("/features#standout", "Why it stands out"),
+    where: page("/#standout", "Why it stands out"),
     evidence: [
       {
         text: "Two independent keys per answer: a metric plan and a SQL query.",
-        link: page("/features#ask"),
+        link: page("/#standout"),
       },
       {
-        text: "Findings are re-run by code; a finding that doesn't reproduce is rejected.",
+        text: "Every AI result is shown with the mark code gave it: verified, no support found, or not checkable.",
       },
       {
         text: "Numbers come only from code; model text uses placeholders.",
       },
-      { text: "Each file becomes a Kimball-style cube whose totals tie out.", link: page("/features#cube") },
+      { text: "Each file becomes a Kimball-style cube whose totals tie out.", link: page("/#standout") },
     ],
   },
   {
     title: "Business value",
     covers: "Who uses it and what it saves",
-    where: page("/features#domains", "Domain packs"),
+    where: page("/#standout", "Domain packs"),
     evidence: [
       {
-        text: "Finance and audit: ledgers and payables, e.g. duplicate payments and vendors.",
+        text: "Finance and audit: general ledger journals, e.g. unbalanced entries and post-closing entries.",
       },
       { text: "HR: headcount lists, duplicate IDs, reporting loops." },
       {
-        text: "Operations: timesheets, hours, utilization and margin.",
+        text: "Sales: order lines, e.g. negative quantities, price outliers and weekend orders.",
       },
       {
         text: "A first pass before manual review: each result shows its working, so it can be checked, not redone.",
@@ -254,13 +263,13 @@ export const CRITERIA: Criterion[] = [
     where: page("/runs/gl-journal", "Sample result"),
     evidence: [
       {
-        text: "Features page; its agent and pack tables are generated from the code.",
-        link: page("/features"),
+        text: "Home page: what it does, how it compares, samples and recent audits.",
+        link: page("/"),
       },
       {
         text: "Live progress streams while an audit runs.",
       },
-      { text: "Result tabs: findings, cube, agents, guardrails, risks.", link: page("/runs/gl-journal") },
+      { text: "Five result panels: Findings, Analysis, Ask, Agents, Trust.", link: page("/runs/gl-journal") },
       {
         text: "Light and dark themes with a System / Light / Dark switch that remembers your choice.",
       },
@@ -283,8 +292,8 @@ export const MOVES: WinningMove[] = [
     title: "Distinct roles that hand work on and check each other",
     evidence: [
       {
-        text: "Skeptic challenges specialists; arbiter settles the two keys.",
-        link: page("/features#agents"),
+        text: "Skeptic challenges code's findings; arbiter settles the two keys.",
+        link: page("/artifacts/technical.html", "Technical Artifact"),
       },
     ],
   },
@@ -292,7 +301,7 @@ export const MOVES: WinningMove[] = [
     title: "Each agent's steps shown, plus an architecture diagram",
     evidence: [
       {
-        text: "Agents tab: the pipeline, and each model call with tokens, cost and time.",
+        text: "Agents panel: the agent graph, and each model call with its badge, tokens, cost and time.",
         link: page("/runs/gl-journal"),
       },
       {
@@ -311,14 +320,14 @@ export const MOVES: WinningMove[] = [
     evidence: [
       {
         text: "Checks business CSV files for errors and answers questions with proof.",
-        link: page("/features"),
+        link: page("/"),
       },
     ],
   },
   {
     title: "Kept live with budget saved",
     evidence: [
-      { text: "Gateway key budget shown: spent, budget and what is left.", link: page("/features#cost") },
+      { text: "Gateway key budget shown: spent, budget and what is left.", link: page("/") },
       { text: "Per-run caps and a global stop." },
     ],
   },

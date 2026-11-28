@@ -64,7 +64,11 @@ describe("createCaller", () => {
   });
 
   it("accepts a reply that echoes the schema marker, and never shows the marker to the model", async () => {
-    const models = recordedModels(() => ({ $schema: "https://json-schema.org/x", pack: "hr", confidence: 1 }));
+    const models = recordedModels(() => ({
+      $schema: "https://json-schema.org/x",
+      pack: "hr",
+      confidence: 1,
+    }));
     const call = createCaller({ models, budget: new RunBudget(0.5) });
     expect((await call(request)).output).toEqual({ pack: "hr", confidence: 1 });
     expect(models.turns).toHaveLength(1);

@@ -11,16 +11,12 @@ const ROOT = join(import.meta.dirname, "..", "..");
 
 const FILES: { pack: string; path: string }[] = [
   { pack: "ledger", path: "evals/fixtures/domains/ledger/journal.csv" },
-  { pack: "payables", path: "evals/fixtures/domains/payables/invoices.csv" },
-  { pack: "receivables", path: "evals/fixtures/domains/receivables/ar.csv" },
   { pack: "sales-orders", path: "evals/fixtures/domains/sales-orders/orders.csv" },
-  { pack: "sales-pipeline", path: "evals/fixtures/domains/sales-pipeline/pipeline.csv" },
   { pack: "hr", path: "evals/fixtures/domains/hr/employees.csv" },
-  { pack: "projects", path: "evals/fixtures/domains/projects/timesheets.csv" },
+  { pack: "hr", path: "evals/fixtures/domains/hr-snapshot/staff_snapshot.csv" },
   { pack: "hr", path: "samples/sources/hr-kestrel.csv" },
   { pack: "ledger", path: "samples/sources/gl-journal.csv" },
-  { pack: "payables", path: "samples/sources/ap-invoices.csv" },
-  { pack: "projects", path: "samples/sources/timesheets.csv" },
+  { pack: "sales-orders", path: "samples/sources/sales-orders.csv" },
 ];
 
 /** Header renames applied one variant at a time: Title Case, abbreviations, and a vendor-system style. */

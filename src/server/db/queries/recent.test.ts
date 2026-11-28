@@ -25,14 +25,14 @@ describe("listRecentRuns", () => {
   it("lists everyone's uploaded audits newest first, without samples or expired uploads", async () => {
     const a = await upload("invoices.csv", "a".repeat(64));
     const b = await upload("timesheet.csv", "b".repeat(64));
-    const sample = await upload("orders.csv", "c".repeat(64), "ap-invoices");
+    const sample = await upload("orders.csv", "c".repeat(64), "sales-orders");
     const expired = await upload("old.csv", "d".repeat(64));
     await database.execute(
       sql`UPDATE uploads SET expires_at = now() - interval '1 hour' WHERE id = ${expired.id}`,
     );
 
     const first = await createRun(database, a.id, 1);
-    await updateRun(database, first, { status: "done", costUsd: 0.0481, domain: "receivables" });
+    await updateRun(database, first, { status: "done", costUsd: 0.0481, domain: "ledger" });
     await database.execute(
       sql`UPDATE runs SET created_at = now() - interval '5 minutes' WHERE id = ${first}`,
     );
@@ -45,7 +45,7 @@ describe("listRecentRuns", () => {
     expect(rows[1]).toMatchObject({
       fileName: "invoices.csv",
       status: "done",
-      domain: "receivables",
+      domain: "ledger",
       costUsd: 0.0481,
     });
   });

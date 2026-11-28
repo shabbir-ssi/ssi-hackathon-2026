@@ -109,11 +109,3 @@ export function evaluateFormula(
   const right = evaluateFormula(tree.right, parts);
   return left === null || right === null ? null : OPS[tree.op](left, right);
 }
-
-/** Renders the formula with each part replaced, e.g. by its SQL aggregate for an Ossie export. */
-export function renderFormula(tree: Formula, part: (name: string) => string): string {
-  if (tree.kind === "number") return String(tree.value);
-  if (tree.kind === "part") return part(tree.name);
-  if (tree.kind === "negate") return `-(${renderFormula(tree.operand, part)})`;
-  return `(${renderFormula(tree.left, part)} ${tree.op} ${renderFormula(tree.right, part)})`;
-}

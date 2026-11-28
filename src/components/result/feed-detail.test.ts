@@ -215,13 +215,13 @@ describe("activity rows for other events", () => {
   it("opens a paused run's line to the guess, its reasons and every domain ranked by column match", () => {
     const detail = eventDetail(
       ev("domain.needs_choice", "workflow", {
-        suggested: "projects",
-        suggestedLabel: "Projects & timesheets",
+        suggested: "sales-orders",
+        suggestedLabel: "Sales orders",
         confidence: 0.55,
         reasons: ["has hours"],
         missing: [],
         options: [
-          { id: "projects", label: "Projects & timesheets", signal: 0.62, missing: [], runnable: true },
+          { id: "sales-orders", label: "Sales orders", signal: 0.62, missing: [], runnable: true },
           { id: "hr", label: "HR", signal: 0.2, missing: ["Employee ID", "Hire date"], runnable: false },
           { id: "generic", label: "Generic", signal: 0, missing: [], runnable: true },
         ],
@@ -229,7 +229,7 @@ describe("activity rows for other events", () => {
       }),
     );
     expect(detail?.facts).toEqual([
-      ["Best guess", "Projects & timesheets"],
+      ["Best guess", "Sales orders"],
       ["Confidence", "55%"],
       ["Spent so far", "$0.0051"],
     ]);
@@ -238,7 +238,7 @@ describe("activity rows for other events", () => {
       {
         label: "Domains by column match",
         items: [
-          "Projects & timesheets — 62% column match",
+          "Sales orders — 62% column match",
           "HR — 20% column match · needs Employee ID, Hire date",
           "Generic — fits any table",
         ],

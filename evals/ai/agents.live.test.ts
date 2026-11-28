@@ -91,7 +91,7 @@ const RUBRIC =
   "Score the audit report 1–5: accurate to the findings and computed metrics given (every number must come from one of them; no claim beyond them), most severe first, plain language a manager understands, no invented numbers, honest when the file is clean. 5 = all met. Give at most 3 reasons of at most 25 words each.";
 
 describe("committed sample reports (rubric ≥ 4/5) and cubes", () => {
-  it.each(["hr-kestrel", "gl-journal", "ap-invoices", "timesheets"])("%s", async (id) => {
+  it.each(["gl-journal", "sales-orders", "hr-kestrel"])("%s", async (id) => {
     const sample = JSON.parse(readFileSync(join(process.cwd(), "samples", id, "result.json"), "utf8")) as {
       audit: AuditResult;
     };

@@ -17,7 +17,7 @@ import { writeResult, type SuiteResult } from "./record";
  * planted defect, and every metric must equal the answer computed independently in
  * fixtures/domains/build_fixtures.py (plain arithmetic, never the engine).
  */
-const PACKS = ["ledger", "payables", "receivables", "sales-orders", "sales-pipeline", "hr", "projects"];
+const PACKS = ["ledger", "sales-orders", "hr"];
 const DIR = join(import.meta.dirname, "fixtures", "domains");
 const cases: SuiteResult["cases"] = [];
 

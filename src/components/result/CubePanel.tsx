@@ -1,12 +1,11 @@
 import type { CubeCell } from "@/engine/cube/build";
 import type { CubeDefinition } from "@/engine/cube/definition";
 import { Badge } from "@/components/ui/Badge";
-import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
 import type { AuditResult } from "@/server/workflows/audit";
 
-/** The cube: type, grain, dimensions, measures with additivity, an example slice and the Ossie download. */
+/** The cube: type, grain, dimensions, measures with additivity and an example slice. */
 const ADDITIVITY_TONE = { additive: "code", semi_additive: "warn", non_additive: "model" } as const;
 
 function sliceRows(def: CubeDefinition, cells: CubeCell[]) {
@@ -18,20 +17,11 @@ function sliceRows(def: CubeDefinition, cells: CubeCell[]) {
   }));
 }
 
-function Definition({ def, cells, ossie }: { def: CubeDefinition; cells: CubeCell[]; ossie: string | null }) {
+function Definition({ def, cells }: { def: CubeDefinition; cells: CubeCell[] }) {
   const set = cells[0]?.set ?? [];
   const valueColumns = [...def.measures.map((m) => m.name), ...def.metrics.map((m) => m.name)];
   return (
-    <Card
-      title={def.table}
-      aside={
-        ossie ? (
-          <a className={buttonClass("secondary")} href={ossie}>
-            Ossie YAML
-          </a>
-        ) : null
-      }
-    >
+    <Card title={def.table}>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted">Type</dt>
         <dd>{def.factType.replace("_", " ")}</dd>
@@ -71,13 +61,7 @@ function Definition({ def, cells, ossie }: { def: CubeDefinition; cells: CubeCel
   );
 }
 
-export function CubePanel({
-  cube,
-  ossieHref,
-}: {
-  cube: AuditResult["cube"];
-  ossieHref: (table: string) => string | null;
-}) {
+export function CubePanel({ cube }: { cube: AuditResult["cube"] }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
@@ -85,16 +69,12 @@ export function CubePanel({
         additivity, and every total tied out to the raw data.
       </p>
       {cube.definition ? (
-        <Definition def={cube.definition} cells={cube.sample} ossie={ossieHref(cube.definition.table)} />
+        <Definition def={cube.definition} cells={cube.sample} />
       ) : (
         <p className="rounded-md bg-warn-soft p-3 text-sm text-warn">The cube was not built: {cube.reason}</p>
       )}
       {cube.derived?.definition ? (
-        <Definition
-          def={cube.derived.definition}
-          cells={cube.derived.sample}
-          ossie={ossieHref(cube.derived.definition.table)}
-        />
+        <Definition def={cube.derived.definition} cells={cube.derived.sample} />
       ) : null}
       {cube.attempts.some((a) => a.problems.length > 0) ? (
         <Card title="Rejected designs">

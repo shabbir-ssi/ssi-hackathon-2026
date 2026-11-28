@@ -18,7 +18,6 @@ import type { AuditDeps, Prepared } from "./audit-prepare";
  * Stage 5 (spec §10.8): the specialists interpret the ticked findings, the Skeptic challenges what code
  * found on its own, and code builds the analysis block. The three run together and none changes a claim.
  */
-const FORMULA_TOOLS = new Set(["hardcoded_constant", "inconsistent_formula", "range_omits_adjacent"]);
 const RANK: (Severity | undefined)[] = ["critical", "security", "high", "medium", "low", "observation"];
 const WHERE_TO_MODEL = 5;
 const MEASURES_TO_MODEL = 24;
@@ -31,7 +30,6 @@ const ticked = (f: Finding) => f.status === "proven" && f.mark === "verified";
 
 function areaOf(f: Finding, packIds: ReadonlySet<string>): Specialist {
   if (packIds.has(f.callId)) return "domain";
-  if (FORMULA_TOOLS.has(f.tool)) return "formula";
   return f.kind === "pattern" ? "statistics" : "integrity";
 }
 

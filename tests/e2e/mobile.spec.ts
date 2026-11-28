@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /** T-18 (AC-18): at 375 px, light and dark, nothing scrolls sideways and controls are reachable by keyboard. */
-const PAGES = ["/", "/features", "/trust"];
+const PAGES = ["/", "/scoring", "/trust"];
 
 for (const path of PAGES) {
   test(`${path} has no horizontal scroll`, async ({ page }) => {
@@ -24,7 +24,7 @@ test("home controls are reachable with the keyboard", async ({ page, browserName
       ),
     );
   }
-  expect([...reached]).toEqual(expect.arrayContaining(["/", "/features", "/trust", "file"]));
+  expect([...reached]).toEqual(expect.arrayContaining(["/", "/scoring", "/trust", "file"]));
 });
 
 test("focus is visible", async ({ page, browserName }) => {

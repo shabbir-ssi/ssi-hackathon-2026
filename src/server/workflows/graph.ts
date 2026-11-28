@@ -34,7 +34,7 @@ export const NODES: GraphNode[] = [
   { id: "verifier", label: "Verifier (ticks what code confirms)", kind: "code", flow: "audit" },
   {
     id: "specialist",
-    label: "Specialists (interpret: domain, integrity, statistics)",
+    label: "Interpreters (business rules, integrity, statistics)",
     kind: "agent",
     model: "fast",
     flow: "audit",

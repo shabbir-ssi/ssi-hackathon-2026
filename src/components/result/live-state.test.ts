@@ -253,12 +253,12 @@ describe("live state", () => {
 
 describe("a run paused for the user's choice of domain (§9 #38)", () => {
   const question: DomainQuestion = {
-    suggested: "projects",
-    suggestedLabel: "Projects & timesheets",
+    suggested: "sales-orders",
+    suggestedLabel: "Sales orders",
     confidence: 0.4,
     reasons: ["has project and hours columns"],
     missing: [],
-    options: [{ id: "projects", label: "Projects & timesheets", signal: 0.6, missing: [], runnable: true }],
+    options: [{ id: "sales-orders", label: "Sales orders", signal: 0.6, missing: [], runnable: true }],
     spentUsd: 0.0051,
   };
   const upToClassifier = () => [
@@ -291,7 +291,7 @@ describe("a run paused for the user's choice of domain (§9 #38)", () => {
     const partial = run(upToClassifier());
     const shown = withPause(partial, question, at(99));
     expect(shown.outcome).toEqual({ kind: "paused", at: at(99) });
-    expect(shown.question?.suggested).toBe("projects");
+    expect(shown.question?.suggested).toBe("sales-orders");
     expect(withPause(partial, undefined, at(99))).toBe(partial);
     const done = run([ev("run.finished", "workflow", { ok: true })]);
     expect(withPause(done, question, at(99))).toBe(done);

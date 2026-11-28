@@ -6,9 +6,9 @@ import { auditFlow, flowSummary, reviewCounts, shortLabel } from "./flow-data";
 import type { ResultData, StepRow } from "./types";
 
 const sample = JSON.parse(
-  readFileSync(join(process.cwd(), "samples", "ap-invoices", "result.json"), "utf8"),
+  readFileSync(join(process.cwd(), "samples", "gl-journal", "result.json"), "utf8"),
 ) as ResultData;
-if (!sample.audit) throw new Error("the ap-invoices sample has no audit");
+if (!sample.audit) throw new Error("the gl-journal sample has no audit");
 const audit = sample.audit;
 
 const step = (agent: string, over: Partial<StepRow> = {}): StepRow => ({
@@ -47,14 +47,14 @@ describe("auditFlow", () => {
 
   it("fills code facts from the audit", () => {
     const byId = new Map(auditFlow(sample.steps, audit).map((n) => [n.id, n]));
-    expect(byId.get("parse")?.fact).toBe("482 rows");
-    expect(byId.get("parse")?.detail).toBe("482 rows read in the browser");
-    expect(byId.get("skeptic")?.detail).toBe("1 rejected, 1 lowered");
-    expect(byId.get("profile")?.fact).toBe("8 columns");
+    expect(byId.get("parse")?.fact).toBe("724 rows");
+    expect(byId.get("parse")?.detail).toBe("724 rows read in the browser");
+    expect(byId.get("skeptic")?.detail).toBe("3 rejected, 4 lowered");
+    expect(byId.get("profile")?.fact).toBe("7 columns");
     expect(byId.get("cube_builder")?.fact).toBe("Ties out");
-    expect(byId.get("tools")?.fact).toBe("6 flagged");
-    expect(byId.get("tools")?.detail).toBe("6 of 18 checks flagged");
-    expect(byId.get("grounding")?.fact).toBe("10/10 traced");
+    expect(byId.get("tools")?.fact).toBe("11 flagged");
+    expect(byId.get("tools")?.detail).toBe("11 of 23 checks flagged");
+    expect(byId.get("grounding")?.fact).toBe("14/14 traced");
     expect(byId.get("parse")?.calls).toBe(0);
   });
 
@@ -94,12 +94,12 @@ describe("auditFlow", () => {
 describe("reviewCounts", () => {
   it("splits rejections between the verifier and the skeptic", () => {
     expect(reviewCounts(audit)).toEqual({
-      proposed: 6,
-      proposedByAgents: 6,
-      proven: 3,
-      verifierRejected: 2,
-      skepticRejected: 1,
-      lowered: 1,
+      proposed: 11,
+      proposedByAgents: 11,
+      proven: 8,
+      verifierRejected: 0,
+      skepticRejected: 3,
+      lowered: 4,
     });
   });
 });

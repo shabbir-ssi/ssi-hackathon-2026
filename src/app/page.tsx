@@ -6,6 +6,8 @@ import { UploadPanel } from "@/components/upload/UploadPanel";
 import { availableSamples } from "@/server/cache/samples";
 import { Suspense } from "react";
 import { KeyBudget } from "@/components/result/KeyBudget";
+import { Comparison } from "@/components/marketing/Comparison";
+import { STANDOUT } from "@/components/marketing/content";
 import { DatasetList } from "@/components/marketing/DatasetList";
 import { DatasetsJump } from "@/components/marketing/DatasetsJump";
 import { KeyPoints } from "@/components/marketing/KeyPoints";
@@ -15,12 +17,12 @@ import { PRODUCT } from "@/lib/product";
 /** Home: what Two-Key Data Auditor does, the upload, and pre-run samples that open instantly. */
 const STEPS = [
   {
-    title: "Audit",
-    body: "Quality dimensions, integrity checks, statistics and the rules of your domain, each re-run by code before it is shown.",
+    title: "Read",
+    body: "An AI analyst reads the column profile and a few masked values: the domain, the role of each column, what looks wrong.",
   },
   {
-    title: "Model",
-    body: "A data cube with the right grain and additivity, so totals tie out and ratios are rebuilt from their parts.",
+    title: "Check",
+    body: "Code runs every check on every eligible column, tests each AI claim it can, and builds a data cube whose totals tie out.",
   },
   {
     title: "Ask",
@@ -83,7 +85,7 @@ function Hero() {
           </li>
           <li className="flex items-center gap-2">
             <span aria-hidden className="size-2 rounded-sm bg-model" />
-            Planned by a model
+            Read by AI, marked by code
           </li>
         </ul>
       </div>
@@ -98,6 +100,33 @@ function Hero() {
           </div>
         </Card>
         <KeyPoints />
+      </div>
+    </section>
+  );
+}
+
+function StandOut() {
+  return (
+    <section aria-labelledby="standout" className="space-y-4">
+      <h2 id="standout" className="font-heading text-2xl font-bold tracking-tight">
+        Why it stands out
+      </h2>
+      <RevealGroup as="ul" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {STANDOUT.map((f) => (
+          <RevealItem as="li" key={f.title}>
+            <Card title={f.title} className="h-full">
+              <p className="text-sm text-muted">{f.body}</p>
+            </Card>
+          </RevealItem>
+        ))}
+      </RevealGroup>
+      <div className="space-y-2 pt-2">
+        <h3 className="font-heading text-lg font-semibold">Compared with general AI tools</h3>
+        <p className="text-sm text-muted">
+          General assistants and spreadsheet copilots are good at many things. Verified numbers aren&rsquo;t
+          one of them.
+        </p>
+        <Comparison />
       </div>
     </section>
   );
@@ -133,6 +162,7 @@ export default function Home() {
         <RecentAudits />
       </Suspense>
       <HowItWorks />
+      <StandOut />
       <section aria-labelledby="samples" className="space-y-4">
         <div className="space-y-1">
           <h2 id="samples" className="font-heading text-2xl font-bold tracking-tight">

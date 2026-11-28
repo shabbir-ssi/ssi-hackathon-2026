@@ -4,11 +4,11 @@ import { FIX_TYPES } from "@/engine/verify/findings";
 import { data, defineAgent, system } from "./agent";
 
 /**
- * One template for the domain, integrity, formula and statistics specialists. Since Amendment A1 they
+ * One template for the three interpreters: business rules (`domain`), integrity and statistics. Since Amendment A1 they
  * interpret: code has already found and worded each finding, and the specialist adds what it means, an
  * optional fix from the fixed list, and which other findings explain it (spec §10.7, AC-42).
  */
-export const SPECIALISTS = ["domain", "integrity", "formula", "statistics"] as const;
+export const SPECIALISTS = ["domain", "integrity", "statistics"] as const;
 export type Specialist = (typeof SPECIALISTS)[number];
 
 export const interpretationsSchema = z.strictObject({
@@ -47,7 +47,6 @@ const FOCUS: Record<Specialist, string> = {
     "business rules of the detected domain (balances, duplicates, dates, approvals, HR screening flags)",
   integrity:
     "structure, keys, references, totals, coding, spelling variants, mangled identifiers and instruction-like text in cells",
-  formula: "spreadsheet formulas: errors, hard-coded constants, inconsistent formulas and short ranges",
   statistics:
     "outliers, trends, change points, relationships, outcome rates and first-digit screens; these are observations, never causes",
 };

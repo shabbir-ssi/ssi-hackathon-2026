@@ -33,7 +33,6 @@ const cases: SuiteResult["cases"] = [];
 
 function plantWhere(dataset: Dataset, plant: Plant): string {
   if ("where" in plant) return plant.where;
-  if ("cell" in plant) return `${plant.sheet}!${plant.cell}`;
   const table = dataset.tables.find((t) => !plant.table || t.id === plant.table);
   if (!table) throw new Error(`no table ${plant.table}`);
   return locate(
@@ -43,9 +42,8 @@ function plantWhere(dataset: Dataset, plant: Plant): string {
   );
 }
 
-/** CSV cases go through the app's parser; formula cases arrive as a dataset (a CSV carries no formulas). */
-const load = async (c: Case): Promise<Dataset> =>
-  "dataset" in c ? c.dataset : parseFile(c.bytes, c.fileName);
+/** Every case goes through the app's parser. */
+const load = async (c: Case): Promise<Dataset> => parseFile(c.bytes, c.fileName);
 
 type HitsOf = (dataset: Dataset) => Hit[];
 

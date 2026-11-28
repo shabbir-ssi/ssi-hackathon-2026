@@ -15,20 +15,12 @@ describe("public datasets list", () => {
 
   it("caps portal slices at 10,000 rows, and says so in the name where a dataset is larger", () => {
     const slices = all.filter((x) => x.url.includes("$limit="));
-    expect(slices.length).toBeGreaterThan(10);
+    expect(slices.length).toBeGreaterThan(3);
     for (const d of slices) expect(Number(new URL(d.url).searchParams.get("$limit"))).toBe(10_000);
     expect(all.some((d) => d.name.includes("50k"))).toBe(false);
   });
 
   it("covers every domain pack except the generic one", () => {
-    expect(DATASETS.map((g) => g.domain)).toEqual([
-      "General ledger",
-      "Accounts payable",
-      "Accounts receivable",
-      "Sales orders",
-      "Sales pipeline",
-      "HR",
-      "Projects & timesheets",
-    ]);
+    expect(DATASETS.map((g) => g.domain)).toEqual(["General ledger", "Sales orders", "HR"]);
   });
 });

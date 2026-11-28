@@ -26,7 +26,7 @@ vi.mock("@/server/cache/samples", async (original) => {
   const real = await original<typeof SamplesModule>();
   return {
     ...real,
-    ensureSampleUpload: (db: Db, id: "ap-invoices") => real.ensureSampleUpload(db, id, samplesDir.path),
+    ensureSampleUpload: (db: Db, id: "sales-orders") => real.ensureSampleUpload(db, id, samplesDir.path),
   };
 });
 
@@ -40,9 +40,9 @@ beforeAll(async () => {
   const [table] = dataset.tables;
   if (!table) throw new Error("no table");
   samplesDir.path = mkdtempSync(join(tmpdir(), "two-key-samples-"));
-  mkdirSync(join(samplesDir.path, "ap-invoices"));
+  mkdirSync(join(samplesDir.path, "sales-orders"));
   const sample = {
-    id: "ap-invoices",
+    id: "sales-orders",
     title: "Orders",
     description: "test sample",
     source: { fileName: "orders.csv", licence: "fictional" },
@@ -51,19 +51,19 @@ beforeAll(async () => {
     audit: { domain: { pack: "sales-orders", confidence: 0.9 }, card: "card" },
     cubes: [{ definition: ORDERS_CUBE, cells: buildCube(ORDERS_CUBE, table) }],
   };
-  writeFileSync(join(samplesDir.path, "ap-invoices", "result.json"), JSON.stringify(sample));
+  writeFileSync(join(samplesDir.path, "sales-orders", "result.json"), JSON.stringify(sample));
 });
 afterEach(async () => resetTables(database));
 
 const ask = (question: string) =>
-  POST(authed("https://x.test/api/ask", json({ sampleId: "ap-invoices", question })));
+  POST(authed("https://x.test/api/ask", json({ sampleId: "sales-orders", question })));
 
 describe("POST /api/ask on a sample", () => {
   it("creates the sample's upload row on first use and answers through the normal flow", async () => {
     models.current = recordedModels(askReplies());
     const answer = await (await ask("What was total revenue?")).json();
     expect(answer).toMatchObject({ verifiedBy: "two_keys", cached: false, text: "Revenue was 940." });
-    expect((await getUpload(database, answer.uploadId)).sampleId).toBe("ap-invoices");
+    expect((await getUpload(database, answer.uploadId)).sampleId).toBe("sales-orders");
     expect(answer.usage.calls).toBe(models.current.turns.length);
   });
 

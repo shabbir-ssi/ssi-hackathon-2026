@@ -23,10 +23,6 @@ import { UsagePanel } from "./UsagePanel";
 type Run = Extract<ResultData["source"], { kind: "run" }> | null;
 
 function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
-  const cubeHref = (table: string) => {
-    const id = data.cubes.find((c) => c.table === table)?.id;
-    return id ? `/api/cubes/${id}/ossie` : null;
-  };
   const target =
     data.source.kind === "run" ? { uploadId: data.source.uploadId } : { sampleId: data.source.sampleId };
   const suggestions = [...audit.report.questions, ...data.packQuestions].slice(0, 6);
@@ -39,7 +35,7 @@ function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
         <FindingsPanel findings={audit.findings} exportHref={run ? `/api/runs/${run.runId}/export` : null} />
       ),
     },
-    { id: "cube", label: "Data cube", content: <CubePanel cube={audit.cube} ossieHref={cubeHref} /> },
+    { id: "cube", label: "Data cube", content: <CubePanel cube={audit.cube} /> },
     { id: "ask", label: "Ask", content: <AskPanel target={target} suggestions={suggestions} /> },
     {
       id: "agents",

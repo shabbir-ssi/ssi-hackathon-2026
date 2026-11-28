@@ -33,14 +33,14 @@ afterEach(async () => {
 async function upload(): Promise<string> {
   const dataset = await parseFile(
     new TextEncoder().encode(
-      "invoice_no,vendor,invoice_date,amount\nI1,Acme,2026-01-02,10\nI2,Beta,2026-01-03,20",
+      "order_no,customer,order_date,revenue\nS1,Acme,2026-01-02,10\nS2,Beta,2026-01-03,20",
     ),
-    "ap.csv",
+    "orders.csv",
   );
   const { base64 } = await encodeDataset(dataset);
   return (
     await insertUpload(database, {
-      fileName: "ap.csv",
+      fileName: "orders.csv",
       sha256: dataset.sha256,
       format: "csv",
       gz: Buffer.from(base64, "base64"),
@@ -73,10 +73,10 @@ describe("POST /api/runs", () => {
 
   it("admits a fresh audit: reserves its cap, creates the run and starts the workflow", async () => {
     const uploadId = await upload();
-    const res = await POST(authed(URL, json({ uploadId, domain: "payables" })));
+    const res = await POST(authed(URL, json({ uploadId, domain: "sales-orders" })));
     const body = await res.json();
     expect(body).toEqual({ runId: expect.any(String), reused: false });
-    expect(started).toEqual([[body.runId, "payables"]]);
+    expect(started).toEqual([[body.runId, "sales-orders"]]);
     expect((await getRun(database, body.runId)).workflowRunId).toBe("wrun_test");
     expect((await budgetState(database)).reserved).toBe(CAPS.audit);
   });
@@ -91,12 +91,12 @@ describe("POST /api/runs", () => {
     });
     expect(started).toHaveLength(0);
 
-    const res = await POST(authed(URL, json({ uploadId, domain: "payables" })));
+    const res = await POST(authed(URL, json({ uploadId, domain: "sales-orders" })));
     const body = await res.json();
     expect(body).toEqual({ runId: expect.any(String), reused: false });
     expect(body.runId).not.toBe(paused);
-    expect(started).toEqual([[body.runId, "payables"]]);
-    expect((await getRun(database, body.runId)).domain).toBe("payables");
+    expect(started).toEqual([[body.runId, "sales-orders"]]);
+    expect((await getRun(database, body.runId)).domain).toBe("sales-orders");
     expect((await getRun(database, paused)).status).toBe("needs_domain");
   });
 });

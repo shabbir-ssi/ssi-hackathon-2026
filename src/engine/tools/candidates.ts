@@ -9,8 +9,6 @@ import { shapeOf } from "./views";
  * The tool calls of an audit, planned by code (spec §10.2): every check runs on every eligible column,
  * whatever a model says. No model picks a call.
  */
-const SPREADSHEET_TOOLS: ToolName[] = ["hardcoded_constant", "inconsistent_formula", "range_omits_adjacent"];
-
 /** A call factory with its own numbering, so ids are stable for the same dataset. */
 function make(prefix: string) {
   let n = 0;
@@ -231,13 +229,9 @@ function tablePlan(planner: Planner, options: AuditOptions): ToolCall[] {
 export function auditCalls(dataset: Dataset, options: AuditOptions = {}): CheckPlan {
   const call = make("c");
   const notRun: NotRun[] = [];
-  const formulas = (dataset.formulas?.length ?? 0) > 0;
   const calls = [
     call("injection_scan", "Instruction-like text in cells", {}),
     call("error_values", "Error values in cells (#REF!, #N/A…)", {}),
-    ...(formulas
-      ? SPREADSHEET_TOOLS.map((tool) => call(tool, `Formula check: ${tool.replaceAll("_", " ")}`, {}))
-      : []),
     ...dataset.tables.flatMap((table) => tablePlan({ table, call, notRun }, options)),
   ];
   return { calls, notRun };

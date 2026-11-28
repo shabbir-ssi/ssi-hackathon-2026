@@ -9,9 +9,6 @@ export const QUALITY_TOOLS = ["completeness", "validity", "uniqueness", "consist
 
 export const INTEGRITY_TOOLS = [
   "format_limit_truncation",
-  "range_omits_adjacent",
-  "inconsistent_formula",
-  "hardcoded_constant",
   "error_values",
   "id_mangled_to_date",
   "totals_tie_out",

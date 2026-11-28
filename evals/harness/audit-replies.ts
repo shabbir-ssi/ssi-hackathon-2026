@@ -54,9 +54,9 @@ export const REPORT_REPLY = {
   cleanBill: "Code ran {{coverage.checks}} checks and {{coverage.passed}} of them found nothing.",
   analysis: "The file holds {{analysis.rows}} rows in {{analysis.columns}} columns.",
   questions: [
-    "Which vendors have duplicate payments?",
-    "How long do we take to pay?",
-    "What is spend by category?",
+    "Which customers bring the most revenue?",
+    "Are there orders with negative quantities?",
+    "What is revenue by product?",
   ],
 };
 
@@ -89,15 +89,16 @@ export function auditReplies(script: AuditScript): Responder {
   });
 }
 
-export const PAYABLES_CUBE: CubeDefinition = {
-  table: "invoices",
-  grain: "invoice_no",
+/** For the generated sales-orders sample source (`samples/sources/sales-orders.csv`). */
+export const SALES_CUBE: CubeDefinition = {
+  table: "sales-orders",
+  grain: "order_no, line_no",
   factType: "transaction",
   dimensions: [
-    { name: "vendor", column: "vendor" },
-    { name: "category", column: "category" },
+    { name: "customer", column: "customer" },
+    { name: "product", column: "product" },
   ],
-  measures: [{ name: "spend", column: "amount", agg: "sum", additivity: "additive" }],
+  measures: [{ name: "revenue", column: "revenue", agg: "sum", additivity: "additive" }],
   metrics: [],
-  groupingSets: [[], ["vendor"], ["category"]],
+  groupingSets: [[], ["customer"], ["product"]],
 };

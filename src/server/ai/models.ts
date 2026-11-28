@@ -7,12 +7,9 @@ import "server-only";
 export type Tier = "fast" | "strong";
 
 export const AGENT_ROLES = [
-  "table_finder",
   "semantic_typer",
   "domain_classifier",
   "cube_architect",
-  /** Retired from the audit by Amendment A1; kept so runs and samples stored before it still load. */
-  "orchestrator",
   "ai_analyst",
   "specialist",
   "skeptic",
@@ -54,11 +51,9 @@ const strong = (timeoutMs = 300_000): RoleConfig => ({
 });
 
 export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
-  table_finder: fast(),
   semantic_typer: fast(),
   domain_classifier: fast(),
   cube_architect: strong(),
-  orchestrator: strong(),
   ai_analyst: strong(),
   specialist: fast(),
   skeptic: fast(),

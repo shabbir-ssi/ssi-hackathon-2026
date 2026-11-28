@@ -19,7 +19,7 @@ import { createCaller, gatewayModels, type CallRecord, type ModelSource } from "
 import { CAPS, RunBudget } from "@/server/budget/run-budget";
 import type { Sample, SampleId } from "@/server/cache/samples";
 import { auditPipeline } from "@/server/workflows/audit";
-import { auditReplies, PAYABLES_CUBE } from "./harness/audit-replies";
+import { auditReplies, SALES_CUBE } from "./harness/audit-replies";
 import { recordedModels } from "./harness/recorded";
 
 const SAMPLES: { id: SampleId; file: string; title: string; description: string }[] = [
@@ -37,17 +37,11 @@ const SAMPLES: { id: SampleId; file: string; title: string; description: string 
     description: "A year of journal lines with an unbalanced entry, a post-closing entry and unusual users.",
   },
   {
-    id: "ap-invoices",
-    file: "ap-invoices.csv",
-    title: "Supplier invoices",
-    description: "480 supplier invoices with a duplicate payment and a vendor spelt two ways.",
-  },
-  {
-    id: "timesheets",
-    file: "timesheets.csv",
-    title: "Consulting timesheets",
+    id: "sales-orders",
+    file: "sales-orders.csv",
+    title: "Sales order lines",
     description:
-      "Three months of time entries: utilization, realization, an over-24-hour day and weekend work.",
+      "A year of order lines with a negative quantity, a price and a discount far off the norm, weekend orders and a line entered twice.",
   },
 ];
 const LICENCE = "Fictional data generated for Two-Key";
@@ -121,7 +115,7 @@ async function main(): Promise<void> {
   if (recorded && out.startsWith(resolve(process.cwd(), "samples")))
     throw new Error("--recorded output may not be written into samples/; pass --out <scratch dir>");
   const models = recorded
-    ? recordedModels(auditReplies({ pack: "payables", confidence: 0.5, cube: PAYABLES_CUBE }))
+    ? recordedModels(auditReplies({ pack: "sales-orders", confidence: 0.5, cube: SALES_CUBE }))
     : gatewayModels();
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : undefined;
   for (const spec of SAMPLES.filter((x) => !only || x.id === only)) {

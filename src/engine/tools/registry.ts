@@ -10,13 +10,7 @@ import {
 } from "../detectors/integrity";
 import { arithmeticIdentity, conditionalConstant } from "../detectors/discovery";
 import { crossFieldRule } from "../detectors/rules";
-import {
-  errorValues,
-  formatLimitTruncation,
-  hardcodedConstant,
-  inconsistentFormula,
-  rangeOmitsAdjacent,
-} from "../detectors/spreadsheet";
+import { errorValues, formatLimitTruncation } from "../detectors/spreadsheet";
 import { aggregationMismatch, totalsTieOut } from "../detectors/totals";
 import { impactRatio, payGap } from "./hr";
 import { classBalance, groupRates, targetLeakage } from "./outcome";
@@ -53,9 +47,6 @@ const ALL: Tool<unknown>[] = [
   register(consistency),
   register(currency),
   register(formatLimitTruncation),
-  register(rangeOmitsAdjacent),
-  register(inconsistentFormula),
-  register(hardcodedConstant),
   register(errorValues),
   register(idMangledToDate),
   register(totalsTieOut),
