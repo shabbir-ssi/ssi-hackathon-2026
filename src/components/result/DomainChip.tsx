@@ -1,15 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Toast } from "@/components/ui/Toast";
+import { useDomainChoice } from "./use-domain-choice";
 
 /**
- * "Detected: Accounts payable · 0.91" with a change menu (spec §5.6, AC-21). Below 0.6 the menu opens on
- * its own. Choosing another pack starts a new audit with it; missing columns come back as a message.
+ * "Detected: Accounts payable · 0.91" with a change menu (spec §5.6, AC-21). Choosing another pack starts a new
+ * audit with it; missing columns come back as a message. An unsure domain no longer reaches this screen: the
+ * run stops after classification and asks first (DomainChooser, §9 #38), so the menu opens only on "Change".
  */
 interface Props {
   label: string;
@@ -25,32 +26,23 @@ function DomainMenu({
   askUser,
   onClose,
 }: Pick<Props, "packs" | "askUser"> & { uploadId: string; onClose: () => void }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-
-  async function choose(domain: string) {
-    setError(null);
-    const res = await fetch("/api/runs", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ uploadId, domain }),
-    });
-    const body = (await res.json()) as { runId?: string; error?: { message: string } };
-    if (body.runId) return router.push(`/runs/${body.runId}`);
-    setError(body.error?.message ?? "That domain couldn't be used.");
-  }
-
+  const { choose, pending, error } = useDomainChoice(uploadId);
   return (
     <>
       <p className="text-sm text-muted">
         {askUser
-          ? "Two-Key Data Auditor isn't sure, so it ran the generic checks. Pick the domain to run its checks and metrics."
+          ? "Two-Key Data Auditor wasn't sure, so it ran the generic checks. Pick the domain to run its checks and metrics."
           : "Pick a domain to re-run the audit with its checks and metrics."}
       </p>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {packs.map((p) => (
-          <Button key={p.id} variant="secondary" onClick={() => void choose(p.id)}>
-            {p.label}
+          <Button
+            key={p.id}
+            variant="secondary"
+            disabled={pending !== null}
+            onClick={() => void choose(p.id)}
+          >
+            {pending === p.id ? "Starting…" : p.label}
           </Button>
         ))}
       </div>
@@ -65,7 +57,7 @@ function DomainMenu({
 }
 
 export function DomainChip({ label, confidence, askUser, uploadId, packs }: Props) {
-  const [open, setOpen] = useState(askUser && uploadId !== null);
+  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted">Detected:</span>

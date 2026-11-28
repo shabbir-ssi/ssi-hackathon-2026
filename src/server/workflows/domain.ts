@@ -1,12 +1,13 @@
 import "server-only";
 import { MissingColumnsError } from "@/lib/errors";
 import type { Table } from "@/engine/dataset/types";
-import { getPack, mapRoles, missingRoles, type PackId } from "@/packs";
+import { getPack, mapRoles, missingRoles, PACKS, packSignal, type PackId } from "@/packs";
 
 /**
- * Domain decision (spec §5.3 step 3, AC-21). Below 0.6 confidence the Generic pack runs and the user is asked
- * to pick. A chosen pack whose required columns are missing falls back to Generic with the missing names; a
- * pack the user picks explicitly is refused instead (MissingColumnsError, 422).
+ * Domain decision (spec §5.3 step 3, AC-21, §9 #38). Below 0.6 confidence, or when the chosen pack's required
+ * columns are missing, the decision asks the user (`askUser`): the audit stops before any paid stage and offers
+ * every pack ranked by column match (`domainQuestion`). A pack the user picks explicitly is refused when its
+ * required columns are missing (MissingColumnsError, 422).
  */
 export const CONFIDENCE_FLOOR = 0.6;
 
@@ -56,6 +57,55 @@ export function decideDomain(
     reasons:
       missing.length > 0 ? [...choice.reasons, `missing columns: ${missing.join(", ")}`] : choice.reasons,
     missing,
+  };
+}
+
+/** One pack offered to the user: its column match (packSignal, 0–1) and the required columns it lacks. */
+export interface DomainOption {
+  id: PackId;
+  label: string;
+  signal: number;
+  missing: string[];
+  runnable: boolean;
+}
+
+/** What an audit that stopped to ask shows (stored as the run's report and sent as `domain.needs_choice`). */
+export interface DomainQuestion {
+  suggested: PackId;
+  suggestedLabel: string;
+  confidence: number;
+  /** The classifier's own reasons (without the "missing columns" note the decision adds). */
+  reasons: string[];
+  missing: string[];
+  /** Every pack, best column match first; Generic (always runnable) last. */
+  options: DomainOption[];
+  /** What the run spent before it stopped. */
+  spentUsd: number;
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Every pack ranked by how well the table fills its roles; ties keep catalogue order, Generic goes last. */
+export function rankPacks(table: Table): DomainOption[] {
+  const options = [...PACKS.values()].map((p): DomainOption => {
+    const missing = p.id === "generic" ? [] : requiredColumnsMissing(p.id, table);
+    const signal = round2(packSignal(p, table));
+    return { id: p.id, label: p.label, signal, missing, runnable: missing.length === 0 };
+  });
+  const last = (o: DomainOption) => Number(o.id === "generic");
+  return options.sort((a, b) => last(a) - last(b) || b.signal - a.signal);
+}
+
+export function domainQuestion(decision: DomainDecision, table: Table, spentUsd: number): DomainQuestion {
+  const reasons = decision.missing.length > 0 ? decision.reasons.slice(0, -1) : decision.reasons;
+  return {
+    suggested: decision.suggested,
+    suggestedLabel: getPack(decision.suggested).label,
+    confidence: decision.confidence,
+    reasons,
+    missing: decision.missing,
+    options: rankPacks(table),
+    spentUsd,
   };
 }
 

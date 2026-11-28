@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MissingColumnsError } from "@/lib/errors";
 import { table } from "@/engine/cube/fixtures";
-import { decideDomain, overrideDomain, primaryTable } from "./domain";
+import { PACK_IDS } from "@/packs";
+import { decideDomain, domainQuestion, overrideDomain, primaryTable, rankPacks } from "./domain";
 
 /** T-21 (AC-21): confidence floor, Generic fallback, override, and refusal on missing columns. */
 const invoices = table(
@@ -44,6 +45,41 @@ describe("domain decision", () => {
     });
     expect(() => overrideDomain("hr", invoices)).toThrow(MissingColumnsError);
     expect(() => overrideDomain("hr", invoices)).toThrow(/Employee ID, Hire date/);
+  });
+
+  it("ranks every pack by column match, Generic last and always runnable (§9 #38)", () => {
+    const ranked = rankPacks(invoices);
+    expect(ranked.map((o) => o.id).sort()).toEqual([...PACK_IDS].sort());
+    expect(ranked[0]).toMatchObject({ id: "payables", runnable: true, missing: [] });
+    expect(ranked.at(-1)).toEqual({
+      id: "generic",
+      label: "Generic",
+      signal: 0,
+      missing: [],
+      runnable: true,
+    });
+    const signals = ranked.slice(0, -1).map((o) => o.signal);
+    expect(signals).toEqual([...signals].sort((a, b) => b - a));
+    expect(ranked.find((o) => o.id === "hr")).toMatchObject({
+      runnable: false,
+      missing: ["Employee ID", "Hire date"],
+    });
+  });
+
+  it("builds the question an unsure decision asks, with the classifier's own reasons", () => {
+    const decision = decideDomain(
+      { pack: "hr", confidence: 0.9, reasons: ["names look like staff"] },
+      invoices,
+    );
+    expect(domainQuestion(decision, invoices, 0.0051)).toMatchObject({
+      suggested: "hr",
+      suggestedLabel: "HR",
+      confidence: 0.9,
+      reasons: ["names look like staff"],
+      missing: ["Employee ID", "Hire date"],
+      spentUsd: 0.0051,
+      options: rankPacks(invoices),
+    });
   });
 
   it("centres the audit on the largest table", () => {

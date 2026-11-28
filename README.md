@@ -226,7 +226,7 @@ work to code that checks it before the next step.
 | # | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|---|
 | 1 | Semantic typer | Audit | fast | Labels what each column measures: money, percent, hours, ids, dates | Personal and special-category columns keep their mask |
-| 2 | Domain classifier | Audit | fast | Picks the business domain with a confidence and reasons | Required columns must exist; below 0.6 → generic and you choose |
+| 2 | Domain classifier | Audit | fast | Picks the business domain with a confidence and reasons | Required columns must exist; below 0.6 the audit pauses before any paid stage and you choose |
 | 3 | Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; 2 attempts with feedback |
 | 4 | Orchestrator (plans the review) | Audit | strong | Chooses the specialists and extra checks for this file | Catalogue checks only; the pack's own checks always run |
 | 5 | Specialists | Audit | fast | Domain, integrity, formula and statistics reviewers propose findings | The verifier re-runs every proposed check |

@@ -14,7 +14,7 @@ import { streamEvent } from "@/server/stream/step-event";
  */
 export const maxDuration = 60;
 
-const FINISHED = new Set(["done", "failed", "expired"]);
+const FINISHED = new Set(["done", "needs_domain", "failed", "expired"]);
 
 export async function GET(
   request: Request,

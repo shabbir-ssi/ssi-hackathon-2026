@@ -28,6 +28,7 @@ const STATUS_WORD: Record<StageStatus, string> = {
   failed: "failed",
   skipped: "not needed",
   bypassed: "skipped, the audit went on without it",
+  waiting: "waiting for your choice",
 };
 
 function markerClass(stage: Stage, status: StageStatus) {
@@ -41,6 +42,7 @@ function markerClass(stage: Stage, status: StageStatus) {
     running: `${fill} outline-2 outline-offset-2 outline-line-strong motion-safe:outline-0`,
     done: fill,
     retried: `${fill} outline-2 outline-offset-1 outline-warn`,
+    waiting: "border-[1.5px] border-dotted border-muted bg-sunken",
   };
   return `${shape} ${look[status]}`;
 }
@@ -77,6 +79,7 @@ function meta(stage: Stage, state: LiveState, status: StageStatus): string {
   if (status === "skipped") return "not needed";
   if (status === "bypassed") return "skipped";
   if (status === "failed") return "stopped";
+  if (status === "waiting") return "waiting";
   if (stage.kind === "agent") return (stageModel(stage, state) ?? "").replace(/^Claude /, "");
   return state.facts[stage.id] ?? "code";
 }
@@ -104,13 +107,14 @@ function Marker({ stage, status, reduce }: { stage: Stage; status: StageStatus; 
 function StageItem({ stage, index, ...p }: { stage: Stage; index: number } & Omit<Props, "focus">) {
   const status = p.statuses[index] ?? "pending";
   const running = status === "running";
-  const ink = status === "pending" || status === "skipped" ? "text-muted" : "text-fg";
+  const ahead = status === "pending" || status === "waiting";
+  const ink = ahead || status === "skipped" ? "text-muted" : "text-fg";
   return (
     <li
       data-stage={stage.id}
       className="relative flex min-w-[5rem] flex-1 basis-0 flex-col items-center gap-1 px-0.5"
     >
-      {index > 0 ? <Connector reached={status !== "pending"} reduce={p.reduce} /> : null}
+      {index > 0 ? <Connector reached={!ahead} reduce={p.reduce} /> : null}
       <Marker stage={stage} status={status} reduce={p.reduce} />
       <span
         className={`line-clamp-2 text-center text-[11px] leading-tight ${running ? "font-semibold" : "font-medium"} ${ink}`}
@@ -143,7 +147,7 @@ function useFollow(focus: number, reduce: boolean) {
 
 export function LiveTracker({ state, statuses, focus, reduce }: Props) {
   const box = useFollow(focus, reduce);
-  const done = statuses.filter((s) => s !== "pending" && s !== "running").length;
+  const done = statuses.filter((s) => s !== "pending" && s !== "running" && s !== "waiting").length;
   return (
     <section aria-label="Audit pipeline" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
