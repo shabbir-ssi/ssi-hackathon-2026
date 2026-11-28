@@ -62,7 +62,7 @@ says is hidden, and nothing it says is shown without its mark.
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
 | **Five result panels** | Findings, Analysis, Ask, Agents and Trust |
 | **Private by design** | Parsed in the browser, personal values masked before any model sees them, special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
-| **Cheap and capped** | About $0.07–0.10 per audit and well under a cent per question, with real costs read from the AI gateway; pre-run samples and repeat questions cost nothing |
+| **Cheap and capped** | About $0.08–0.09 per audit (measured on the three samples) and well under a cent per question, with real costs read from the AI gateway; pre-run samples and repeat questions cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |
 
 The app's own pages explain more: **Scoring** (`/scoring`), **Why trust this** (`/trust`, every eval case and
@@ -93,10 +93,11 @@ flowchart LR
    each column (TypeSafe's Jev first, Claude when Jev is unsure or unavailable).
 4. **Code runs every check** while the **AI analyst** reads the file and the **cube architect** designs the cube.
    The analyst's verdict is the domain: its pack runs, and the audit never stops to ask.
-5. **Code verifies** each AI claim it can, then the interpreters explain the verified findings, the Skeptic
-   challenges what code found on its own, and code builds the analysis.
-6. **The reporter** writes the summary with `{{placeholders}}`; code fills every number and withholds any it
-   cannot trace.
+5. **Code verifies** each AI claim it can, then the interpreters explain the verified findings, System 1 labels
+   whether each flagged check's precondition applies, the Skeptic challenges what code found on its own, and
+   code builds the analysis.
+6. **The reporter** writes the summary with `{{placeholders}}`; System 1 checks that each sentence follows from
+   code's facts, and code fills every number and withholds any it cannot trace.
 
 ## How a result is marked
 
@@ -221,12 +222,13 @@ question naming one person, both before any model is called. **System 1's router
 
 ## The agents
 
-Each agent has one job, a Zod output schema and a fixed prompt (`src/server/agents/`). Each hands its work to
-code that checks it before the next step.
+Thirteen Claude agents (the three interpreters share one template) and System 1's typed questions. Each agent
+has one job, a Zod output schema and a fixed prompt (`src/server/agents/`), and hands its work to code that
+checks it before the next step.
 
 | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|
-| System 1 (typed questions) | Audit and Ask | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), and the Ask router | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
+| System 1 (typed questions) | Audit and Ask | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), applicability labels, the claim check on each report sentence, and the Ask router | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
 | AI analyst | Audit | strong | Gives the domain with reasons, the column roles, what looks wrong (with the check that would test it) and notes | Code runs each check it names and marks it; roles are fit-tested; an untraced number is withheld |
 | Cube architect | Audit | fast, one Sonnet redo | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; at most 2 designs, the second with code's reasons |
 | Interpreters ×3 | Audit | fast | Business rules, integrity and statistics: what each verified finding means and a fix from a fixed list | Claims are written by code; a meaning with an untraced number is withheld |
@@ -263,7 +265,7 @@ columns are missing is listed as not run, with the column it needs.
 | Area | Control |
 |---|---|
 | Files | CSV only: workbooks, JSON, XML and anything else refused, even when renamed to `.csv` (contents checked); size, row and column caps; parsed in the browser, never stored; the server refuses any non-CSV dataset |
-| Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings; code screen and question guard on every question |
+| Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings, and System 1 withholds a suspect column's samples; code screen on every question, then System 1's router and the question guard |
 | SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy without personal columns, killed after 2 seconds |
 | Personal data | Masked before any model sees it; special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
 | Outside processors | Column names and a few masked sample values go to Claude (through the gateway) and to TypeSafe's Jev; rows stay on the server |
@@ -271,9 +273,10 @@ columns are missing is listed as not run, with the column it needs.
 | Spend | No sign-in; caps of **$1.00 per audit** and **$0.60 per question** (ceilings: real costs are cents), a global stop, a separate System 1 stop, 5 audits and 30 questions a day per visitor |
 | Retention | Uploads, cubes and answers are deleted after **72 hours** by a daily cron; recent audits are listed on the home page for that time |
 
-**Typical cost** (measured on the gateway): an audit is about 10 model calls for **$0.07–0.10**; a question is
-a few fast calls for **under $0.01**; samples and repeated questions are **free**. The remaining AI budget is
-shown on the home page.
+**Typical cost and time** (measured on the gateway, 2026-11-28, the three samples with every typed question
+answered by Claude): an audit is 21–26 model calls for **$0.08–0.09** and took **65–74 s**, each including a
+Sonnet rewrite of the report; a question is a few fast calls for **under $0.01**; samples and repeated
+questions are **free**. The remaining AI budget is shown on the home page.
 
 ## Run it locally
 
@@ -309,8 +312,9 @@ any model call, so you can look around before configuring the AI.
 bun run check        # typecheck · lint (complexity ≤ 10, ≤ 60 lines per function, ≤ 400 per file) · format · unit tests · duplicate code (0 allowed)
 bun run evals:ci     # deterministic eval suites, no model calls (also run by `bun run build`)
 bun run e2e          # Playwright: phone light/dark and desktop (build first)
-bun run evals:ai     # live agent evals through the gateway (on demand)
+bun run evals:ai     # live agent evals through the gateway (on demand, about $0.60)
 bun run samples      # rebuild the three samples with the real models (add --only <id> for one)
+bun run jev:dev      # System 1's real requests straight to Jev (needs TYPESAFE_API_KEY; never the gateway)
 ```
 
 The eval suites that gate every build:
@@ -322,6 +326,11 @@ The eval suites that gate every build:
 | Domains | Each pack's checks fire on their planted defects; each metric matches an independently computed answer; the HR snapshot gives its nine planted results |
 | Golden Q&A | Both keys agree with answers computed independently |
 | Determinism | The same file audited five times gives identical results |
+
+The live suite (`bun run evals:ai`) scores the AI analyst's domain on ten labelled files (≥ 90%), runs a whole
+audit of the HR snapshot (outcome column named, an AI finding confirmed by code, no untraced number), twelve
+Ask questions (≥ 90%, refusals and injection 100%), the audit question "which journal entries were posted by
+an unusual user?" through System 1's router, and the three sample reports against a rubric (≥ 4/5).
 
 Results are listed case by case on the app's **Why trust this** page.
 

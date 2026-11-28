@@ -1,75 +1,112 @@
 # Architecture
 
-One Next.js app on Vercel. The browser parses an uploaded CSV file (the only format accepted, spec §9 #36) into
-a compact canonical dataset; durable
-Vercel Workflows run the audit and the questions; a framework-free TypeScript engine does every calculation;
-agents (Vercel AI SDK through the LiteLLM gateway) plan and explain; Supabase Postgres stores everything.
+One Next.js app on Vercel. The browser checks that an upload is a CSV file, parses it and sends a compact
+canonical dataset. A durable Vercel Workflow runs the audit; Ask runs inside its own request. A framework-free
+TypeScript engine does every calculation. Thirteen Claude agents (Vercel AI SDK through the LiteLLM gateway)
+read, explain and challenge; System 1 asks six kinds of typed question, answered first by TypeSafe's Jev and by
+Claude's typed judge when Jev is unsure or unavailable. Supabase Postgres stores everything. The binding detail
+is in the spec: architecture §5.1, agents §5.2, flows §5.3, System 1 §5.10.
 
 ```mermaid
-flowchart LR
-  B["Browser<br/>parse + compress CSV"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
-  API --> WF["Vercel Workflows"]
-  WF --> ENG["Engine<br/>profile · cube · detectors · verify · grounding"]
-  WF --> AG["Agents (AI SDK)"]
-  AG -->|"OpenAI-compatible"| GW["LiteLLM gateway"]
-  WF --> SQL["SQLite sandbox<br/>(child process)"]
+flowchart TD
+  B["Browser · Next.js UI<br/>CSV check · parse + compress file"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
+  API -->|"start run"| WF["Vercel Workflow<br/>durable audit"]
+  API -->|"Ask runs inside the request"| ASK["Ask flow"]
+  WF --> ENG["Engine (TypeScript)<br/>profile · every check · verify · cube · analysis · grounding"]
+  ASK --> ENG
+  WF --> AI["AI layer (server only)<br/>budget hold · limits · step records · typed-question judge"]
+  ASK --> AI
+  AI -->|"OpenAI-compatible · ≤ 4 calls per run at once"| GW["LiteLLM gateway<br/>Claude Haiku · Claude Sonnet"]
+  AI -->|"direct HTTPS fetch · ≤ 8 per run at once"| JEV["TypeSafe Jev API<br/>jev-1.14.0"]
+  ASK --> SQL["SQLite sandbox<br/>node:sqlite in a child process"]
   WF <--> DB[("Supabase Postgres")]
+  API <--> DB
   CRON["Vercel Cron (daily)"] --> DB
 ```
 
+The engine is the only part that reads rows. Models receive the data card, the column profile, cube slices of
+at most 50 rows and at most 5 masked samples per column; Jev receives less (headers, types, filled share and
+distinct count in words, masked samples of unmasked columns, at most 20 lines of code's facts, the screened
+question).
+
 ## Layers
 
-| Layer         | Path             | Rule                                                                                     |
-| ------------- | ---------------- | ---------------------------------------------------------------------------------------- |
-| Pages and API | `src/app`        | Thin: validate input, call a server module, shape the response                           |
-| UI components | `src/components` | Primitives in `ui/`; feature components compose them                                     |
-| Engine        | `src/engine`     | Pure TypeScript; no React, Next or Node-only APIs; deterministic                         |
-| Domain packs  | `src/packs`      | Data only (signals, metrics, checks, cube template, questions) plus small pure functions |
-| Server        | `src/server`     | Database, agents, workflows, SQL sandbox, budget, guards, cache, session                 |
-| Shared        | `src/lib`        | Env, errors, formatting, ids, logging                                                    |
+| Layer         | Path             | Rule                                                                                           |
+| ------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| Pages and API | `src/app`        | Thin: validate input, call a server module, shape the response                                 |
+| UI components | `src/components` | Primitives in `ui/`; feature components compose them; charts are hand-made SVG                 |
+| Engine        | `src/engine`     | Pure TypeScript; no React, Next or Node-only APIs; deterministic                               |
+| Domain packs  | `src/packs`      | `ledger`, `sales-orders`, `hr`, `generic`: roles, checks, fixed-formula metrics, questions     |
+| Server        | `src/server`     | AI layer, System 1, agents, workflows, SQL sandbox, budget, guards, cache, session, stream, db |
+| Shared        | `src/lib`        | Env, errors, formatting, ids, logging, product copy                                            |
 
 Dependencies point one way: `app` → `server` → `engine`/`packs` → `lib`. The engine never imports from `server`.
 
-## Flows
+## The audit, stage by stage
 
-The audit and Ask flows, agents and events are defined in spec §5.2–§5.4. The workflow graph in
-`src/server/workflows/graph.ts` is the single source for the in-app Agents panel and the diagram below.
+Work that does not depend on other work starts at the same time (spec §5.3).
 
-The generated audit and Ask diagrams are in the [README](../README.md#flow-charts); a unit test keeps them in
-line with `graph.ts`. While an audit runs, the live view (`src/components/result/LiveProgress.tsx`) maps the
-streamed step events onto the same 13 stages; the stream (`/api/runs/[id]/stream`) closes after 50 s and the
-client reconnects, and the page re-renders every 9 s as a fallback.
+| Stage | What runs                                                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Code parses and profiles the file, masks personal values and builds the data card and column briefs                                                                                         |
+| 2     | System 1: the domain first pick, then one request per column (what it measures, its roles, instruction-like text); the typed judge answers what Jev leaves unsure, in up to 4 calls at once |
+| 3     | Every code check on every eligible column ∥ the AI analyst (Sonnet) ∥ the cube architect (Haiku) and the cube build                                                                         |
+| 4     | Code verifies the AI's findings and roles; the verdict's pack and the outcome checks run; coverage is closed                                                                                |
+| 5     | Three interpreters ∥ System 1 applicability labels, then the Skeptic (confirm votes and a Sonnet tie-break when needed) ∥ the analysis block                                                |
+| 6     | Reporter (Haiku) → System 1 claim check on each sentence → grounding; one Sonnet rewrite, then a summary written by code                                                                    |
 
-## Cube (src/engine/cube)
+The audit never pauses and never asks for the domain: the AI analyst's verdict decides. Only the spending cap,
+an invalid file or a database failure stops a run; every AI failure costs a result, not the run.
 
-- `grain` lists the columns that identify one row, comma-separated (`"month, dept"`); it must be unique in the data.
-- Additivity is enforced, not trusted: levels (balance, headcount, stock) summed across time are rejected,
-  rates and averages declared additive are rejected, and semi-additive measures roll up across time by
-  period-end or average. Ratios are recomputed from their parts in every cell.
+Every step row (events, model calls, System 1 requests) is written without the audit waiting for it, and all of
+them are awaited before the run is marked done or failed (spec §9 #73). The live stream
+(`/api/runs/[id]/stream`) sends events in sequence order only, closes after 50 s and the browser reconnects
+with `Last-Event-ID`.
+
+## Ask
+
+Code screens the question (`injection_scan`, length) and the value linker refuses a question naming a person in
+the data. System 1's router asks four typed questions: a "go" in the act band goes straight to the two keys; a
+"no go", a hand-off or no answer goes to the question guard, which answers ok, asks back or refuses (System 1
+never refuses on its own). Key 1 writes a metric plan that code computes from the cube; key 2 writes one SQLite
+`SELECT` that the sandbox runs; code compares them, the Arbiter runs only on a disagreement, and the answer
+writer's text is grounded. Ask writes no `steps` rows; its calls are counted in the answer's usage.
+
+## Agent graph
+
+`src/server/workflows/graph.ts` is the single source for the README diagrams, the in-app Agents panel and the
+animated audit flow; a unit test keeps the README in line with it. Nodes have a kind: `system1` (hexagon,
+amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code` (square, green).
+
+## Cube (`src/engine/cube`)
+
+- `grain` lists the columns that identify one row; it must be unique in the data.
+- Additivity is enforced, not trusted: levels (balance, headcount) summed across time are rejected, rates and
+  averages declared additive are rejected, and semi-additive measures roll up across time by period-end or
+  average. Ratios are recomputed from their parts in every cell.
 - Every summable measure is tied out against the raw column total, independently of the cube.
-- Dimensions over 50 values become top 49 + "Other"; cubes with `privacy` hide groups under the minimum
-  size and the smallest sibling of a lone hidden cell (secondary suppression).
-- The architect gets 2 attempts; each rejection's reasons are its feedback.
+- Dimensions over 50 values become top 49 + "Other"; cubes with `privacy` hide groups under 5 people.
+- The cube architect designs on Haiku; a rejected design is redone once on Sonnet with code's reasons. After two
+  rejected designs the audit finishes without a cube and Ask answers by the SQL key alone where privacy allows.
 
-## Ossie export (src/engine/export/ossie.ts)
+## AI layer and agents (`src/server`)
 
-Targets Apache Ossie core spec **0.1.1** (the released version; `main` is a 0.3 draft) with the `ANSI_SQL`
-dialect. Dimensions are fields, measures and ratio metrics are dataset metrics in portable SQL, and grain,
-fact type, additivity, grouping sets and privacy travel in a `two_key` `nonportable_extensions` entry, so the
-file round-trips exactly. Source: github.com/apache/ossie `core-spec/spec.yaml`.
+- `ai/`: the LiteLLM provider (OpenAI-compatible), `ROLE_CONFIG` (model tier, effort, token limit and timeout
+  per role), the price table, the key budget read from the gateway, and the limiter (≤ 4 calls at once per run,
+  `Retry-After`-aware retries on 429).
+- `system1/`: the request builder with the §5.10 question specs, the Jev client (built-in `fetch`, 1.5 s
+  timeout, ≤ 8 at once per run), the band function, and the judge (Jev first, then the typed judge on the same
+  request, the same schema and the same bands). `SYSTEM1_MODE=off` or a missing `TYPESAFE_API_KEY` sends every
+  typed question to the typed judge.
+- `agents/`: one file per agent, a Zod output schema and a fixed prompt. File content and questions only ever
+  appear inside `<data>` blocks, after the shared safety rules.
+- `workflows/`: the audit pipeline (`audit-prepare.ts` → `audit-review.ts`, wrapped by `audit.ts` as one durable,
+  non-retrying step; ADR 0002; step rows by `audit-recorder.ts`), the Ask pipeline (`ask.ts`, with
+  `ask-context.ts` for cache, admission and settlement), domain decisions and the agent graph.
+- `budget/`, `guards/`, `session/`, `cache/`, `sql/`: the global stop and the System 1 stop, per-run caps,
+  quotas and the question screen, the visitor hash quotas count against (no sign-in), answer and sample reuse,
+  and the SQL sandbox (ADR 0003).
 
-## Agents and workflows (src/server)
-
-- `ai/` — the LiteLLM provider (OpenAI-compatible), role → model tier and limits, the price table, and the
-  throttle (≤ 4 concurrent calls per run, Retry-After-aware retries on 429).
-- `agents/` — one file per agent: a Zod output schema and a fixed prompt. File content only ever appears inside
-  `<data>` blocks, after the shared safety rules.
-- `workflows/` — the audit pipeline (`audit-prepare.ts` → `audit-review.ts`, wrapped by `audit.ts` as a durable,
-  non-retrying step; ADR 0002), the Ask pipeline (`ask.ts`, with `ask-context.ts` for cache, admission and
-  settlement), domain decisions and the agent graph used by the README and the Agents panel.
-- `budget/`, `guards/`, `session/`, `cache/`, `sql/` — spend stop and per-run caps, quotas and the question
-  screen, the visitor hash quotas count against (no sign-in), answer and sample reuse, and the SQL sandbox
-  (ADR 0003).
-
-Every model call goes through `createCaller`: structured output, a budget hold before the call, one retry on a
-schema failure, then one on the strong model for fast roles; each attempt is saved as a `steps` row.
+Every Claude call goes through `createCaller`: a budget hold before the call, structured output validated
+against the agent's schema, a 20,000-token limit in and out, retries only after an invalid or cut-off reply (a
+Haiku role gets Haiku, Haiku, then Sonnet), and a `steps` row per attempt with model, tokens, cost and time.

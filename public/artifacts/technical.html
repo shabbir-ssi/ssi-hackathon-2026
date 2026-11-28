@@ -324,7 +324,7 @@ flowchart LR
     </ul></div>
     <div class="card"><h3>Honest differences between the two</h3><ul>
       <li>Jev's probabilities are its trained output. Claude's are stated in its reply. The same thresholds apply, and a Claude answer is labelled "by Claude" in the live view.</li>
-      <li>Jev answers one request per column in parallel. The typed judge takes every item that needs it in one call.</li>
+      <li>Jev answers one request per column in parallel. The typed judge takes the items that need it in up to four calls side by side, one call for a stage of one or two items.</li>
       <li>The typed judge is tested by replaying recorded replies, not by calling the live model.</li>
     </ul></div>
   </div>
@@ -338,7 +338,7 @@ flowchart TD
   A["Stage 1 · code<br/>parse, profile, mask, data card"]
   A --> B1(["Stage 2 · Jev<br/>domain first pick, in both option orders"])
   B1 --> B2(["Stage 2 · Jev<br/>one request per column:<br/>kind of value, role, instruction-like text?"])
-  B2 -.->|"unsure or unavailable"| B3(["Stage 2 · typed judge · Haiku<br/>the same questions, one call"])
+  B2 -.->|"unsure or unavailable"| B3(["Stage 2 · typed judge · Haiku<br/>the same questions, up to 4 calls at once"])
   B2 --> C1["Stage 3 · code<br/>every check on every<br/>eligible column and pair"]
   B2 --> C2(["Stage 3 · AI analyst · Sonnet, high effort<br/>domain verdict, unresolved items,<br/>findings as checks, notes"])
   B2 --> C3(["Stage 3 · cube architect · Haiku<br/>then code builds and ties out"])
@@ -423,6 +423,7 @@ flowchart TD
       <tr><td>All other Claude agents in an audit (Haiku)</td><td class="num">about $0.005</td><td class="num">10 to 20 s, mostly in parallel</td></tr>
       <tr class="sum"><td>One audit, default path</td><td class="num">$0.04 to $0.07</td><td class="num">25 to 50 s</td></tr>
       <tr><td>One audit with typical escalations (about 1.7 Sonnet calls)</td><td class="num">$0.05 to $0.08</td><td class="num">up to about 70 s</td></tr>
+      <tr><td>Measured: the three samples, every typed question answered by Claude (no Jev key yet), each with a Sonnet report rewrite</td><td class="num">$0.077 to $0.085</td><td class="num">65 to 74 s</td></tr>
       <tr class="sum"><td>One question, keys agree</td><td class="num">about $0.001</td><td class="num">a few seconds</td></tr>
       <tr><td>One question, keys disagree (Arbiter)</td><td class="num">+ $0.02</td><td class="num">a few seconds more</td></tr>
     </tbody>

@@ -43,6 +43,7 @@ const page = (href: string, label = href): EvidenceLink => ({ label, href });
 
 /** Counted from the workflow graph, so it always matches what runs. */
 const AGENT_COUNT = NODES.filter((n) => n.kind === "agent").length;
+const SYSTEM1_COUNT = NODES.filter((n) => n.kind === "system1").length;
 
 export const FILTER: FilterCheck[] = [
   {
@@ -109,13 +110,15 @@ export const FILTER: FilterCheck[] = [
     badge: "Passed",
     evidence: [
       { text: "Caps: $1.00 per audit, $0.60 per question; at most 20,000 tokens in and out per agent call." },
-      { text: "Global stop: spend can never pass the stop line." },
+      {
+        text: "Global stop: spend can never pass the stop line; System 1 has its own $2.00 stop and a kill switch.",
+      },
       {
         text: "5 audits and 30 questions a day per visitor.",
       },
-      { text: "Token limit, timeout and temperature per agent role." },
+      { text: "Token limit, timeout and effort per agent role." },
       {
-        text: "Question guard runs before any model sees a question.",
+        text: "Code screens every question before any model sees it; the question guard decides whatever the System 1 router does not send straight to the keys.",
       },
       { text: "Personal data is masked before a model sees it." },
     ],
@@ -138,7 +141,7 @@ export const FILTER: FilterCheck[] = [
     badge: "Passed",
     evidence: [
       {
-        text: `${AGENT_COUNT} agent roles, each with its own prompt, model and limits.`,
+        text: `${AGENT_COUNT} Claude agent roles (the three interpreters share one), each with its own prompt, model and limits, and ${SYSTEM1_COUNT} System 1 steps of typed questions.`,
         link: page("/runs/gl-journal", "Agents panel"),
       },
       { text: "Agents hand work on through two flows." },
@@ -188,10 +191,10 @@ export const CRITERIA: Criterion[] = [
     where: page("/artifacts/technical.html", "Technical Artifact"),
     evidence: [
       {
-        text: "Audit: first pick, AI analyst, cube architect, three interpreters, skeptic, reporter.",
+        text: "Audit: System 1 (first pick, column readings, applicability labels, claim check; Jev first, the typed judge when it is unsure), AI analyst, cube architect, three interpreters, skeptic, reporter.",
       },
       {
-        text: "Ask: question guard, two keys, comparator, arbiter only when the keys disagree.",
+        text: "Ask: code screen, value linker, System 1 router, question guard on a no go, two keys, comparator, arbiter only when the keys disagree.",
         link: page("/runs/sales-orders", "Ask panel"),
       },
       {
