@@ -6,7 +6,6 @@ import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
 import { CSV_ONLY_MESSAGE, isCsvFileName } from "@/engine/safety/signature";
 import { Toast } from "@/components/ui/Toast";
-import { rememberRun } from "./recent-runs";
 
 /**
  * Upload: only CSV files are accepted (spec §9 #36). The file is parsed, checked and compressed in this
@@ -27,16 +26,10 @@ function useUpload() {
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  /** Remembers the run in this browser (for "Your recent audits"), then opens it. */
-  function open(runId: string, fileName: string) {
-    rememberRun({ runId, fileName });
-    router.push(`/runs/${runId}`);
-  }
-
-  async function startRun(uploadId: string, fileName: string) {
+  async function startRun(uploadId: string) {
     const run = await post("/api/runs", { uploadId });
     if (!run.ok) throw new Error(await errorOf(run));
-    open(((await run.json()) as { runId: string }).runId, fileName);
+    router.push(`/runs/${((await run.json()) as { runId: string }).runId}`);
   }
 
   async function send(file: File) {
@@ -57,8 +50,8 @@ function useUpload() {
       });
       if (!upload.ok) throw new Error(await errorOf(upload));
       const { uploadId, runId } = (await upload.json()) as { uploadId: string; runId?: string };
-      if (runId) return open(runId, file.name);
-      await startRun(uploadId, file.name);
+      if (runId) return router.push(`/runs/${runId}`);
+      await startRun(uploadId);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file couldn't be read.");
       setStage("idle");

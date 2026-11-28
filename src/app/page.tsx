@@ -129,7 +129,9 @@ export default function Home() {
   return (
     <div className="space-y-16 sm:space-y-20">
       <Hero />
-      <RecentAudits />
+      <Suspense fallback={null}>
+        <RecentAudits />
+      </Suspense>
       <HowItWorks />
       <section aria-labelledby="samples" className="space-y-4">
         <div className="space-y-1">
