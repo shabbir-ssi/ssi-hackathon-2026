@@ -3,7 +3,7 @@ import type { ToolName, ToolOutput } from "../tools/types";
 import type { ToolCall } from "./verifier";
 
 /**
- * The claim of a finding code found on its own (spec §10.2, AC-42): one fixed sentence per tool, filled by
+ * The claim of a finding code found on its own (spec §5.3, AC-23): one fixed sentence per tool, filled by
  * code from the tool's own result. No model writes or edits it. `{hits}` is the count the tool measured,
  * `{where}` and `{detail}` come from its first hit, `{title}` is the call's title.
  */
@@ -14,9 +14,6 @@ const MESSAGES: Record<ToolName, string> = {
   consistency: "{hits} value(s) break a consistency rule, for example {where}: {detail}.",
   currency: "The data may be out of date: {detail}.",
   format_limit_truncation: "The row count sits at a file-format limit, so rows may be cut off: {detail}.",
-  range_omits_adjacent: "{hits} formula range(s) leave out adjacent cells, for example {where}: {detail}.",
-  inconsistent_formula: "{hits} formula(s) differ from their neighbours, for example {where}: {detail}.",
-  hardcoded_constant: "{hits} formula(s) contain a typed-in number, for example {where}: {detail}.",
   error_values: "{hits} cell(s) hold a spreadsheet error, for example {where}: {detail}.",
   id_mangled_to_date: "{hits} identifier(s) look converted to dates, for example {where}: {detail}.",
   totals_tie_out: "{hits} total row(s) do not equal the rows they sum, for example {where}: {detail}.",

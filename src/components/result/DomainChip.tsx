@@ -1,82 +1,48 @@
-"use client";
-
-import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
-import { Toast } from "@/components/ui/Toast";
-import { useDomainChoice } from "./use-domain-choice";
+import type { DomainVerdict } from "@/server/workflows/domain";
+import type { RoleReading } from "@/packs/role-readings";
 
 /**
- * "Detected: Accounts payable · 0.91" with a change menu (spec §5.6, AC-21). Choosing another pack starts a new
- * audit with it; missing columns come back as a message. An unsure domain no longer reaches this screen: the
- * run stops after classification and asks first (DomainChooser, §9 #38), so the menu opens only on "Change".
+ * The domain chip (spec §5.6, AC-27, AC-57): the domain the AI analyst decided, marked "AI", with its reasons
+ * and the roles it read (ticked when code's fit test passed). There is no control that changes the domain.
  */
 interface Props {
   label: string;
-  confidence: number;
-  askUser: boolean;
-  uploadId: string | null;
-  packs: { id: string; label: string }[];
+  verdict?: DomainVerdict;
+  roles?: RoleReading[];
+  /** The first pick's label, shown when the analyst corrected it. */
+  firstPickLabel?: string;
 }
 
-function DomainMenu({
-  uploadId,
-  packs,
-  askUser,
-  onClose,
-}: Pick<Props, "packs" | "askUser"> & { uploadId: string; onClose: () => void }) {
-  const { choose, pending, error } = useDomainChoice(uploadId);
+export function DomainChip({ label, verdict, roles = [], firstPickLabel }: Props) {
   return (
-    <>
-      <p className="text-sm text-muted">
-        {askUser
-          ? "Two-Key Data Auditor wasn't sure, so it ran the generic checks. Pick the domain to run its checks and metrics."
-          : "Pick a domain to re-run the audit with its checks and metrics."}
-      </p>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {packs.map((p) => (
-          <Button
-            key={p.id}
-            variant="secondary"
-            disabled={pending !== null}
-            onClick={() => void choose(p.id)}
-          >
-            {pending === p.id ? "Starting…" : p.label}
-          </Button>
-        ))}
+    <div className="space-y-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted">Domain:</span>
+        <Badge tone="model">{label}</Badge>
+        <Badge tone="neutral">AI</Badge>
+        {verdict?.corrected && firstPickLabel ? (
+          <span className="text-xs text-muted">corrected from the first pick, {firstPickLabel}</span>
+        ) : null}
       </div>
-      <div className="mt-3 space-y-2">
-        <Toast message={error} tone="bad" />
-        <Button variant="quiet" onClick={onClose}>
-          Keep the current result
-        </Button>
-      </div>
-    </>
-  );
-}
-
-export function DomainChip({ label, confidence, askUser, uploadId, packs }: Props) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted">Detected:</span>
-      <Badge tone="model">
-        {label} · {confidence.toFixed(2)}
-      </Badge>
-      {uploadId ? (
-        <>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="min-h-6 rounded px-1 text-xs font-medium text-accent hover:underline"
-          >
-            Change
-          </button>
-          <Dialog open={open} onClose={() => setOpen(false)} title="Which kind of data is this?">
-            <DomainMenu uploadId={uploadId} packs={packs} askUser={askUser} onClose={() => setOpen(false)} />
-          </Dialog>
-        </>
+      {verdict && verdict.reasons.length > 0 ? (
+        <ul className="list-disc space-y-0.5 pl-5 text-muted">
+          {verdict.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      ) : null}
+      {roles.length > 0 ? (
+        <ul aria-label="Column roles" className="flex flex-wrap gap-1.5">
+          {roles.map((r) => (
+            <li key={`${r.role}:${r.column}`}>
+              <Badge tone={r.verified ? "code" : "neutral"}>
+                {r.verified ? "✓ " : ""}
+                {r.role}: {r.column}
+              </Badge>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );

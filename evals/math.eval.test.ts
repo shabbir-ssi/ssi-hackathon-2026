@@ -125,7 +125,7 @@ describe("NIST StRD linear regression", () => {
 });
 
 /**
- * Amendment A1 (§10.5): the statistics behind the discovery tools, against answers worked out away from
+ * Spec §5.9.3: the statistics behind the discovery tools, against answers worked out away from
  * the engine: the spreadsheet SKEW documentation example, tabled chi-square and Kolmogorov critical values,
  * and closed forms (a 2-degree-of-freedom chi-square tail is exp(−x/2); a 1-degree one is erfc(√(x/2))).
  */

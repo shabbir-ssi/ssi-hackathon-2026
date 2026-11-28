@@ -6,16 +6,7 @@ import type { ToolName } from "@/engine/tools/types";
  * checks it runs (a catalogue tool plus arguments) and its metrics with fixed formulas. The domain
  * classifier picks a pack; it can never add a check or change a formula.
  */
-export const PACK_IDS = [
-  "ledger",
-  "payables",
-  "receivables",
-  "sales-orders",
-  "sales-pipeline",
-  "hr",
-  "projects",
-  "generic",
-] as const;
+export const PACK_IDS = ["ledger", "sales-orders", "hr", "generic"] as const;
 export type PackId = (typeof PACK_IDS)[number];
 
 export interface Role {

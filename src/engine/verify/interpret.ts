@@ -2,7 +2,7 @@ import { FIX_TYPES, type Finding, type Fix } from "./findings";
 import type { AiText, Settled } from "./notes";
 
 /**
- * AI interpretation of ticked findings (spec §10.7, AC-42). The claim stays code's; the specialist adds
+ * AI interpretation of ticked findings (spec §5.2, AC-23). The claim stays code's; the specialist adds
  * what it means, an optional fix from the fixed list, and the findings that explain it. Code keeps only a
  * fix type from the list, columns that exist, and related ids that exist.
  */

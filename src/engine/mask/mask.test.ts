@@ -59,6 +59,28 @@ describe("masking (T-24, engine part)", () => {
     ]);
   });
 
+  it("masks people's names, never the names of businesses or things", () => {
+    const masked = (header: string) =>
+      classifyColumn({ id: header, header, physical: "string" }, ["Fenwick Trading"]).masked === true;
+    const people = ["full_name", "Employee Name", "first_name", "Last Name", "surname", "First", "contact"];
+    expect(people.map(masked)).toEqual(people.map(() => true));
+    const things = [
+      "customer",
+      "customer_name",
+      "account_name",
+      "Product Name",
+      "promoted_last_year",
+      "first_seen",
+    ];
+    expect(things.map(masked)).toEqual(things.map(() => false));
+  });
+
+  it("masks a customer name column only when its values are people's names", () => {
+    const column = { id: "c", header: "customer_name", physical: "string" as const };
+    expect(classifyColumn(column, ["Ana Ortiz", "Ben Cho", "Cara Diaz"]).masked).toBe(true);
+    expect(classifyColumn(column, ["Fenwick Trading", "Acme Ltd", "Northwind"]).masked).toBeUndefined();
+  });
+
   it("never mistakes dates for phone numbers", () => {
     const dates = ["2026-01-05", "2026-02-03", "2026-03-02"];
     expect(classifyColumn({ id: "d", header: "order_date", physical: "date" }, dates).masked).toBeUndefined();

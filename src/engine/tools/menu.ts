@@ -3,7 +3,7 @@ import { TOOLS } from "./registry";
 import type { ToolName } from "./types";
 
 /**
- * The catalogue as a menu for the AI analyst (spec §10.7): each tool's name, its rule in one line and the
+ * The catalogue as a menu for the AI analyst (spec §5.2): each tool's name, its rule in one line and the
  * shape of its arguments, read from the same schema that validates a call. The AI can only name one of
  * these; the registry decides what runs.
  */

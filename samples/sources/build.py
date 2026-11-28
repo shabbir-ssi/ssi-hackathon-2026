@@ -1,4 +1,4 @@
-"""Generates the four fictional sample files (spec §5.8: generated fictional data, no real people or companies).
+"""Generates the three fictional sample files (spec §5.8: generated fictional data, no real people or companies).
 Each file carries a few realistic problems for the audit to find. Seeded, so the files never change.
 Run from the repo root:  python3 -I samples/sources/build.py
 """
@@ -61,41 +61,39 @@ def ledger():
     write("gl-journal.csv", ["entry", "account", "posting_date", "debit", "credit", "posted_by", "close_date"], rows)
 
 
-def payables():
-    vendors = ["Brightline Couriers Ltd", "Norrow Office Supply", "Pinecrest Facilities", "Tallis Software Inc", "Wexford Catering", "Harbourview Print Co"]
+def sales_orders():
+    """A year of order lines with a negative quantity, a price outlier, a discount outlier, weekend orders and a
+    line entered twice. Its own seeded generator, so it never changes the other files."""
+    own = random.Random(20261128)
+    customers = ["Alder Home Goods", "Birchway Outfitters", "Calder & Sons", "Dunmore Cafe Supply", "Eastgate Hardware", "Fenwick Studio", "Glenrose Florists", "Hartley Bikes", "Islay Kitchens", "Juniper Books", "Kestrel Labs", "Linden Pharmacy"]
+    products = {"Desk lamp": 42.0, "Office chair": 189.0, "Notebook pack": 9.5, "Monitor arm": 74.0, "Cable kit": 18.0, "Standing mat": 55.0}
     rows = []
-    for k in range(480):
-        invoiced = date(2026, 1, 1) + timedelta(days=rng.randrange(300))
-        paid = invoiced + timedelta(days=rng.randint(12, 55))
-        amount = round(rng.lognormvariate(6.5, 1.0), 2)
-        rows.append([f"INV-{20000 + k}", rng.choice(vendors), invoiced.isoformat(), amount, paid.isoformat(), rng.choice(["Logistics", "Office", "Facilities", "Software", "Events"]), f"PO-{k}" if rng.random() < 0.82 else "", f"GR-{k}" if rng.random() < 0.78 else ""])
-    dup = list(rows[100])
-    dup[0] = dup[0].lower()
-    dup[2] = (date.fromisoformat(dup[2]) + timedelta(days=9)).isoformat()
-    rows.append(dup)
-    rows.append(["INV-29999", "TALLIS SOFTWARE INCORPORATED", "2026-06-12", 1840.0, "2026-07-01", "Software", "PO-X", "GR-X"])
-    write("ap-invoices.csv", ["invoice_no", "vendor", "invoice_date", "amount", "paid_date", "category", "po_number", "receipt_no"], rows)
-
-
-def timesheets():
-    people = {"Ana Ortiz": 120, "Ben Cho": 110, "Cara Diaz": 95, "Dev Rao": 130, "Eli Park": 100, "Fay Lin": 105}
-    projects = {"Atlas": "2026-12-31", "Hermes": "2026-12-31", "Zephyr": "2026-08-31", "Internal": "2026-12-31"}
-    rows = []
-    start = date(2026, 9, 1)
-    for d in range(60):
-        when = start + timedelta(days=d)
+    order = 50000
+    start = date(2025, 11, 3)
+    while len(rows) < 900:
+        when = start + timedelta(days=own.randrange(360))
         if when.weekday() >= 5:
             continue
-        for person, rate in people.items():
-            project = rng.choice(list(projects))
-            hours = rng.choice([6, 7, 7.5, 8, 8])
-            billable = "No" if project == "Internal" else "Yes"
-            rows.append([person, project, when.isoformat(), hours, billable, 8, rate, round(hours * rate * rng.uniform(0.75, 1.0), 2) if billable == "Yes" else 0, rng.choice(["Yes"] * 19 + ["No"]), projects[project]])
-    rows.append(["Dev Rao", "Atlas", "2026-09-15", 18, "Yes", 0, 130, 2340, "Yes", "2026-12-31"])  # with the day's other entry: over 24 h
-    rows.append(["Fay Lin", "Hermes", "2026-10-03", 6, "Yes", 0, 105, 630, "Yes", "2026-12-31"])  # a Saturday
-    write("timesheets.csv", ["employee", "project", "work_date", "hours", "billable", "available_hours", "standard_rate", "billed_value", "approved", "project_close"], rows)
+        order += 1
+        customer = own.choice(customers)
+        for line, (product, price) in enumerate(own.sample(list(products.items()), own.randint(1, 3)), start=1):
+            qty = own.randint(1, 12)
+            discount = own.choice([0, 0, 0, 0.05, 0.05, 0.1])
+            rows.append([f"SO-{order}", line, customer, when.isoformat(), product, qty, price, discount, round(qty * price * (1 - discount), 2)])
+    rows[120][5] = -6  # negative quantity
+    rows[120][8] = round(-6 * rows[120][6] * (1 - rows[120][7]), 2)
+    rows[300][6] = 1890.0  # price keyed ten times too high
+    rows[300][8] = round(rows[300][5] * 1890.0 * (1 - rows[300][7]), 2)
+    rows[450][7] = 0.85  # discount far outside the usual 0-10%
+    rows[450][8] = round(rows[450][5] * rows[450][6] * 0.15, 2)
+    rows[600][3] = "2026-06-13"  # a Saturday
+    rows[601][3] = "2026-06-14"  # a Sunday
+    twice = list(rows[700])  # the same line entered twice, under the next line number
+    twice[1] = 9
+    rows.append(twice)
+    write("sales-orders.csv", ["order_no", "line_no", "customer", "order_date", "product", "quantity", "unit_price", "discount", "revenue"], rows)
 
 
-for build in (hr, ledger, payables, timesheets):
+for build in (hr, ledger, sales_orders):
     build()
 print("sample sources written")

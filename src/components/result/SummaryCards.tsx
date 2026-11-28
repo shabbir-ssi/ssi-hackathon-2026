@@ -1,21 +1,21 @@
 import { Link2, ListChecks, ShieldAlert, Sigma, Users, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AuditResult } from "@/server/workflows/audit";
-import { profileTotals } from "./flow-data";
 import {
-  planCounts,
   findingFamily,
   proven,
   severityGroupOf,
   severityGroups,
   share,
   topFindings,
+  untickedAi,
   type SeverityGroupId,
 } from "./summary-data";
+import { seconds, usd } from "./types";
 
 /**
- * The compact summary row under the headline (spec §5.6): severity, top findings, the data, checks and
- * numbers traced. Fills and icons carry severity; all text stays in text tokens.
+ * The summary strip under the headline (spec §5.6): ticked results by severity, the top findings, AI results
+ * without a tick, numbers traced to code, and the time, AI cost and tokens. Fills and icons carry severity; all text stays in text tokens.
  */
 export const SEVERITY_FILL: Record<SeverityGroupId, string> = {
   high: "bg-bad",
@@ -141,47 +141,30 @@ function TopFindingsCard({ findings }: { findings: AuditResult["findings"] }) {
   );
 }
 
-function DataCard({ audit }: { audit: AuditResult }) {
-  const t = profileTotals(audit);
-  const built = audit.cube.status === "built";
+function AiCard({ findings }: { findings: AuditResult["findings"] }) {
+  const unticked = untickedAi(findings);
+  const ai = findings.filter((f) => f.origin === "ai").length;
   return (
-    <MiniCard label="Data" aside={`${t.tables} ${t.tables === 1 ? "table" : "tables"}`}>
-      <Figure>
-        {t.rows.toLocaleString("en-US")} <span className="text-xs font-normal text-muted">rows</span>
-      </Figure>
-      <p className="tabular text-xs text-muted">{t.columns.toLocaleString("en-US")} columns</p>
-      <p className="mt-auto flex items-center gap-1.5 text-xs">
-        <span className={`size-1.5 rounded-full ${built ? "bg-accent" : "bg-bad"}`} aria-hidden />
-        {built ? "Cube built and tied out" : "Cube not built"}
-      </p>
+    <MiniCard label="AI results without a tick" aside={`of ${ai} from AI`}>
+      <Figure>{unticked}</Figure>
+      <p className="mt-auto text-[11px] text-muted">Shown with their marks; never counted in severity</p>
     </MiniCard>
   );
 }
 
-function ChecksCard({ plan }: { plan: AuditResult["plan"] }) {
-  const c = planCounts(plan);
-  const calls = plan.calls;
+export interface Usage {
+  elapsedMs: number;
+  costUsd: number;
+  tokens: number;
+}
+
+function UsageCard({ usage }: { usage: Usage }) {
   return (
-    <MiniCard label="Checks run" aside={`${c.mandatory} required`}>
-      <Figure>
-        {c.run} <span className="text-xs font-normal text-muted">· {c.flagged} flagged</span>
-      </Figure>
-      <ul
-        aria-label={`${c.run} checks, ${c.flagged} found something`}
-        className="mt-auto flex flex-wrap gap-[2px]"
-      >
-        {calls.map((call) => (
-          <li
-            key={call.id}
-            title={`${call.title}: ${call.hits.toLocaleString("en-US")} ${call.hits === 1 ? "hit" : "hits"}`}
-            className={`size-[7px] rounded-[1.5px] ${call.hits > 0 ? "bg-warn" : "bg-line"}`}
-          >
-            <span className="sr-only">
-              {call.title}: {call.hits}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <MiniCard label="Time and AI cost">
+      <Figure>{seconds(usage.elapsedMs)}</Figure>
+      <p className="tabular mt-auto text-xs text-muted">
+        {usd(usage.costUsd)} · {usage.tokens.toLocaleString("en-US")} tokens
+      </p>
     </MiniCard>
   );
 }
@@ -213,7 +196,7 @@ function TracedCard({ report }: { report: AuditResult["report"] }) {
   );
 }
 
-export function SummaryCards({ audit }: { audit: AuditResult }) {
+export function SummaryCards({ audit, usage }: { audit: AuditResult; usage: Usage }) {
   return (
     <div
       aria-label="Summary"
@@ -222,9 +205,9 @@ export function SummaryCards({ audit }: { audit: AuditResult }) {
     >
       <SeverityCard findings={audit.findings} />
       <TopFindingsCard findings={audit.findings} />
-      <DataCard audit={audit} />
-      <ChecksCard plan={audit.plan} />
+      <AiCard findings={audit.findings} />
       <TracedCard report={audit.report} />
+      <UsageCard usage={usage} />
     </div>
   );
 }

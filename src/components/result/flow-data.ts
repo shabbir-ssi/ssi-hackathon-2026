@@ -57,6 +57,9 @@ export function profileTotals(audit: AuditResult) {
 }
 
 const flaggedCalls = (audit: AuditResult) => planCounts(audit.plan).flagged;
+const STAGE2 = new Set(["domain", "column", "injection"]);
+const stage2 = (audit: AuditResult) => (audit.system1 ?? []).filter((j) => STAGE2.has(j.job));
+const later = (audit: AuditResult, job: string) => (audit.system1 ?? []).filter((j) => j.job === job).length;
 const aiResults = (audit: AuditResult) => audit.findings.filter((f) => f.origin === "ai").length;
 
 /** One fact per node from code results only: a short form for the strip and, where it differs, the full one. */
@@ -67,17 +70,17 @@ const FACTS: Record<string, (audit: AuditResult) => Fact> = {
     plural(profileTotals(a).rows, "row"),
     `${plural(profileTotals(a).rows, "row")} read in the browser`,
   ],
-  semantic_typer: (a) => [
-    `${profileTotals(a).columns} typed`,
-    `${plural(profileTotals(a).columns, "column")} typed`,
+  system1: (a) => [
+    `${plural(stage2(a).length, "judgement")}`,
+    `${plural(stage2(a).length, "judgement")} on the file (${stage2(a).filter((j) => j.band !== "act").length} unsure); ${plural(later(a, "applicability"), "applicability label")} asked; ${plural(later(a, "claim"), "sentence")} claim-checked`,
+  ],
+  typed_judge: (a) => [
+    `${(a.system1 ?? []).filter((j) => j.source === "claude").length} answered`,
+    `${plural((a.system1 ?? []).filter((j) => j.source === "claude").length, "typed answer")} given by Claude`,
   ],
   profile: (a) => [
     plural(profileTotals(a).columns, "column"),
     `${plural(profileTotals(a).columns, "column")} profiled`,
-  ],
-  domain_classifier: (a) => [
-    `${a.domain.confidence.toFixed(2)} sure`,
-    `${a.domain.label}, confidence ${a.domain.confidence.toFixed(2)}`,
   ],
   cube_architect: (a) => [plural(a.cube.attempts.length, "design")],
   cube_builder: (a) =>
@@ -163,9 +166,11 @@ export function auditFlow(steps: StepRow[], audit: AuditResult): FlowNode[] {
 /** The screen-reader summary of the whole flow. */
 export function flowSummary(nodes: FlowNode[]): string {
   const agents = nodes.filter((n) => n.kind === "agent").length;
+  const s1 = nodes.filter((n) => n.kind === "system1").length;
   const flagged = nodes.filter((n) => n.state === "retried" || n.state === "failed");
   const issues = flagged.length
     ? `${flagged.map((n) => `${n.label} ${n.state}`).join(", ")}.`
     : "Every step succeeded.";
-  return `How this audit ran, ${nodes.length} steps in order: ${agents} by AI agents, ${nodes.length - agents} by tested code. ${issues}`;
+  const system1 = s1 > 0 ? ` ${s1} by System 1,` : "";
+  return `How this audit ran, ${nodes.length} steps in order: ${agents} by AI agents,${system1} ${nodes.length - agents - s1} by tested code. ${issues}`;
 }

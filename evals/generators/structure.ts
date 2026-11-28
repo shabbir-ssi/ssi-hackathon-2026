@@ -2,7 +2,7 @@ import type { Cell } from "@/engine/dataset/types";
 import { csv, int, isoDate, money, pick, rng, sample, type Defect, type Plant, type Random } from "./shared";
 
 /**
- * Structure defects (spec §10.5, AC-35): a single-value column, placeholder values, one record entered
+ * Structure defects (spec §5.9.8, AC-9): a single-value column, placeholder values, one record entered
  * under two ids, and a gap in an integer id. Each file is a small staff list; the clean twin differs only
  * in the planted defect. These tools are scored on every call the audit plans, so `args` is unused.
  */

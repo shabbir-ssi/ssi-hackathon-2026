@@ -16,7 +16,7 @@ import {
 } from "./ask-history";
 
 const NOW = Date.parse("2026-11-27T12:00:00Z");
-const sample = { sampleId: "timesheets" };
+const sample = { sampleId: "gl-journal" };
 
 const answer = (question: string, rows = 1): AnswerResponse => ({
   question,
@@ -64,7 +64,7 @@ const throwing: HistoryStorage = {
 
 describe("historyKey", () => {
   it("keys samples and uploads separately", () => {
-    expect(historyKey(sample)).toBe("two-key-ask:sample:timesheets");
+    expect(historyKey(sample)).toBe("two-key-ask:sample:gl-journal");
     expect(historyKey({ uploadId: "abc" })).toBe("two-key-ask:upload:abc");
   });
 });

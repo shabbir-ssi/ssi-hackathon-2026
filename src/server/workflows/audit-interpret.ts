@@ -8,17 +8,18 @@ import { settleTexts } from "@/engine/verify/notes";
 import { lowerOnly, type Severity } from "@/engine/verify/severity";
 import type { ConfirmedRoles } from "@/packs/role-readings";
 import { ask } from "../agents/agent";
-import { skeptic, type SkepticInput, type Verdicts } from "../agents/skeptic";
+import type { SkepticInput, Verdicts } from "../agents/skeptic";
 import { specialist, SPECIALISTS, type FindingBrief, type Specialist } from "../agents/specialist";
 import { columnLabels, restateWith } from "./audit-ai";
 import type { CheckRun } from "./audit-checks";
 import type { AuditDeps, Prepared } from "./audit-prepare";
+import type { Applicability } from "./audit-claims";
+import { confirmedVerdicts } from "./audit-skeptic";
 
 /**
- * Stage 5 (spec §10.8): the specialists interpret the ticked findings, the Skeptic challenges what code
+ * Stage 5 (spec §5.3): the specialists interpret the ticked findings, the Skeptic challenges what code
  * found on its own, and code builds the analysis block. The three run together and none changes a claim.
  */
-const FORMULA_TOOLS = new Set(["hardcoded_constant", "inconsistent_formula", "range_omits_adjacent"]);
 const RANK: (Severity | undefined)[] = ["critical", "security", "high", "medium", "low", "observation"];
 const WHERE_TO_MODEL = 5;
 const MEASURES_TO_MODEL = 24;
@@ -31,7 +32,6 @@ const ticked = (f: Finding) => f.status === "proven" && f.mark === "verified";
 
 function areaOf(f: Finding, packIds: ReadonlySet<string>): Specialist {
   if (packIds.has(f.callId)) return "domain";
-  if (FORMULA_TOOLS.has(f.tool)) return "formula";
   return f.kind === "pattern" ? "statistics" : "integrity";
 }
 
@@ -127,17 +127,18 @@ function applyVerdicts(verdicts: Verdicts["verdicts"]): Challenge {
 export async function challenge(
   deps: AuditDeps,
   ctx: Prepared,
-  coded: readonly Finding[],
-  checks: CheckRun,
+  found: { coded: readonly Finding[]; checks: CheckRun; labels: ReadonlyMap<string, Applicability> },
 ): Promise<Challenge> {
+  const { coded, checks, labels } = found;
   const proven = coded.filter(ticked).sort(bySeverity).slice(0, TO_SKEPTIC);
   if (proven.length === 0) return (findings) => [...findings];
+  const label = (id: string) => (labels.has(id) ? { applicability: labels.get(id) } : {});
   const input: SkepticInput = {
     card: ctx.card,
-    findings: proven.map((f) => ({ ...briefOf(f), severity: f.severity ?? "observation" })),
+    findings: proven.map((f) => ({ ...briefOf(f), severity: f.severity ?? "observation", ...label(f.id) })),
     columns: namedColumns(ctx, proven, checks),
   };
-  return applyVerdicts((await ask(deps.call, skeptic, input)).output.verdicts);
+  return applyVerdicts(await confirmedVerdicts(deps, input));
 }
 
 /** The analysis block, built by code; the outcome breakdowns appear once an outcome role is ticked. */

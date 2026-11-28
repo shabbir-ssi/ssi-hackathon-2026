@@ -3,21 +3,17 @@ import { answerWriter } from "./answer-writer";
 import { BASE_RULES, data } from "./agent";
 import { arbiter } from "./arbiter";
 import { cubeArchitect } from "./cube-architect";
-import { domainClassifier } from "./domain-classifier";
 import { aiAnalyst } from "./ai-analyst";
 import { planKey } from "./plan-key";
 import { questionGuard } from "./question-guard";
 import { reporter } from "./reporter";
 import { restater } from "./restater";
-import { semanticTyper } from "./semantic-typer";
 import { skeptic } from "./skeptic";
 import { specialist } from "./specialist";
 import { sqlKey } from "./sql-key";
 
 /** Recorded outputs each agent schema must accept, and one it must reject. */
 const CASES = [
-  [semanticTyper, { columns: [{ table: "t", column: "amount", semantic: "currency", unit: "USD" }] }],
-  [domainClassifier, { pack: "payables", confidence: 0.91, reasons: ["invoice and vendor columns"] }],
   [
     cubeArchitect,
     {

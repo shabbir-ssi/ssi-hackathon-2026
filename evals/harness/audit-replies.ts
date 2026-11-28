@@ -1,5 +1,6 @@
 import type { CubeDefinition } from "@/engine/cube/definition";
 import { byTask, type Responder } from "./recorded";
+import { TYPED_JUDGE_TASK, typedJudgeReply, type Overrides } from "./typed-judge";
 
 /**
  * Recorded agent replies for an audit, keyed by each agent's task text. The analyst gives the scripted
@@ -54,14 +55,14 @@ export const REPORT_REPLY = {
   cleanBill: "Code ran {{coverage.checks}} checks and {{coverage.passed}} of them found nothing.",
   analysis: "The file holds {{analysis.rows}} rows in {{analysis.columns}} columns.",
   questions: [
-    "Which vendors have duplicate payments?",
-    "How long do we take to pay?",
-    "What is spend by category?",
+    "Which customers bring the most revenue?",
+    "Are there orders with negative quantities?",
+    "What is revenue by product?",
   ],
 };
 
 export interface AuditScript {
-  /** The Domain classifier's first pick. */
+  /** System 1's first pick (the typed judge answers it in recorded runs); `confidence` is its top probability. */
   pack: string;
   confidence?: number;
   cube: CubeDefinition;
@@ -70,16 +71,16 @@ export interface AuditScript {
   analyst?: AnalystScript;
   /** Replies for agents a plain audit never calls (the "restate without the number" retry), by task text. */
   extra?: Record<string, unknown>;
+  /** Single typed-judge answers to change, by item id and question id. */
+  system1?: Overrides;
 }
 
 export function auditReplies(script: AuditScript): Responder {
   return byTask({
-    "For every column listed in the data card": { columns: [] },
-    "Decide which business domain": {
-      pack: script.pack,
-      confidence: script.confidence ?? 0.9,
-      reasons: ["column names match"],
-    },
+    [TYPED_JUDGE_TASK]: typedJudgeReply(
+      { pack: script.pack, confidence: script.confidence ?? 0.9 },
+      script.system1,
+    ),
     "Design a data cube": script.cube,
     "Read the file as a senior data analyst": analystReply(script.verdict ?? script.pack, script.analyst),
     "Explain the verified findings": interpretEach,
@@ -89,15 +90,16 @@ export function auditReplies(script: AuditScript): Responder {
   });
 }
 
-export const PAYABLES_CUBE: CubeDefinition = {
-  table: "invoices",
-  grain: "invoice_no",
+/** For the generated sales-orders sample source (`samples/sources/sales-orders.csv`). */
+export const SALES_CUBE: CubeDefinition = {
+  table: "sales-orders",
+  grain: "order_no, line_no",
   factType: "transaction",
   dimensions: [
-    { name: "vendor", column: "vendor" },
-    { name: "category", column: "category" },
+    { name: "customer", column: "customer" },
+    { name: "product", column: "product" },
   ],
-  measures: [{ name: "spend", column: "amount", agg: "sum", additivity: "additive" }],
+  measures: [{ name: "revenue", column: "revenue", agg: "sum", additivity: "additive" }],
   metrics: [],
-  groupingSets: [[], ["vendor"], ["category"]],
+  groupingSets: [[], ["customer"], ["product"]],
 };

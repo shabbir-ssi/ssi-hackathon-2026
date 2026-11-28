@@ -3,7 +3,7 @@
  * Values are stored column by column; `locate` turns (table, row, column) back into a line, cell or path.
  */
 
-/** Only CSV may be uploaded (spec §9 #36). */
+/** Only CSV may be uploaded (spec §9 #10). */
 export const FORMATS = ["csv"] as const;
 export type Format = (typeof FORMATS)[number];
 
@@ -61,18 +61,8 @@ export interface Table {
   parentRows?: number[];
 }
 
-/** A spreadsheet formula read as text. CSV uploads never carry formulas (spec §9 #36). */
-export interface Formula {
-  table: string;
-  cell: string;
-  text: string;
-  cached: Cell;
-}
-
 export interface Dataset {
   sha256: string;
   format: Format;
   tables: Table[];
-  /** Only set on datasets built in code; the formula detectors report "not applicable" without it. */
-  formulas?: Formula[];
 }

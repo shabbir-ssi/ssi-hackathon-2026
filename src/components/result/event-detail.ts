@@ -1,7 +1,5 @@
-import type { DomainOption } from "@/server/workflows/domain";
 import { callDetail, parseCallError, type FeedDetail } from "./feed-detail";
-import { asQuestion, type LiveEvent } from "./live-state";
-import { usd } from "./types";
+import type { LiveEvent } from "./live-state";
 
 /**
  * The detail behind each activity row (feed-detail.ts has the shape): model calls show their reply or error;
@@ -56,34 +54,6 @@ function finding(e: LiveEvent): FeedDetail {
   return { tone: e.type === "finding.verified" ? "good" : "neutral", facts };
 }
 
-const percent = (v: number) => `${Math.round(v * 100)}%`;
-
-/** "Payables — 82% column match" or "HR — 40% column match · needs Employee ID, Hire date". */
-export function optionLine(o: DomainOption): string {
-  if (o.id === "generic") return `${o.label} — fits any table`;
-  const needs = o.runnable ? "" : ` · needs ${o.missing.join(", ")}`;
-  return `${o.label} — ${percent(o.signal)} column match${needs}`;
-}
-
-/** The paused run's question: the classifier's guess and why, and every domain ranked by column match. */
-function needsChoice(e: LiveEvent): FeedDetail | null {
-  const q = asQuestion(e.data);
-  if (!q) return null;
-  return {
-    tone: "warn",
-    facts: [
-      ["Best guess", q.suggestedLabel],
-      ["Confidence", percent(q.confidence)],
-      ["Spent so far", usd(q.spentUsd)],
-    ],
-    lists: lists(
-      ["Why", q.reasons],
-      ["Expected columns not found", q.missing],
-      ["Domains by column match", q.options.map(optionLine)],
-    ),
-  };
-}
-
 function finished(e: LiveEvent): FeedDetail | null {
   if (e.data.ok === true) return null;
   const error = parseCallError(str(e.data.error) || "the audit failed");
@@ -109,15 +79,11 @@ const DETAILS: Record<string, (e: LiveEvent, labels: Labels) => FeedDetail | nul
   "domain.classified": (e, labels) => ({
     tone: "neutral",
     facts: [
-      e.data.askUser === true
-        ? ["Best guess", labels[str(e.data.suggested)] ?? str(e.data.suggested)]
-        : ["Domain", labels[str(e.data.pack)] ?? str(e.data.pack)],
+      ["First pick", labels[str(e.data.pack)] ?? str(e.data.pack)],
       ["Confidence", num(e.data.confidence).toFixed(2)],
-      ["Asks you to confirm", e.data.askUser === true ? "yes" : "no"],
     ],
     lists: lists(["Why", e.data.reasons], ["Expected columns not found", e.data.missing]),
   }),
-  "domain.needs_choice": needsChoice,
   "cube.built": cube,
   "cube.rejected": cube,
   "audit.planned": (e) => ({

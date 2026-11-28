@@ -3,7 +3,7 @@ import { describeArgs, toolMenu } from "./menu";
 import { TOOLS } from "./registry";
 import { TOOL_NAMES } from "./types";
 
-/** The catalogue as the AI analyst sees it (spec §10.7): every tool, with its argument shape. */
+/** The catalogue as the AI analyst sees it (spec §5.2): every tool, with its argument shape. */
 describe("tool menu", () => {
   it("lists every catalogue tool once, with its rule and argument shape", () => {
     const menu = toolMenu();

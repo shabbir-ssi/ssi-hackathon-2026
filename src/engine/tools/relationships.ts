@@ -6,7 +6,7 @@ import { notApplicable, output, type Tool } from "./types";
 import { codesOf, numbersOf, numericView, pairSpearman, shapeOf } from "./views";
 
 /**
- * Relationship tools (spec §10.5), run on every file: what one column says about another. Thresholds are
+ * Relationship tools (spec §5.9.8), run on every file: what one column says about another. Thresholds are
  * the catalogue's; each tool states when it cannot judge instead of guessing.
  */
 

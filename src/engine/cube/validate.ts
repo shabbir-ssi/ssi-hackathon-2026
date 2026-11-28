@@ -11,18 +11,37 @@ import { grainColumns, type CubeDefinition, type Measure } from "./definition";
 export const timeDimension = (def: CubeDefinition, table: Table) =>
   def.dimensions.find((d) => table.columns.find((c) => c.id === d.column)?.physical === "date");
 
+const rowKey = (table: Table, columns: readonly number[], r: number) =>
+  JSON.stringify(columns.map((c) => table.values[c]?.[r] ?? null));
+
+/**
+ * The first row whose grain repeats an earlier row's while the two rows differ elsewhere, or -1. A row identical
+ * in every column is a duplicate row, which the `uniqueness` check reports; it does not make a grain wrong.
+ */
+export function grainRepeat(table: Table, columns: readonly number[]): number {
+  const all = table.columns.map((_, i) => i);
+  const seen = new Map<string, string>();
+  for (let r = 0; r < table.rows; r += 1) {
+    const key = rowKey(table, columns, r);
+    const whole = rowKey(table, all, r);
+    const earlier = seen.get(key);
+    if (earlier === undefined) seen.set(key, whole);
+    else if (earlier !== whole) return r;
+  }
+  return -1;
+}
+
 function grainProblems(def: CubeDefinition, table: Table, index: Map<string, number>): string[] {
   const columns = grainColumns(def);
   const missing = columns.filter((c) => !index.has(c));
   if (missing.length > 0) return [`grain column(s) not in table: ${missing.join(", ")}`];
-  const seen = new Set<string>();
-  for (let r = 0; r < table.rows; r += 1) {
-    const key = JSON.stringify(columns.map((c) => table.values[index.get(c) ?? -1]?.[r] ?? null));
-    if (seen.has(key))
-      return [`grain (${columns.join(", ")}) is not unique: row ${r + 1} repeats an earlier row`];
-    seen.add(key);
-  }
-  return [];
+  const repeat = grainRepeat(
+    table,
+    columns.map((c) => index.get(c) ?? -1),
+  );
+  return repeat < 0
+    ? []
+    : [`grain (${columns.join(", ")}) is not unique: row ${repeat + 1} repeats an earlier row`];
 }
 
 function additivityProblem(measure: Measure, column: Column): string | null {

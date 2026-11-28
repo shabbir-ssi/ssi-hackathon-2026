@@ -8,15 +8,29 @@ export type OutlierResult =
 
 const MIN_N = 10;
 
-/** Iglewicz–Hoaglin modified z-score: 0.6745 (x − median) / MAD, flag |M| > 3.5. */
+/** Mean absolute deviation from the median. */
+const meanAd = (values: readonly number[], m: number) =>
+  values.reduce((total, v) => total + Math.abs(v - m), 0) / values.length;
+
+/** The modified z-score's scale: 0.6745 / MAD, or 1 / (1.253314 · MeanAD) when MAD is 0; 0 when both are. */
+function zScale(values: readonly number[], m: number): number {
+  const spread = mad(values);
+  if (spread > 0) return 0.6745 / spread;
+  const mean = meanAd(values, m);
+  return mean > 0 ? 1 / (1.253314 * mean) : 0;
+}
+
+/**
+ * Iglewicz–Hoaglin modified z-score: 0.6745 (x − median) / MAD, flag |M| > 3.5. When more than half the values
+ * are equal (MAD = 0) it uses their MeanAD form, (x − median) / (1.253314 · MeanAD); all values equal: not run.
+ */
 export function modifiedZ(values: readonly number[]): OutlierResult {
   const method = "modified_z";
   if (values.length < MIN_N) return { applicable: false, method, reason: `needs at least ${MIN_N} values` };
   const m = median(values);
-  const spread = mad(values);
-  if (spread === 0)
-    return { applicable: false, method, reason: "MAD is 0 (more than half the values are equal)" };
-  const scores = values.map((v) => (0.6745 * (v - m)) / spread);
+  const scale = zScale(values, m);
+  if (scale === 0) return { applicable: false, method, reason: "every value is the same" };
+  const scores = values.map((v) => scale * (v - m));
   const flagged = scores.flatMap((s, i) => (Math.abs(s) > 3.5 ? [i] : []));
   return { applicable: true, method, threshold: "|M| > 3.5", flagged, scores };
 }
@@ -60,7 +74,7 @@ function farFences(values: readonly number[], method: string): OutlierResult {
 }
 
 /**
- * Outliers with the method picked from the column's shape (spec §10.5): |skewness| ≤ 1 → far-out fences on
+ * Outliers with the method picked from the column's shape (spec §5.9.3): |skewness| ≤ 1 → far-out fences on
  * x; skewed and all values > 0 → on log(x); skewed with zeros → on log(1 + x); otherwise the modified
  * z-score. Not run under 10 values or under 20 distinct values.
  */

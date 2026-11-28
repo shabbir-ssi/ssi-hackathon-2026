@@ -6,8 +6,8 @@ import { BudgetError } from "@/lib/errors";
  * past the cap is not made. Costs are tracked in micro-dollars so repeated additions stay exact.
  */
 // With 20k-token limits one strong call can hold about $0.26, and two can run at once (both Ask keys, or
-// parallel specialists, escalating together), so the caps fit two: $1.00 per audit, $0.60 per question
-// (were $0.50 and $0.05). Caps are ceilings; real audits cost cents (spec §9 #33).
+// parallel specialists, escalating together), so the caps fit two: $1.00 per audit, $0.60 per question.
+// Caps are ceilings; real audits cost cents (spec §9 #11).
 export const CAPS = { audit: 1, question: 0.6 } as const;
 
 const MICRO = 1_000_000;

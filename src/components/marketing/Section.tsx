@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { Table } from "@/components/ui/Table";
 
-/** One titled band of the Features page; `id` is the anchor the section nav links to. */
+/** One titled band of a long page (Home, Scoring); `id` is the anchor the section nav links to. */
 export function Section({
   id,
   title,
@@ -44,18 +43,4 @@ export function SectionNav({ items }: { items: { id: string; title: string }[] }
       </ul>
     </nav>
   );
-}
-
-/** A plain text table from content rows: `columns` maps each row key to its header. */
-export function TextTable<R extends Record<string, string>>({
-  rows,
-  columns,
-  caption,
-}: {
-  rows: readonly R[];
-  columns: Record<keyof R & string, string>;
-  caption: string;
-}) {
-  const cols = Object.entries(columns).map(([key, label]) => ({ key, label: String(label) }));
-  return <Table columns={cols} rows={[...rows]} caption={caption} wrap />;
 }

@@ -1,62 +1,68 @@
 [
  {
-  "dataset": "payables",
-  "file": "invoices.csv",
-  "table": "invoices",
+  "dataset": "ledger",
+  "file": "journal.csv",
+  "table": "journal",
   "cube": {
-   "table": "invoices",
-   "grain": "invoice_no",
+   "table": "journal",
+   "grain": "entry, account",
    "factType": "transaction",
    "dimensions": [
     {
-     "name": "vendor",
-     "column": "vendor"
+     "name": "account",
+     "column": "account"
     },
     {
-     "name": "category",
-     "column": "category"
+     "name": "user",
+     "column": "posted_by"
     }
    ],
    "measures": [
     {
-     "name": "spend",
-     "column": "amount",
+     "name": "debits",
+     "column": "debit",
      "agg": "sum",
      "additivity": "additive"
     },
     {
-     "name": "invoices",
-     "column": "invoice_no",
+     "name": "credits",
+     "column": "credit",
+     "agg": "sum",
+     "additivity": "additive"
+    },
+    {
+     "name": "lines",
+     "column": "entry",
      "agg": "count",
      "additivity": "additive"
     }
    ],
    "metrics": [
     {
-     "name": "avg_invoice",
-     "formula": "spend / invoices",
+     "name": "avg_debit",
+     "formula": "debits / lines",
      "parts": [
-      "spend",
-      "invoices"
+      "debits",
+      "lines"
      ]
     }
    ],
    "groupingSets": [
     [],
     [
-     "vendor"
+     "account"
     ],
     [
-     "category"
+     "user"
     ]
    ]
   },
   "cases": [
    {
-    "question": "What is the total spend?",
+    "question": "What is the total debits?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [],
      "order": null,
@@ -64,20 +70,20 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal",
     "expected": [
      {
-      "spend": 716788.0
+      "debits": 722655.0
      }
     ]
    },
    {
-    "question": "What is spend by vendor?",
+    "question": "What is debits by account?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [
-      "vendor"
+      "account"
      ],
      "filters": [],
      "order": null,
@@ -85,45 +91,33 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"vendor\" AS vendor, SUM(\"amount\") AS spend FROM invoices GROUP BY \"vendor\"",
+    "sql": "SELECT \"account\" AS account, SUM(\"debit\") AS debits FROM journal GROUP BY \"account\"",
     "expected": [
      {
-      "vendor": "Northwind Traders",
-      "spend": 2197.5
+      "account": "Cash",
+      "debits": 718455.0
      },
      {
-      "vendor": "Contoso Ltd",
-      "spend": 27227.5
+      "account": "Revenue",
+      "debits": 0
      },
      {
-      "vendor": "Fabrikam Inc",
-      "spend": 327027.5
+      "account": "Rent",
+      "debits": 1200.0
      },
      {
-      "vendor": "Litware Office",
-      "spend": 2268.0
-     },
-     {
-      "vendor": "Tailspin Freight",
-      "spend": 27527.5
-     },
-     {
-      "vendor": "Adatum Corp",
-      "spend": 330027.5
-     },
-     {
-      "vendor": "CONTOSO LIMITED",
-      "spend": 512.5
+      "account": "Suspense",
+      "debits": 3000.0
      }
     ]
    },
    {
-    "question": "Which 3 vendor values have the highest spend?",
+    "question": "Which 3 account values have the highest debits?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [
-      "vendor"
+      "account"
      ],
      "filters": [],
      "order": "desc",
@@ -131,33 +125,33 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"vendor\" AS vendor, SUM(\"amount\") AS spend FROM invoices GROUP BY \"vendor\" ORDER BY spend DESC, \"vendor\" ASC LIMIT 3",
+    "sql": "SELECT \"account\" AS account, SUM(\"debit\") AS debits FROM journal GROUP BY \"account\" ORDER BY debits DESC, \"account\" ASC LIMIT 3",
     "expected": [
      {
-      "vendor": "Adatum Corp",
-      "spend": 330027.5
+      "account": "Cash",
+      "debits": 718455.0
      },
      {
-      "vendor": "Fabrikam Inc",
-      "spend": 327027.5
+      "account": "Suspense",
+      "debits": 3000.0
      },
      {
-      "vendor": "Tailspin Freight",
-      "spend": 27527.5
+      "account": "Rent",
+      "debits": 1200.0
      }
     ]
    },
    {
-    "question": "What is spend for vendor Adatum Corp?",
+    "question": "What is debits for account Cash?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "Adatum Corp"
+        "Cash"
        ]
       }
      ],
@@ -166,24 +160,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Adatum Corp'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Cash'",
     "expected": [
      {
-      "spend": 330027.5
+      "debits": 718455.0
      }
     ]
    },
    {
-    "question": "What is spend for vendor CONTOSO LIMITED?",
+    "question": "What is debits for account Rent?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "CONTOSO LIMITED"
+        "Rent"
        ]
       }
      ],
@@ -192,24 +186,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'CONTOSO LIMITED'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Rent'",
     "expected": [
      {
-      "spend": 512.5
+      "debits": 1200.0
      }
     ]
    },
    {
-    "question": "What is spend for vendor Contoso Ltd?",
+    "question": "What is debits for account Revenue?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "Contoso Ltd"
+        "Revenue"
        ]
       }
      ],
@@ -218,24 +212,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Contoso Ltd'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Revenue'",
     "expected": [
      {
-      "spend": 27227.5
+      "debits": 0
      }
     ]
    },
    {
-    "question": "What is spend for vendor Fabrikam Inc?",
+    "question": "What is debits for account Suspense?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "Fabrikam Inc"
+        "Suspense"
        ]
       }
      ],
@@ -244,72 +238,20 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Fabrikam Inc'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Suspense'",
     "expected": [
      {
-      "spend": 327027.5
+      "debits": 3000.0
      }
     ]
    },
    {
-    "question": "What is spend for vendor Litware Office?",
+    "question": "What is debits by user?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "vendor",
-       "values": [
-        "Litware Office"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Litware Office'",
-    "expected": [
-     {
-      "spend": 2268.0
-     }
-    ]
-   },
-   {
-    "question": "What is spend for vendor Northwind Traders?",
-    "plan": {
-     "kind": "cube",
-     "target": "spend",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "vendor",
-       "values": [
-        "Northwind Traders"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"vendor\" = 'Northwind Traders'",
-    "expected": [
-     {
-      "spend": 2197.5
-     }
-    ]
-   },
-   {
-    "question": "What is spend by category?",
-    "plan": {
-     "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [
-      "category"
+      "user"
      ],
      "filters": [],
      "order": null,
@@ -317,29 +259,29 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"category\" AS category, SUM(\"amount\") AS spend FROM invoices GROUP BY \"category\"",
+    "sql": "SELECT \"posted_by\" AS user, SUM(\"debit\") AS debits FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
-      "category": "Office",
-      "spend": 4978.0
+      "user": "alice",
+      "debits": 359100.0
      },
      {
-      "category": "Travel",
-      "spend": 54755.0
+      "user": "bob",
+      "debits": 360555.0
      },
      {
-      "category": "Software",
-      "spend": 657055.0
+      "user": "zed",
+      "debits": 3000.0
      }
     ]
    },
    {
-    "question": "Which 3 category values have the highest spend?",
+    "question": "Which 3 user values have the highest debits?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [
-      "category"
+      "user"
      ],
      "filters": [],
      "order": "desc",
@@ -347,33 +289,33 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"category\" AS category, SUM(\"amount\") AS spend FROM invoices GROUP BY \"category\" ORDER BY spend DESC, \"category\" ASC LIMIT 3",
+    "sql": "SELECT \"posted_by\" AS user, SUM(\"debit\") AS debits FROM journal GROUP BY \"posted_by\" ORDER BY debits DESC, \"posted_by\" ASC LIMIT 3",
     "expected": [
      {
-      "category": "Software",
-      "spend": 657055.0
+      "user": "bob",
+      "debits": 360555.0
      },
      {
-      "category": "Travel",
-      "spend": 54755.0
+      "user": "alice",
+      "debits": 359100.0
      },
      {
-      "category": "Office",
-      "spend": 4978.0
+      "user": "zed",
+      "debits": 3000.0
      }
     ]
    },
    {
-    "question": "What is spend for category Office?",
+    "question": "What is debits for user alice?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "category",
+       "dimension": "user",
        "values": [
-        "Office"
+        "alice"
        ]
       }
      ],
@@ -382,24 +324,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"category\" = 'Office'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"posted_by\" = 'alice'",
     "expected": [
      {
-      "spend": 4978.0
+      "debits": 359100.0
      }
     ]
    },
    {
-    "question": "What is spend for category Software?",
+    "question": "What is debits for user bob?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "category",
+       "dimension": "user",
        "values": [
-        "Software"
+        "bob"
        ]
       }
      ],
@@ -408,24 +350,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"category\" = 'Software'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"posted_by\" = 'bob'",
     "expected": [
      {
-      "spend": 657055.0
+      "debits": 360555.0
      }
     ]
    },
    {
-    "question": "What is spend for category Travel?",
+    "question": "What is debits for user zed?",
     "plan": {
      "kind": "cube",
-     "target": "spend",
+     "target": "debits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "category",
+       "dimension": "user",
        "values": [
-        "Travel"
+        "zed"
        ]
       }
      ],
@@ -434,18 +376,18 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT SUM(\"amount\") AS spend FROM invoices WHERE \"category\" = 'Travel'",
+    "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"posted_by\" = 'zed'",
     "expected": [
      {
-      "spend": 54755.0
+      "debits": 3000.0
      }
     ]
    },
    {
-    "question": "What is the total invoices?",
+    "question": "What is the total credits?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [],
      "order": null,
@@ -453,20 +395,20 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal",
     "expected": [
      {
-      "invoices": 332
+      "credits": 722455.0
      }
     ]
    },
    {
-    "question": "What is invoices by vendor?",
+    "question": "What is credits by account?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [
-      "vendor"
+      "account"
      ],
      "filters": [],
      "order": null,
@@ -474,45 +416,33 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"vendor\" AS vendor, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"vendor\"",
+    "sql": "SELECT \"account\" AS account, SUM(\"credit\") AS credits FROM journal GROUP BY \"account\"",
     "expected": [
      {
-      "vendor": "Northwind Traders",
-      "invoices": 55
+      "account": "Cash",
+      "credits": 4000.0
      },
      {
-      "vendor": "Contoso Ltd",
-      "invoices": 55
+      "account": "Revenue",
+      "credits": 718455.0
      },
      {
-      "vendor": "Fabrikam Inc",
-      "invoices": 55
+      "account": "Rent",
+      "credits": 0
      },
      {
-      "vendor": "Litware Office",
-      "invoices": 56
-     },
-     {
-      "vendor": "Tailspin Freight",
-      "invoices": 55
-     },
-     {
-      "vendor": "Adatum Corp",
-      "invoices": 55
-     },
-     {
-      "vendor": "CONTOSO LIMITED",
-      "invoices": 1
+      "account": "Suspense",
+      "credits": 0
      }
     ]
    },
    {
-    "question": "Which 3 vendor values have the highest invoices?",
+    "question": "Which 3 account values have the highest credits?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [
-      "vendor"
+      "account"
      ],
      "filters": [],
      "order": "desc",
@@ -520,33 +450,33 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"vendor\" AS vendor, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"vendor\" ORDER BY invoices DESC, \"vendor\" ASC LIMIT 3",
+    "sql": "SELECT \"account\" AS account, SUM(\"credit\") AS credits FROM journal GROUP BY \"account\" ORDER BY credits DESC, \"account\" ASC LIMIT 3",
     "expected": [
      {
-      "vendor": "Litware Office",
-      "invoices": 56
+      "account": "Revenue",
+      "credits": 718455.0
      },
      {
-      "vendor": "Adatum Corp",
-      "invoices": 55
+      "account": "Cash",
+      "credits": 4000.0
      },
      {
-      "vendor": "Contoso Ltd",
-      "invoices": 55
+      "account": "Rent",
+      "credits": 0
      }
     ]
    },
    {
-    "question": "What is invoices for vendor Adatum Corp?",
+    "question": "What is credits for account Cash?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "Adatum Corp"
+        "Cash"
        ]
       }
      ],
@@ -555,24 +485,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Adatum Corp'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Cash'",
     "expected": [
      {
-      "invoices": 55
+      "credits": 4000.0
      }
     ]
    },
    {
-    "question": "What is invoices for vendor CONTOSO LIMITED?",
+    "question": "What is credits for account Rent?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "CONTOSO LIMITED"
+        "Rent"
        ]
       }
      ],
@@ -581,24 +511,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'CONTOSO LIMITED'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Rent'",
     "expected": [
      {
-      "invoices": 1
+      "credits": 0
      }
     ]
    },
    {
-    "question": "What is invoices for vendor Contoso Ltd?",
+    "question": "What is credits for account Revenue?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "Contoso Ltd"
+        "Revenue"
        ]
       }
      ],
@@ -607,24 +537,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Contoso Ltd'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Revenue'",
     "expected": [
      {
-      "invoices": 55
+      "credits": 718455.0
      }
     ]
    },
    {
-    "question": "What is invoices for vendor Fabrikam Inc?",
+    "question": "What is credits for account Suspense?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "vendor",
+       "dimension": "account",
        "values": [
-        "Fabrikam Inc"
+        "Suspense"
        ]
       }
      ],
@@ -633,72 +563,20 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Fabrikam Inc'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Suspense'",
     "expected": [
      {
-      "invoices": 55
+      "credits": 0
      }
     ]
    },
    {
-    "question": "What is invoices for vendor Litware Office?",
+    "question": "What is credits by user?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "vendor",
-       "values": [
-        "Litware Office"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Litware Office'",
-    "expected": [
-     {
-      "invoices": 56
-     }
-    ]
-   },
-   {
-    "question": "What is invoices for vendor Northwind Traders?",
-    "plan": {
-     "kind": "cube",
-     "target": "invoices",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "vendor",
-       "values": [
-        "Northwind Traders"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"vendor\" = 'Northwind Traders'",
-    "expected": [
-     {
-      "invoices": 55
-     }
-    ]
-   },
-   {
-    "question": "What is invoices by category?",
-    "plan": {
-     "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [
-      "category"
+      "user"
      ],
      "filters": [],
      "order": null,
@@ -706,29 +584,29 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"category\" AS category, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"category\"",
+    "sql": "SELECT \"posted_by\" AS user, SUM(\"credit\") AS credits FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
-      "category": "Office",
-      "invoices": 112
+      "user": "alice",
+      "credits": 358900.0
      },
      {
-      "category": "Travel",
-      "invoices": 110
+      "user": "bob",
+      "credits": 360555.0
      },
      {
-      "category": "Software",
-      "invoices": 110
+      "user": "zed",
+      "credits": 3000.0
      }
     ]
    },
    {
-    "question": "Which 3 category values have the highest invoices?",
+    "question": "Which 3 user values have the highest credits?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [
-      "category"
+      "user"
      ],
      "filters": [],
      "order": "desc",
@@ -736,33 +614,33 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"category\" AS category, COUNT(\"invoice_no\") AS invoices FROM invoices GROUP BY \"category\" ORDER BY invoices DESC, \"category\" ASC LIMIT 3",
+    "sql": "SELECT \"posted_by\" AS user, SUM(\"credit\") AS credits FROM journal GROUP BY \"posted_by\" ORDER BY credits DESC, \"posted_by\" ASC LIMIT 3",
     "expected": [
      {
-      "category": "Office",
-      "invoices": 112
+      "user": "bob",
+      "credits": 360555.0
      },
      {
-      "category": "Software",
-      "invoices": 110
+      "user": "alice",
+      "credits": 358900.0
      },
      {
-      "category": "Travel",
-      "invoices": 110
+      "user": "zed",
+      "credits": 3000.0
      }
     ]
    },
    {
-    "question": "What is invoices for category Office?",
+    "question": "What is credits for user alice?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "category",
+       "dimension": "user",
        "values": [
-        "Office"
+        "alice"
        ]
       }
      ],
@@ -771,24 +649,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"category\" = 'Office'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"posted_by\" = 'alice'",
     "expected": [
      {
-      "invoices": 112
+      "credits": 358900.0
      }
     ]
    },
    {
-    "question": "What is invoices for category Software?",
+    "question": "What is credits for user bob?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "category",
+       "dimension": "user",
        "values": [
-        "Software"
+        "bob"
        ]
       }
      ],
@@ -797,24 +675,24 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"category\" = 'Software'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"posted_by\" = 'bob'",
     "expected": [
      {
-      "invoices": 110
+      "credits": 360555.0
      }
     ]
    },
    {
-    "question": "What is invoices for category Travel?",
+    "question": "What is credits for user zed?",
     "plan": {
      "kind": "cube",
-     "target": "invoices",
+     "target": "credits",
      "groupBy": [],
      "filters": [
       {
-       "dimension": "category",
+       "dimension": "user",
        "values": [
-        "Travel"
+        "zed"
        ]
       }
      ],
@@ -823,18 +701,18 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT COUNT(\"invoice_no\") AS invoices FROM invoices WHERE \"category\" = 'Travel'",
+    "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"posted_by\" = 'zed'",
     "expected": [
      {
-      "invoices": 110
+      "credits": 3000.0
      }
     ]
    },
    {
-    "question": "What is the avg invoice overall?",
+    "question": "What is the total lines?",
     "plan": {
      "kind": "cube",
-     "target": "avg_invoice",
+     "target": "lines",
      "groupBy": [],
      "filters": [],
      "order": null,
@@ -842,20 +720,20 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT 1.0 * SUM(\"amount\") / COUNT(\"invoice_no\") AS avg_invoice FROM invoices",
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal",
     "expected": [
      {
-      "avg_invoice": 2159.0
+      "lines": 666
      }
     ]
    },
    {
-    "question": "What is the avg invoice by vendor?",
+    "question": "What is lines by account?",
     "plan": {
      "kind": "cube",
-     "target": "avg_invoice",
+     "target": "lines",
      "groupBy": [
-      "vendor"
+      "account"
      ],
      "filters": [],
      "order": null,
@@ -863,45 +741,167 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"vendor\" AS vendor, 1.0 * SUM(\"amount\") / COUNT(\"invoice_no\") AS avg_invoice FROM invoices GROUP BY \"vendor\"",
+    "sql": "SELECT \"account\" AS account, COUNT(\"entry\") AS lines FROM journal GROUP BY \"account\"",
     "expected": [
      {
-      "vendor": "Northwind Traders",
-      "avg_invoice": 39.954545455
+      "account": "Cash",
+      "lines": 333
      },
      {
-      "vendor": "Contoso Ltd",
-      "avg_invoice": 495.045454545
+      "account": "Revenue",
+      "lines": 331
      },
      {
-      "vendor": "Fabrikam Inc",
-      "avg_invoice": 5945.954545455
+      "account": "Rent",
+      "lines": 1
      },
      {
-      "vendor": "Litware Office",
-      "avg_invoice": 40.5
-     },
-     {
-      "vendor": "Tailspin Freight",
-      "avg_invoice": 500.5
-     },
-     {
-      "vendor": "Adatum Corp",
-      "avg_invoice": 6000.5
-     },
-     {
-      "vendor": "CONTOSO LIMITED",
-      "avg_invoice": 512.5
+      "account": "Suspense",
+      "lines": 1
      }
     ]
    },
    {
-    "question": "What is the avg invoice by category?",
+    "question": "Which 3 account values have the highest lines?",
     "plan": {
      "kind": "cube",
-     "target": "avg_invoice",
+     "target": "lines",
      "groupBy": [
-      "category"
+      "account"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"account\" AS account, COUNT(\"entry\") AS lines FROM journal GROUP BY \"account\" ORDER BY lines DESC, \"account\" ASC LIMIT 3",
+    "expected": [
+     {
+      "account": "Cash",
+      "lines": 333
+     },
+     {
+      "account": "Revenue",
+      "lines": 331
+     },
+     {
+      "account": "Rent",
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines for account Cash?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "account",
+       "values": [
+        "Cash"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Cash'",
+    "expected": [
+     {
+      "lines": 333
+     }
+    ]
+   },
+   {
+    "question": "What is lines for account Rent?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "account",
+       "values": [
+        "Rent"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Rent'",
+    "expected": [
+     {
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines for account Revenue?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "account",
+       "values": [
+        "Revenue"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Revenue'",
+    "expected": [
+     {
+      "lines": 331
+     }
+    ]
+   },
+   {
+    "question": "What is lines for account Suspense?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "account",
+       "values": [
+        "Suspense"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Suspense'",
+    "expected": [
+     {
+      "lines": 1
+     }
+    ]
+   },
+   {
+    "question": "What is lines by user?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [
+      "user"
      ],
      "filters": [],
      "order": null,
@@ -909,19 +909,210 @@
      "over": null,
      "missing": []
     },
-    "sql": "SELECT \"category\" AS category, 1.0 * SUM(\"amount\") / COUNT(\"invoice_no\") AS avg_invoice FROM invoices GROUP BY \"category\"",
+    "sql": "SELECT \"posted_by\" AS user, COUNT(\"entry\") AS lines FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
-      "category": "Office",
-      "avg_invoice": 44.446428571
+      "user": "alice",
+      "lines": 334
      },
      {
-      "category": "Travel",
-      "avg_invoice": 497.772727273
+      "user": "bob",
+      "lines": 330
      },
      {
-      "category": "Software",
-      "avg_invoice": 5973.227272727
+      "user": "zed",
+      "lines": 2
+     }
+    ]
+   },
+   {
+    "question": "Which 3 user values have the highest lines?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [
+      "user"
+     ],
+     "filters": [],
+     "order": "desc",
+     "limit": 3,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"posted_by\" AS user, COUNT(\"entry\") AS lines FROM journal GROUP BY \"posted_by\" ORDER BY lines DESC, \"posted_by\" ASC LIMIT 3",
+    "expected": [
+     {
+      "user": "alice",
+      "lines": 334
+     },
+     {
+      "user": "bob",
+      "lines": 330
+     },
+     {
+      "user": "zed",
+      "lines": 2
+     }
+    ]
+   },
+   {
+    "question": "What is lines for user alice?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "user",
+       "values": [
+        "alice"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"posted_by\" = 'alice'",
+    "expected": [
+     {
+      "lines": 334
+     }
+    ]
+   },
+   {
+    "question": "What is lines for user bob?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "user",
+       "values": [
+        "bob"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"posted_by\" = 'bob'",
+    "expected": [
+     {
+      "lines": 330
+     }
+    ]
+   },
+   {
+    "question": "What is lines for user zed?",
+    "plan": {
+     "kind": "cube",
+     "target": "lines",
+     "groupBy": [],
+     "filters": [
+      {
+       "dimension": "user",
+       "values": [
+        "zed"
+       ]
+      }
+     ],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"posted_by\" = 'zed'",
+    "expected": [
+     {
+      "lines": 2
+     }
+    ]
+   },
+   {
+    "question": "What is the avg debit overall?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_debit",
+     "groupBy": [],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT 1.0 * SUM(\"debit\") / COUNT(\"entry\") AS avg_debit FROM journal",
+    "expected": [
+     {
+      "avg_debit": 1085.067567568
+     }
+    ]
+   },
+   {
+    "question": "What is the avg debit by account?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_debit",
+     "groupBy": [
+      "account"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"account\" AS account, 1.0 * SUM(\"debit\") / COUNT(\"entry\") AS avg_debit FROM journal GROUP BY \"account\"",
+    "expected": [
+     {
+      "account": "Cash",
+      "avg_debit": 2157.522522523
+     },
+     {
+      "account": "Revenue",
+      "avg_debit": 0.0
+     },
+     {
+      "account": "Rent",
+      "avg_debit": 1200.0
+     },
+     {
+      "account": "Suspense",
+      "avg_debit": 3000.0
+     }
+    ]
+   },
+   {
+    "question": "What is the avg debit by user?",
+    "plan": {
+     "kind": "cube",
+     "target": "avg_debit",
+     "groupBy": [
+      "user"
+     ],
+     "filters": [],
+     "order": null,
+     "limit": null,
+     "over": null,
+     "missing": []
+    },
+    "sql": "SELECT \"posted_by\" AS user, 1.0 * SUM(\"debit\") / COUNT(\"entry\") AS avg_debit FROM journal GROUP BY \"posted_by\"",
+    "expected": [
+     {
+      "user": "alice",
+      "avg_debit": 1075.149700599
+     },
+     {
+      "user": "bob",
+      "avg_debit": 1092.590909091
+     },
+     {
+      "user": "zed",
+      "avg_debit": 1500.0
      }
     ]
    }

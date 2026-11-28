@@ -2,7 +2,7 @@ import type { Cell, Table } from "@/engine/dataset/types";
 import { codesOf, numericView, shapeOf } from "@/engine/tools/views";
 
 /**
- * Column roles read by the AI and checked by code (spec §10.6). They belong to no pack and are offered on
+ * Column roles read by the AI and checked by code (spec §5.3 Roles). They belong to no pack and are offered on
  * every file. The AI names the column; code runs a fit test and ticks the roles that pass. A role that
  * fails is still shown as the AI's reading, unticked, with the reason.
  */

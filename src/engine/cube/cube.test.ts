@@ -3,7 +3,7 @@ import { buildCube, dimensionLabels, OTHER, slice } from "./build";
 import { cubeDefinitionSchema, type CubeDefinition } from "./definition";
 import { designCube, MAX_DESIGNS } from "./design-loop";
 import { headcount, headcountCube, table } from "./fixtures";
-import { evaluateFormula, formulaParts, parseFormula, renderFormula } from "./formula";
+import { evaluateFormula, formulaParts, parseFormula } from "./formula";
 import { tieOut } from "./tie-out";
 import { validateCube } from "./validate";
 
@@ -46,7 +46,6 @@ describe("formulas", () => {
     expect(formulaParts(tree)).toEqual(["won", "lost"]);
     expect(evaluateFormula(tree, { won: 1, lost: 3 })).toBe(25);
     expect(evaluateFormula(tree, { won: 0, lost: 0 })).toBeNull();
-    expect(renderFormula(tree, (p) => `SUM(${p})`)).toBe("((SUM(won) / (SUM(won) + SUM(lost))) * 100)");
   });
 
   it("rejects anything but arithmetic", () => {

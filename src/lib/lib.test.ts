@@ -36,6 +36,23 @@ describe("env", () => {
     expect(attempt).toThrow(/LITELLM_BASE_URL/);
     expect(attempt).not.toThrow(/short-secret|not-a-url/);
   });
+
+  it("defaults System 1 to on with the pinned Jev model, and treats empty values as unset", () => {
+    expect(env("system1", {})).toEqual({ SYSTEM1_MODE: "on", JEV_MODEL: "jev-1.14.0" });
+    expect(env("system1", { TYPESAFE_API_KEY: "", SYSTEM1_MODE: "", JEV_MODEL: "" })).toEqual({
+      SYSTEM1_MODE: "on",
+      JEV_MODEL: "jev-1.14.0",
+    });
+    expect(env("system1", { TYPESAFE_API_KEY: "ts-key", SYSTEM1_MODE: "off" })).toMatchObject({
+      TYPESAFE_API_KEY: "ts-key",
+      SYSTEM1_MODE: "off",
+    });
+  });
+
+  it("refuses a Jev alias and an unknown System 1 mode", () => {
+    expect(() => env("system1", { JEV_MODEL: "jev-latest" })).toThrow(/JEV_MODEL/);
+    expect(() => env("system1", { SYSTEM1_MODE: "maybe" })).toThrow(/SYSTEM1_MODE/);
+  });
 });
 
 describe("ids", () => {

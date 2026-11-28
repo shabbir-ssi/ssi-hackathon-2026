@@ -32,26 +32,21 @@ describe("feed lines", () => {
     expect(text(ev("run.step.finished", "reporter", { ok: true }))).toBe("Reporter replied");
   });
 
-  it("names the domain from the pack labels, with its confidence", () => {
+  it("names the first pick from the pack labels, with its confidence, and says the analyst decides", () => {
     const e = ev("domain.classified", "domain_classifier", { pack: "ap", confidence: 0.951 });
-    expect(text(e, { ap: "Accounts payable" })).toBe("Domain: Accounts payable (0.95)");
-    expect(text(ev("domain.overridden", "user", { pack: "hr" }), { hr: "HR" })).toBe("Domain set by you: HR");
+    expect(text(e, { ap: "Accounts payable" })).toBe(
+      "First pick: Accounts payable (0.95); the AI analyst decides",
+    );
     expect(text(ev("domain.classified", "domain_classifier", { pack: "payroll_run", confidence: 1 }))).toBe(
-      "Domain: Payroll run (1.00)",
+      "First pick: Payroll run (1.00); the AI analyst decides",
     );
   });
 
-  it("names the best guess of an unsure domain, pauses, and gives the paused run's end no line", () => {
-    const unsure = { pack: "generic", suggested: "projects", confidence: 0.4, askUser: true };
-    expect(text(ev("domain.classified", "domain_classifier", unsure), { projects: "Projects" })).toBe(
-      "Domain unclear — best guess Projects (0.40)",
-    );
-    expect(feedItem(ev("domain.needs_choice", "workflow", { suggested: "projects" }))).toMatchObject({
-      icon: "pause",
-      tone: "warn",
-      text: "Paused: choose the kind of data to continue",
-    });
-    expect(feedItem(ev("run.finished", "workflow", { ok: true, needsDomain: true }))).toBeNull();
+  it("has no line for the retired pause events, and an unsure first pick reads like any other", () => {
+    expect(feedItem(ev("domain.needs_choice", "workflow", { suggested: "hr" }))).toBeNull();
+    expect(feedItem(ev("domain.overridden", "user", { pack: "hr" }))).toBeNull();
+    const unsure = ev("domain.classified", "domain_classifier", { pack: "hr", confidence: 0.4 });
+    expect(text(unsure, { hr: "HR" })).toBe("First pick: HR (0.40); the AI analyst decides");
   });
 
   it("describes the profile and the cube", () => {
@@ -128,7 +123,7 @@ describe("now sentence and models", () => {
 
   it("uses the tier's family until a call reports the real model", () => {
     const state = initialState();
-    expect(stageModel(stage("cube_architect"), state)).toBe("Claude Sonnet");
+    expect(stageModel(stage("cube_architect"), state)).toBe("Claude Haiku");
     expect(stageModel(stage("profile"), state)).toBeNull();
     const usage = { model: "claude-opus-5", tokensIn: 1, tokensOut: 1, costUsd: 0, ms: 1 };
     const after = applyEvent(state, ev("run.step.finished", "cube_architect", { ok: true }, { usage }));
@@ -138,7 +133,7 @@ describe("now sentence and models", () => {
   it("says who is doing what", () => {
     const state = initialState();
     expect(nowSentence(stage("cube_architect"), state)).toBe(
-      "Cube architect (Claude Sonnet) is designing the data cube",
+      "Cube architect (Claude Haiku) is designing the data cube",
     );
     expect(nowSentence(stage("verifier"), state)).toBe(
       "Verifier is re-running each proposed finding to verify it",

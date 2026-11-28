@@ -1,0 +1,903 @@
+order_no,line_no,customer,order_date,product,quantity,unit_price,discount,revenue
+SO-50001,1,Birchway Outfitters,2026-06-26,Desk lamp,7,42.0,0,294.0
+SO-50001,2,Birchway Outfitters,2026-06-26,Standing mat,9,55.0,0.1,445.5
+SO-50001,3,Birchway Outfitters,2026-06-26,Monitor arm,1,74.0,0,74.0
+SO-50002,1,Birchway Outfitters,2026-05-05,Monitor arm,5,74.0,0,370.0
+SO-50002,2,Birchway Outfitters,2026-05-05,Office chair,12,189.0,0.05,2154.6
+SO-50002,3,Birchway Outfitters,2026-05-05,Standing mat,1,55.0,0.05,52.25
+SO-50003,1,Dunmore Cafe Supply,2026-01-05,Monitor arm,10,74.0,0,740.0
+SO-50003,2,Dunmore Cafe Supply,2026-01-05,Standing mat,3,55.0,0,165.0
+SO-50003,3,Dunmore Cafe Supply,2026-01-05,Cable kit,11,18.0,0,198.0
+SO-50004,1,Dunmore Cafe Supply,2026-09-17,Monitor arm,1,74.0,0,74.0
+SO-50005,1,Glenrose Florists,2026-02-04,Notebook pack,11,9.5,0,104.5
+SO-50005,2,Glenrose Florists,2026-02-04,Standing mat,12,55.0,0,660.0
+SO-50006,1,Islay Kitchens,2026-08-10,Monitor arm,4,74.0,0,296.0
+SO-50006,2,Islay Kitchens,2026-08-10,Notebook pack,4,9.5,0,38.0
+SO-50007,1,Birchway Outfitters,2025-12-16,Desk lamp,10,42.0,0,420.0
+SO-50008,1,Linden Pharmacy,2025-12-31,Monitor arm,1,74.0,0,74.0
+SO-50009,1,Glenrose Florists,2026-09-08,Cable kit,3,18.0,0,54.0
+SO-50009,2,Glenrose Florists,2026-09-08,Notebook pack,11,9.5,0,104.5
+SO-50009,3,Glenrose Florists,2026-09-08,Standing mat,2,55.0,0.05,104.5
+SO-50010,1,Islay Kitchens,2026-02-17,Office chair,10,189.0,0.05,1795.5
+SO-50010,2,Islay Kitchens,2026-02-17,Monitor arm,8,74.0,0,592.0
+SO-50010,3,Islay Kitchens,2026-02-17,Cable kit,6,18.0,0,108.0
+SO-50011,1,Islay Kitchens,2025-11-27,Monitor arm,1,74.0,0.1,66.6
+SO-50011,2,Islay Kitchens,2025-11-27,Standing mat,1,55.0,0.1,49.5
+SO-50012,1,Hartley Bikes,2026-06-11,Desk lamp,7,42.0,0.05,279.3
+SO-50013,1,Alder Home Goods,2026-09-17,Cable kit,11,18.0,0,198.0
+SO-50013,2,Alder Home Goods,2026-09-17,Standing mat,7,55.0,0,385.0
+SO-50014,1,Kestrel Labs,2026-07-10,Cable kit,1,18.0,0,18.0
+SO-50015,1,Islay Kitchens,2026-01-16,Desk lamp,2,42.0,0,84.0
+SO-50015,2,Islay Kitchens,2026-01-16,Standing mat,5,55.0,0,275.0
+SO-50016,1,Fenwick Studio,2026-07-09,Office chair,11,189.0,0.05,1975.05
+SO-50016,2,Fenwick Studio,2026-07-09,Desk lamp,9,42.0,0,378.0
+SO-50016,3,Fenwick Studio,2026-07-09,Notebook pack,8,9.5,0.1,68.4
+SO-50017,1,Juniper Books,2026-05-29,Desk lamp,9,42.0,0.05,359.1
+SO-50018,1,Hartley Bikes,2026-01-23,Standing mat,6,55.0,0.05,313.5
+SO-50019,1,Linden Pharmacy,2026-10-28,Office chair,2,189.0,0,378.0
+SO-50020,1,Kestrel Labs,2026-07-29,Desk lamp,9,42.0,0.05,359.1
+SO-50020,2,Kestrel Labs,2026-07-29,Monitor arm,10,74.0,0.05,703.0
+SO-50020,3,Kestrel Labs,2026-07-29,Cable kit,10,18.0,0.05,171.0
+SO-50021,1,Birchway Outfitters,2026-07-13,Office chair,3,189.0,0,567.0
+SO-50021,2,Birchway Outfitters,2026-07-13,Standing mat,10,55.0,0.05,522.5
+SO-50022,1,Hartley Bikes,2026-02-26,Standing mat,5,55.0,0.1,247.5
+SO-50022,2,Hartley Bikes,2026-02-26,Office chair,10,189.0,0.1,1701.0
+SO-50022,3,Hartley Bikes,2026-02-26,Notebook pack,4,9.5,0,38.0
+SO-50023,1,Linden Pharmacy,2025-12-09,Cable kit,7,18.0,0.05,119.7
+SO-50024,1,Islay Kitchens,2026-03-02,Cable kit,5,18.0,0.05,85.5
+SO-50024,2,Islay Kitchens,2026-03-02,Standing mat,6,55.0,0,330.0
+SO-50025,1,Juniper Books,2026-08-07,Notebook pack,4,9.5,0.05,36.1
+SO-50025,2,Juniper Books,2026-08-07,Desk lamp,4,42.0,0.05,159.6
+SO-50026,1,Calder & Sons,2026-04-09,Cable kit,9,18.0,0,162.0
+SO-50026,2,Calder & Sons,2026-04-09,Notebook pack,4,9.5,0.05,36.1
+SO-50026,3,Calder & Sons,2026-04-09,Desk lamp,8,42.0,0.1,302.4
+SO-50027,1,Calder & Sons,2025-12-17,Desk lamp,4,42.0,0,168.0
+SO-50027,2,Calder & Sons,2025-12-17,Monitor arm,5,74.0,0,370.0
+SO-50028,1,Fenwick Studio,2026-02-04,Notebook pack,10,9.5,0.1,85.5
+SO-50029,1,Eastgate Hardware,2026-04-14,Cable kit,12,18.0,0.05,205.2
+SO-50029,2,Eastgate Hardware,2026-04-14,Standing mat,8,55.0,0.05,418.0
+SO-50029,3,Eastgate Hardware,2026-04-14,Office chair,8,189.0,0.05,1436.4
+SO-50030,1,Eastgate Hardware,2026-08-24,Notebook pack,8,9.5,0,76.0
+SO-50031,1,Dunmore Cafe Supply,2026-01-05,Desk lamp,8,42.0,0,336.0
+SO-50032,1,Calder & Sons,2026-07-02,Notebook pack,7,9.5,0,66.5
+SO-50032,2,Calder & Sons,2026-07-02,Desk lamp,5,42.0,0,210.0
+SO-50033,1,Hartley Bikes,2026-01-13,Monitor arm,1,74.0,0.05,70.3
+SO-50033,2,Hartley Bikes,2026-01-13,Desk lamp,6,42.0,0,252.0
+SO-50033,3,Hartley Bikes,2026-01-13,Notebook pack,9,9.5,0,85.5
+SO-50034,1,Eastgate Hardware,2025-11-03,Cable kit,4,18.0,0,72.0
+SO-50035,1,Glenrose Florists,2026-07-14,Monitor arm,7,74.0,0,518.0
+SO-50035,2,Glenrose Florists,2026-07-14,Cable kit,1,18.0,0.05,17.1
+SO-50036,1,Calder & Sons,2026-06-03,Notebook pack,4,9.5,0,38.0
+SO-50036,2,Calder & Sons,2026-06-03,Standing mat,11,55.0,0.05,574.75
+SO-50036,3,Calder & Sons,2026-06-03,Cable kit,1,18.0,0,18.0
+SO-50037,1,Juniper Books,2026-09-18,Monitor arm,3,74.0,0.05,210.9
+SO-50037,2,Juniper Books,2026-09-18,Desk lamp,3,42.0,0,126.0
+SO-50037,3,Juniper Books,2026-09-18,Office chair,5,189.0,0,945.0
+SO-50038,1,Eastgate Hardware,2026-07-13,Cable kit,8,18.0,0.05,136.8
+SO-50038,2,Eastgate Hardware,2026-07-13,Standing mat,7,55.0,0.1,346.5
+SO-50038,3,Eastgate Hardware,2026-07-13,Desk lamp,3,42.0,0.05,119.7
+SO-50039,1,Eastgate Hardware,2025-12-02,Desk lamp,8,42.0,0.05,319.2
+SO-50040,1,Glenrose Florists,2026-02-16,Notebook pack,8,9.5,0,76.0
+SO-50040,2,Glenrose Florists,2026-02-16,Monitor arm,4,74.0,0.1,266.4
+SO-50041,1,Fenwick Studio,2026-01-20,Monitor arm,11,74.0,0.05,773.3
+SO-50041,2,Fenwick Studio,2026-01-20,Notebook pack,3,9.5,0.05,27.07
+SO-50042,1,Dunmore Cafe Supply,2025-11-13,Office chair,11,189.0,0.1,1871.1
+SO-50042,2,Dunmore Cafe Supply,2025-11-13,Cable kit,9,18.0,0,162.0
+SO-50042,3,Dunmore Cafe Supply,2025-11-13,Standing mat,5,55.0,0.05,261.25
+SO-50043,1,Kestrel Labs,2026-07-30,Monitor arm,8,74.0,0.1,532.8
+SO-50043,2,Kestrel Labs,2026-07-30,Desk lamp,12,42.0,0,504.0
+SO-50043,3,Kestrel Labs,2026-07-30,Office chair,1,189.0,0,189.0
+SO-50044,1,Birchway Outfitters,2026-07-03,Desk lamp,1,42.0,0.1,37.8
+SO-50044,2,Birchway Outfitters,2026-07-03,Standing mat,10,55.0,0,550.0
+SO-50044,3,Birchway Outfitters,2026-07-03,Office chair,8,189.0,0.05,1436.4
+SO-50045,1,Dunmore Cafe Supply,2026-07-24,Desk lamp,7,42.0,0,294.0
+SO-50045,2,Dunmore Cafe Supply,2026-07-24,Cable kit,10,18.0,0.1,162.0
+SO-50046,1,Hartley Bikes,2025-12-08,Monitor arm,3,74.0,0.05,210.9
+SO-50047,1,Islay Kitchens,2026-01-26,Notebook pack,6,9.5,0,57.0
+SO-50048,1,Calder & Sons,2026-04-16,Monitor arm,11,74.0,0,814.0
+SO-50048,2,Calder & Sons,2026-04-16,Cable kit,9,18.0,0,162.0
+SO-50049,1,Dunmore Cafe Supply,2026-10-12,Monitor arm,5,74.0,0,370.0
+SO-50049,2,Dunmore Cafe Supply,2026-10-12,Notebook pack,5,9.5,0.05,45.12
+SO-50049,3,Dunmore Cafe Supply,2026-10-12,Desk lamp,2,42.0,0.1,75.6
+SO-50050,1,Glenrose Florists,2026-05-26,Desk lamp,6,42.0,0,252.0
+SO-50051,1,Islay Kitchens,2026-10-23,Office chair,10,189.0,0,1890.0
+SO-50052,1,Linden Pharmacy,2026-07-20,Office chair,4,189.0,0,756.0
+SO-50053,1,Eastgate Hardware,2026-07-27,Notebook pack,1,9.5,0.05,9.03
+SO-50054,1,Kestrel Labs,2026-02-03,Desk lamp,11,42.0,0,462.0
+SO-50054,2,Kestrel Labs,2026-02-03,Office chair,10,189.0,0,1890.0
+SO-50054,3,Kestrel Labs,2026-02-03,Cable kit,6,18.0,0.05,102.6
+SO-50055,1,Calder & Sons,2025-12-31,Notebook pack,2,9.5,0.05,18.05
+SO-50056,1,Glenrose Florists,2026-02-17,Office chair,6,189.0,0.05,1077.3
+SO-50056,2,Glenrose Florists,2026-02-17,Desk lamp,2,42.0,0.1,75.6
+SO-50057,1,Kestrel Labs,2026-02-03,Office chair,1,189.0,0.05,179.55
+SO-50057,2,Kestrel Labs,2026-02-03,Monitor arm,11,74.0,0.1,732.6
+SO-50058,1,Fenwick Studio,2026-10-07,Cable kit,12,18.0,0,216.0
+SO-50059,1,Fenwick Studio,2026-04-10,Standing mat,3,55.0,0,165.0
+SO-50059,2,Fenwick Studio,2026-04-10,Notebook pack,7,9.5,0,66.5
+SO-50059,3,Fenwick Studio,2026-04-10,Desk lamp,11,42.0,0.1,415.8
+SO-50060,1,Glenrose Florists,2026-05-06,Monitor arm,10,74.0,0.05,703.0
+SO-50060,2,Glenrose Florists,2026-05-06,Cable kit,7,18.0,0.05,119.7
+SO-50060,3,Glenrose Florists,2026-05-06,Office chair,8,189.0,0,1512.0
+SO-50061,1,Glenrose Florists,2026-02-03,Monitor arm,12,74.0,0,888.0
+SO-50061,2,Glenrose Florists,2026-02-03,Office chair,-6,189.0,0,-1134.0
+SO-50061,3,Glenrose Florists,2026-02-03,Cable kit,8,18.0,0.05,136.8
+SO-50062,1,Islay Kitchens,2026-07-17,Monitor arm,8,74.0,0.05,562.4
+SO-50062,2,Islay Kitchens,2026-07-17,Standing mat,3,55.0,0.05,156.75
+SO-50062,3,Islay Kitchens,2026-07-17,Notebook pack,5,9.5,0,47.5
+SO-50063,1,Juniper Books,2026-10-19,Monitor arm,9,74.0,0.05,632.7
+SO-50063,2,Juniper Books,2026-10-19,Standing mat,1,55.0,0,55.0
+SO-50064,1,Dunmore Cafe Supply,2026-02-02,Monitor arm,8,74.0,0.1,532.8
+SO-50064,2,Dunmore Cafe Supply,2026-02-02,Desk lamp,2,42.0,0.05,79.8
+SO-50064,3,Dunmore Cafe Supply,2026-02-02,Notebook pack,9,9.5,0.05,81.22
+SO-50065,1,Dunmore Cafe Supply,2026-03-23,Desk lamp,4,42.0,0,168.0
+SO-50066,1,Hartley Bikes,2025-11-06,Office chair,4,189.0,0.05,718.2
+SO-50067,1,Alder Home Goods,2026-07-06,Standing mat,1,55.0,0.1,49.5
+SO-50067,2,Alder Home Goods,2026-07-06,Monitor arm,5,74.0,0,370.0
+SO-50067,3,Alder Home Goods,2026-07-06,Notebook pack,12,9.5,0.05,108.3
+SO-50068,1,Hartley Bikes,2026-01-08,Monitor arm,2,74.0,0,148.0
+SO-50068,2,Hartley Bikes,2026-01-08,Cable kit,12,18.0,0,216.0
+SO-50069,1,Dunmore Cafe Supply,2026-04-08,Office chair,1,189.0,0.1,170.1
+SO-50069,2,Dunmore Cafe Supply,2026-04-08,Monitor arm,1,74.0,0.1,66.6
+SO-50070,1,Dunmore Cafe Supply,2025-12-23,Office chair,7,189.0,0.1,1190.7
+SO-50070,2,Dunmore Cafe Supply,2025-12-23,Cable kit,7,18.0,0,126.0
+SO-50071,1,Calder & Sons,2026-05-22,Desk lamp,3,42.0,0,126.0
+SO-50071,2,Calder & Sons,2026-05-22,Notebook pack,11,9.5,0,104.5
+SO-50072,1,Fenwick Studio,2026-06-03,Standing mat,6,55.0,0.05,313.5
+SO-50072,2,Fenwick Studio,2026-06-03,Office chair,12,189.0,0,2268.0
+SO-50073,1,Glenrose Florists,2026-10-13,Notebook pack,1,9.5,0.05,9.03
+SO-50074,1,Hartley Bikes,2026-10-08,Cable kit,8,18.0,0.05,136.8
+SO-50075,1,Birchway Outfitters,2026-06-05,Office chair,1,189.0,0.05,179.55
+SO-50075,2,Birchway Outfitters,2026-06-05,Notebook pack,9,9.5,0.1,76.95
+SO-50075,3,Birchway Outfitters,2026-06-05,Standing mat,8,55.0,0.1,396.0
+SO-50076,1,Glenrose Florists,2026-05-29,Desk lamp,4,42.0,0,168.0
+SO-50076,2,Glenrose Florists,2026-05-29,Standing mat,3,55.0,0.1,148.5
+SO-50076,3,Glenrose Florists,2026-05-29,Office chair,3,189.0,0,567.0
+SO-50077,1,Glenrose Florists,2026-07-15,Notebook pack,8,9.5,0.05,72.2
+SO-50078,1,Linden Pharmacy,2026-01-26,Notebook pack,11,9.5,0,104.5
+SO-50078,2,Linden Pharmacy,2026-01-26,Standing mat,11,55.0,0,605.0
+SO-50079,1,Calder & Sons,2026-07-15,Monitor arm,12,74.0,0,888.0
+SO-50080,1,Linden Pharmacy,2026-07-15,Standing mat,6,55.0,0.05,313.5
+SO-50080,2,Linden Pharmacy,2026-07-15,Desk lamp,6,42.0,0,252.0
+SO-50080,3,Linden Pharmacy,2026-07-15,Office chair,9,189.0,0,1701.0
+SO-50081,1,Linden Pharmacy,2026-01-02,Cable kit,12,18.0,0.05,205.2
+SO-50082,1,Hartley Bikes,2026-06-19,Monitor arm,1,74.0,0.05,70.3
+SO-50083,1,Fenwick Studio,2026-01-22,Standing mat,5,55.0,0,275.0
+SO-50083,2,Fenwick Studio,2026-01-22,Cable kit,10,18.0,0,180.0
+SO-50083,3,Fenwick Studio,2026-01-22,Monitor arm,9,74.0,0.05,632.7
+SO-50084,1,Islay Kitchens,2025-12-31,Cable kit,6,18.0,0.05,102.6
+SO-50085,1,Birchway Outfitters,2026-07-23,Standing mat,9,55.0,0.1,445.5
+SO-50086,1,Calder & Sons,2025-12-15,Notebook pack,9,9.5,0.05,81.22
+SO-50086,2,Calder & Sons,2025-12-15,Cable kit,2,18.0,0,36.0
+SO-50087,1,Hartley Bikes,2026-09-11,Cable kit,11,18.0,0,198.0
+SO-50087,2,Hartley Bikes,2026-09-11,Notebook pack,3,9.5,0.05,27.07
+SO-50088,1,Eastgate Hardware,2026-07-22,Office chair,12,189.0,0,2268.0
+SO-50089,1,Dunmore Cafe Supply,2026-08-14,Office chair,6,189.0,0.05,1077.3
+SO-50089,2,Dunmore Cafe Supply,2026-08-14,Standing mat,12,55.0,0,660.0
+SO-50089,3,Dunmore Cafe Supply,2026-08-14,Cable kit,12,18.0,0.05,205.2
+SO-50090,1,Islay Kitchens,2026-02-20,Cable kit,8,18.0,0,144.0
+SO-50090,2,Islay Kitchens,2026-02-20,Standing mat,8,55.0,0,440.0
+SO-50090,3,Islay Kitchens,2026-02-20,Desk lamp,10,42.0,0,420.0
+SO-50091,1,Dunmore Cafe Supply,2025-12-03,Monitor arm,11,74.0,0.05,773.3
+SO-50091,2,Dunmore Cafe Supply,2025-12-03,Notebook pack,2,9.5,0,19.0
+SO-50092,1,Kestrel Labs,2025-12-04,Notebook pack,12,9.5,0,114.0
+SO-50092,2,Kestrel Labs,2025-12-04,Office chair,1,189.0,0.05,179.55
+SO-50093,1,Linden Pharmacy,2026-10-09,Office chair,5,189.0,0,945.0
+SO-50094,1,Birchway Outfitters,2025-12-15,Standing mat,2,55.0,0,110.0
+SO-50094,2,Birchway Outfitters,2025-12-15,Notebook pack,9,9.5,0.05,81.22
+SO-50095,1,Glenrose Florists,2026-03-25,Cable kit,2,18.0,0.1,32.4
+SO-50095,2,Glenrose Florists,2026-03-25,Monitor arm,4,74.0,0.1,266.4
+SO-50095,3,Glenrose Florists,2026-03-25,Notebook pack,5,9.5,0,47.5
+SO-50096,1,Calder & Sons,2025-11-05,Cable kit,9,18.0,0.05,153.9
+SO-50096,2,Calder & Sons,2025-11-05,Notebook pack,8,9.5,0,76.0
+SO-50097,1,Kestrel Labs,2026-05-13,Notebook pack,11,9.5,0.05,99.27
+SO-50097,2,Kestrel Labs,2026-05-13,Standing mat,3,55.0,0,165.0
+SO-50097,3,Kestrel Labs,2026-05-13,Desk lamp,7,42.0,0.05,279.3
+SO-50098,1,Eastgate Hardware,2025-11-12,Monitor arm,3,74.0,0.1,199.8
+SO-50098,2,Eastgate Hardware,2025-11-12,Notebook pack,5,9.5,0,47.5
+SO-50098,3,Eastgate Hardware,2025-11-12,Desk lamp,2,42.0,0.05,79.8
+SO-50099,1,Hartley Bikes,2026-10-02,Cable kit,4,18.0,0.05,68.4
+SO-50099,2,Hartley Bikes,2026-10-02,Notebook pack,9,9.5,0,85.5
+SO-50100,1,Alder Home Goods,2026-03-06,Office chair,6,189.0,0,1134.0
+SO-50100,2,Alder Home Goods,2026-03-06,Standing mat,11,55.0,0.05,574.75
+SO-50101,1,Linden Pharmacy,2026-04-15,Monitor arm,12,74.0,0,888.0
+SO-50101,2,Linden Pharmacy,2026-04-15,Desk lamp,9,42.0,0.05,359.1
+SO-50102,1,Glenrose Florists,2026-07-28,Notebook pack,3,9.5,0.05,27.07
+SO-50102,2,Glenrose Florists,2026-07-28,Monitor arm,5,74.0,0.05,351.5
+SO-50102,3,Glenrose Florists,2026-07-28,Standing mat,5,55.0,0,275.0
+SO-50103,1,Glenrose Florists,2026-09-25,Cable kit,5,18.0,0,90.0
+SO-50103,2,Glenrose Florists,2026-09-25,Notebook pack,5,9.5,0.05,45.12
+SO-50104,1,Alder Home Goods,2025-12-23,Office chair,1,189.0,0.05,179.55
+SO-50105,1,Birchway Outfitters,2026-05-20,Cable kit,5,18.0,0.05,85.5
+SO-50105,2,Birchway Outfitters,2026-05-20,Standing mat,6,55.0,0,330.0
+SO-50105,3,Birchway Outfitters,2026-05-20,Desk lamp,3,42.0,0,126.0
+SO-50106,1,Birchway Outfitters,2026-04-30,Desk lamp,7,42.0,0.05,279.3
+SO-50107,1,Fenwick Studio,2025-11-05,Notebook pack,4,9.5,0,38.0
+SO-50107,2,Fenwick Studio,2025-11-05,Monitor arm,6,74.0,0.1,399.6
+SO-50107,3,Fenwick Studio,2025-11-05,Standing mat,3,55.0,0.1,148.5
+SO-50108,1,Alder Home Goods,2025-12-11,Desk lamp,9,42.0,0,378.0
+SO-50108,2,Alder Home Goods,2025-12-11,Cable kit,12,18.0,0,216.0
+SO-50108,3,Alder Home Goods,2025-12-11,Notebook pack,6,9.5,0,57.0
+SO-50109,1,Hartley Bikes,2026-01-08,Office chair,2,189.0,0.05,359.1
+SO-50109,2,Hartley Bikes,2026-01-08,Desk lamp,12,42.0,0,504.0
+SO-50110,1,Birchway Outfitters,2025-12-01,Office chair,11,189.0,0,2079.0
+SO-50110,2,Birchway Outfitters,2025-12-01,Cable kit,11,18.0,0.05,188.1
+SO-50111,1,Birchway Outfitters,2026-06-30,Standing mat,4,55.0,0.05,209.0
+SO-50112,1,Eastgate Hardware,2026-06-12,Office chair,4,189.0,0,756.0
+SO-50112,2,Eastgate Hardware,2026-06-12,Desk lamp,1,42.0,0,42.0
+SO-50113,1,Kestrel Labs,2026-08-05,Notebook pack,10,9.5,0.05,90.25
+SO-50114,1,Fenwick Studio,2026-02-03,Standing mat,7,55.0,0,385.0
+SO-50114,2,Fenwick Studio,2026-02-03,Notebook pack,12,9.5,0,114.0
+SO-50115,1,Juniper Books,2026-10-23,Office chair,3,189.0,0.05,538.65
+SO-50116,1,Fenwick Studio,2026-02-06,Standing mat,11,55.0,0,605.0
+SO-50117,1,Glenrose Florists,2025-12-10,Standing mat,11,55.0,0,605.0
+SO-50117,2,Glenrose Florists,2025-12-10,Monitor arm,11,74.0,0,814.0
+SO-50118,1,Calder & Sons,2026-04-30,Desk lamp,4,42.0,0,168.0
+SO-50118,2,Calder & Sons,2026-04-30,Standing mat,8,55.0,0,440.0
+SO-50119,1,Glenrose Florists,2025-11-06,Notebook pack,4,9.5,0.05,36.1
+SO-50120,1,Juniper Books,2026-04-03,Office chair,1,189.0,0.05,179.55
+SO-50120,2,Juniper Books,2026-04-03,Cable kit,3,18.0,0.05,51.3
+SO-50121,1,Eastgate Hardware,2026-09-24,Office chair,8,189.0,0,1512.0
+SO-50121,2,Eastgate Hardware,2026-09-24,Monitor arm,5,74.0,0,370.0
+SO-50122,1,Fenwick Studio,2026-02-23,Standing mat,12,55.0,0,660.0
+SO-50122,2,Fenwick Studio,2026-02-23,Office chair,11,189.0,0,2079.0
+SO-50122,3,Fenwick Studio,2026-02-23,Monitor arm,10,74.0,0.05,703.0
+SO-50123,1,Juniper Books,2026-03-09,Office chair,1,189.0,0,189.0
+SO-50124,1,Eastgate Hardware,2026-06-24,Cable kit,3,18.0,0,54.0
+SO-50124,2,Eastgate Hardware,2026-06-24,Desk lamp,7,42.0,0,294.0
+SO-50124,3,Eastgate Hardware,2026-06-24,Notebook pack,3,9.5,0,28.5
+SO-50125,1,Hartley Bikes,2025-12-01,Standing mat,11,55.0,0,605.0
+SO-50125,2,Hartley Bikes,2025-12-01,Notebook pack,11,9.5,0,104.5
+SO-50125,3,Hartley Bikes,2025-12-01,Desk lamp,1,42.0,0.05,39.9
+SO-50126,1,Alder Home Goods,2026-09-15,Office chair,9,189.0,0.05,1615.95
+SO-50126,2,Alder Home Goods,2026-09-15,Notebook pack,11,9.5,0.05,99.27
+SO-50126,3,Alder Home Goods,2026-09-15,Desk lamp,7,42.0,0.05,279.3
+SO-50127,1,Eastgate Hardware,2026-09-25,Standing mat,9,55.0,0.05,470.25
+SO-50127,2,Eastgate Hardware,2026-09-25,Notebook pack,8,9.5,0.05,72.2
+SO-50127,3,Eastgate Hardware,2026-09-25,Cable kit,6,18.0,0,108.0
+SO-50128,1,Hartley Bikes,2025-12-04,Notebook pack,12,9.5,0.05,108.3
+SO-50129,1,Hartley Bikes,2026-06-05,Cable kit,8,18.0,0,144.0
+SO-50130,1,Juniper Books,2025-12-25,Cable kit,5,18.0,0,90.0
+SO-50130,2,Juniper Books,2025-12-25,Office chair,12,189.0,0,2268.0
+SO-50130,3,Juniper Books,2025-12-25,Monitor arm,1,74.0,0,74.0
+SO-50131,1,Glenrose Florists,2026-09-02,Monitor arm,1,74.0,0.05,70.3
+SO-50131,2,Glenrose Florists,2026-09-02,Standing mat,1,55.0,0.05,52.25
+SO-50132,1,Birchway Outfitters,2025-11-10,Notebook pack,6,9.5,0.05,54.15
+SO-50132,2,Birchway Outfitters,2025-11-10,Monitor arm,2,74.0,0.1,133.2
+SO-50132,3,Birchway Outfitters,2025-11-10,Office chair,9,189.0,0.1,1530.9
+SO-50133,1,Linden Pharmacy,2026-07-24,Monitor arm,8,74.0,0.05,562.4
+SO-50134,1,Juniper Books,2026-08-11,Desk lamp,5,42.0,0.05,199.5
+SO-50134,2,Juniper Books,2026-08-11,Notebook pack,1,9.5,0.1,8.55
+SO-50135,1,Calder & Sons,2026-07-23,Standing mat,7,55.0,0,385.0
+SO-50135,2,Calder & Sons,2026-07-23,Desk lamp,8,42.0,0.1,302.4
+SO-50136,1,Linden Pharmacy,2026-07-21,Monitor arm,10,74.0,0.05,703.0
+SO-50137,1,Islay Kitchens,2026-01-29,Desk lamp,3,42.0,0,126.0
+SO-50137,2,Islay Kitchens,2026-01-29,Standing mat,5,55.0,0,275.0
+SO-50138,1,Dunmore Cafe Supply,2026-10-13,Standing mat,11,55.0,0.1,544.5
+SO-50138,2,Dunmore Cafe Supply,2026-10-13,Notebook pack,10,9.5,0.05,90.25
+SO-50139,1,Fenwick Studio,2026-01-14,Monitor arm,10,74.0,0,740.0
+SO-50140,1,Islay Kitchens,2026-06-23,Monitor arm,8,74.0,0.1,532.8
+SO-50140,2,Islay Kitchens,2026-06-23,Cable kit,5,18.0,0.05,85.5
+SO-50141,1,Calder & Sons,2026-03-19,Desk lamp,12,42.0,0.1,453.6
+SO-50141,2,Calder & Sons,2026-03-19,Cable kit,12,18.0,0,216.0
+SO-50142,1,Linden Pharmacy,2025-11-24,Notebook pack,5,9.5,0.05,45.12
+SO-50142,2,Linden Pharmacy,2025-11-24,Desk lamp,5,42.0,0,210.0
+SO-50142,3,Linden Pharmacy,2025-11-24,Office chair,12,189.0,0.05,2154.6
+SO-50143,1,Fenwick Studio,2026-02-06,Standing mat,8,55.0,0,440.0
+SO-50143,2,Fenwick Studio,2026-02-06,Cable kit,1,18.0,0.05,17.1
+SO-50144,1,Fenwick Studio,2025-12-09,Cable kit,11,18.0,0,198.0
+SO-50145,1,Glenrose Florists,2025-12-30,Notebook pack,6,9.5,0.1,51.3
+SO-50145,2,Glenrose Florists,2025-12-30,Standing mat,2,55.0,0,110.0
+SO-50145,3,Glenrose Florists,2025-12-30,Cable kit,6,18.0,0,108.0
+SO-50146,1,Islay Kitchens,2026-03-11,Desk lamp,1,42.0,0,42.0
+SO-50146,2,Islay Kitchens,2026-03-11,Cable kit,8,18.0,0.05,136.8
+SO-50147,1,Calder & Sons,2025-11-10,Monitor arm,3,74.0,0,222.0
+SO-50148,1,Glenrose Florists,2026-01-07,Monitor arm,4,74.0,0,296.0
+SO-50148,2,Glenrose Florists,2026-01-07,Cable kit,1,18.0,0.05,17.1
+SO-50148,3,Glenrose Florists,2026-01-07,Standing mat,7,55.0,0.05,365.75
+SO-50149,1,Glenrose Florists,2025-11-17,Office chair,7,189.0,0.05,1256.85
+SO-50150,1,Birchway Outfitters,2026-10-14,Notebook pack,3,9.5,0,28.5
+SO-50150,2,Birchway Outfitters,2026-10-14,Desk lamp,7,42.0,0,294.0
+SO-50150,3,Birchway Outfitters,2026-10-14,Cable kit,7,18.0,0,126.0
+SO-50151,1,Juniper Books,2026-08-21,Standing mat,11,55.0,0,605.0
+SO-50151,2,Juniper Books,2026-08-21,Office chair,2,1890.0,0.1,3402.0
+SO-50152,1,Birchway Outfitters,2026-07-14,Standing mat,1,55.0,0.05,52.25
+SO-50153,1,Linden Pharmacy,2026-09-25,Notebook pack,2,9.5,0.05,18.05
+SO-50153,2,Linden Pharmacy,2026-09-25,Monitor arm,1,74.0,0.05,70.3
+SO-50154,1,Birchway Outfitters,2026-09-10,Monitor arm,6,74.0,0.05,421.8
+SO-50154,2,Birchway Outfitters,2026-09-10,Desk lamp,2,42.0,0,84.0
+SO-50155,1,Birchway Outfitters,2026-07-14,Office chair,1,189.0,0.1,170.1
+SO-50156,1,Birchway Outfitters,2026-04-10,Notebook pack,6,9.5,0.1,51.3
+SO-50156,2,Birchway Outfitters,2026-04-10,Cable kit,4,18.0,0,72.0
+SO-50156,3,Birchway Outfitters,2026-04-10,Standing mat,3,55.0,0,165.0
+SO-50157,1,Calder & Sons,2026-03-31,Office chair,3,189.0,0,567.0
+SO-50157,2,Calder & Sons,2026-03-31,Monitor arm,5,74.0,0.05,351.5
+SO-50157,3,Calder & Sons,2026-03-31,Notebook pack,5,9.5,0.05,45.12
+SO-50158,1,Islay Kitchens,2026-02-20,Desk lamp,12,42.0,0,504.0
+SO-50158,2,Islay Kitchens,2026-02-20,Cable kit,3,18.0,0,54.0
+SO-50158,3,Islay Kitchens,2026-02-20,Monitor arm,3,74.0,0,222.0
+SO-50159,1,Islay Kitchens,2026-06-12,Notebook pack,8,9.5,0.05,72.2
+SO-50159,2,Islay Kitchens,2026-06-12,Desk lamp,5,42.0,0.05,199.5
+SO-50160,1,Eastgate Hardware,2026-01-01,Desk lamp,7,42.0,0,294.0
+SO-50160,2,Eastgate Hardware,2026-01-01,Office chair,1,189.0,0,189.0
+SO-50161,1,Glenrose Florists,2026-09-15,Standing mat,1,55.0,0,55.0
+SO-50161,2,Glenrose Florists,2026-09-15,Office chair,9,189.0,0,1701.0
+SO-50161,3,Glenrose Florists,2026-09-15,Desk lamp,2,42.0,0.1,75.6
+SO-50162,1,Eastgate Hardware,2025-12-16,Cable kit,5,18.0,0,90.0
+SO-50162,2,Eastgate Hardware,2025-12-16,Notebook pack,2,9.5,0.05,18.05
+SO-50162,3,Eastgate Hardware,2025-12-16,Desk lamp,7,42.0,0,294.0
+SO-50163,1,Linden Pharmacy,2025-11-17,Standing mat,10,55.0,0,550.0
+SO-50164,1,Dunmore Cafe Supply,2026-02-27,Monitor arm,12,74.0,0.05,843.6
+SO-50164,2,Dunmore Cafe Supply,2026-02-27,Office chair,2,189.0,0.05,359.1
+SO-50165,1,Birchway Outfitters,2026-07-21,Desk lamp,4,42.0,0.05,159.6
+SO-50165,2,Birchway Outfitters,2026-07-21,Monitor arm,12,74.0,0.05,843.6
+SO-50166,1,Birchway Outfitters,2025-12-16,Notebook pack,4,9.5,0,38.0
+SO-50166,2,Birchway Outfitters,2025-12-16,Office chair,11,189.0,0,2079.0
+SO-50166,3,Birchway Outfitters,2025-12-16,Monitor arm,6,74.0,0,444.0
+SO-50167,1,Alder Home Goods,2026-09-17,Notebook pack,10,9.5,0,95.0
+SO-50167,2,Alder Home Goods,2026-09-17,Office chair,2,189.0,0,378.0
+SO-50168,1,Calder & Sons,2026-04-30,Office chair,2,189.0,0.05,359.1
+SO-50168,2,Calder & Sons,2026-04-30,Cable kit,10,18.0,0.05,171.0
+SO-50169,1,Glenrose Florists,2025-12-03,Monitor arm,2,74.0,0.05,140.6
+SO-50169,2,Glenrose Florists,2025-12-03,Office chair,4,189.0,0.1,680.4
+SO-50170,1,Hartley Bikes,2026-04-10,Monitor arm,10,74.0,0,740.0
+SO-50171,1,Alder Home Goods,2026-05-01,Desk lamp,2,42.0,0.05,79.8
+SO-50172,1,Linden Pharmacy,2026-04-09,Standing mat,8,55.0,0.1,396.0
+SO-50172,2,Linden Pharmacy,2026-04-09,Office chair,9,189.0,0,1701.0
+SO-50172,3,Linden Pharmacy,2026-04-09,Cable kit,11,18.0,0,198.0
+SO-50173,1,Linden Pharmacy,2026-10-26,Office chair,8,189.0,0,1512.0
+SO-50173,2,Linden Pharmacy,2026-10-26,Monitor arm,11,74.0,0,814.0
+SO-50173,3,Linden Pharmacy,2026-10-26,Desk lamp,12,42.0,0,504.0
+SO-50174,1,Kestrel Labs,2026-02-03,Cable kit,10,18.0,0,180.0
+SO-50174,2,Kestrel Labs,2026-02-03,Notebook pack,9,9.5,0.05,81.22
+SO-50175,1,Alder Home Goods,2026-07-23,Standing mat,8,55.0,0,440.0
+SO-50175,2,Alder Home Goods,2026-07-23,Monitor arm,12,74.0,0.05,843.6
+SO-50175,3,Alder Home Goods,2026-07-23,Cable kit,12,18.0,0,216.0
+SO-50176,1,Linden Pharmacy,2026-05-26,Monitor arm,6,74.0,0.05,421.8
+SO-50176,2,Linden Pharmacy,2026-05-26,Office chair,8,189.0,0,1512.0
+SO-50176,3,Linden Pharmacy,2026-05-26,Notebook pack,6,9.5,0,57.0
+SO-50177,1,Hartley Bikes,2025-11-13,Desk lamp,8,42.0,0,336.0
+SO-50177,2,Hartley Bikes,2025-11-13,Standing mat,3,55.0,0,165.0
+SO-50177,3,Hartley Bikes,2025-11-13,Cable kit,12,18.0,0,216.0
+SO-50178,1,Juniper Books,2026-01-22,Monitor arm,4,74.0,0,296.0
+SO-50178,2,Juniper Books,2026-01-22,Desk lamp,11,42.0,0,462.0
+SO-50179,1,Linden Pharmacy,2026-10-14,Standing mat,8,55.0,0.05,418.0
+SO-50179,2,Linden Pharmacy,2026-10-14,Notebook pack,1,9.5,0,9.5
+SO-50179,3,Linden Pharmacy,2026-10-14,Cable kit,8,18.0,0,144.0
+SO-50180,1,Linden Pharmacy,2026-06-16,Monitor arm,4,74.0,0,296.0
+SO-50180,2,Linden Pharmacy,2026-06-16,Desk lamp,1,42.0,0.05,39.9
+SO-50180,3,Linden Pharmacy,2026-06-16,Notebook pack,12,9.5,0.05,108.3
+SO-50181,1,Islay Kitchens,2026-03-05,Monitor arm,12,74.0,0,888.0
+SO-50182,1,Birchway Outfitters,2026-03-11,Office chair,11,189.0,0.05,1975.05
+SO-50183,1,Eastgate Hardware,2026-09-22,Office chair,4,189.0,0,756.0
+SO-50183,2,Eastgate Hardware,2026-09-22,Desk lamp,9,42.0,0,378.0
+SO-50183,3,Eastgate Hardware,2026-09-22,Cable kit,2,18.0,0,36.0
+SO-50184,1,Dunmore Cafe Supply,2026-10-01,Cable kit,8,18.0,0.05,136.8
+SO-50185,1,Glenrose Florists,2026-04-03,Office chair,10,189.0,0.05,1795.5
+SO-50185,2,Glenrose Florists,2026-04-03,Monitor arm,5,74.0,0.1,333.0
+SO-50185,3,Glenrose Florists,2026-04-03,Standing mat,9,55.0,0,495.0
+SO-50186,1,Fenwick Studio,2025-11-14,Cable kit,11,18.0,0.05,188.1
+SO-50186,2,Fenwick Studio,2025-11-14,Standing mat,9,55.0,0,495.0
+SO-50186,3,Fenwick Studio,2025-11-14,Notebook pack,5,9.5,0.05,45.12
+SO-50187,1,Islay Kitchens,2026-06-26,Cable kit,9,18.0,0.05,153.9
+SO-50188,1,Linden Pharmacy,2026-10-27,Standing mat,11,55.0,0.1,544.5
+SO-50188,2,Linden Pharmacy,2026-10-27,Desk lamp,10,42.0,0,420.0
+SO-50188,3,Linden Pharmacy,2026-10-27,Monitor arm,12,74.0,0,888.0
+SO-50189,1,Dunmore Cafe Supply,2026-04-01,Cable kit,12,18.0,0.05,205.2
+SO-50189,2,Dunmore Cafe Supply,2026-04-01,Standing mat,11,55.0,0.05,574.75
+SO-50190,1,Alder Home Goods,2026-06-18,Standing mat,12,55.0,0,660.0
+SO-50190,2,Alder Home Goods,2026-06-18,Monitor arm,8,74.0,0,592.0
+SO-50191,1,Hartley Bikes,2025-12-16,Desk lamp,12,42.0,0.05,478.8
+SO-50191,2,Hartley Bikes,2025-12-16,Notebook pack,9,9.5,0.05,81.22
+SO-50191,3,Hartley Bikes,2025-12-16,Office chair,8,189.0,0.05,1436.4
+SO-50192,1,Eastgate Hardware,2025-12-08,Desk lamp,3,42.0,0.05,119.7
+SO-50192,2,Eastgate Hardware,2025-12-08,Monitor arm,5,74.0,0.05,351.5
+SO-50192,3,Eastgate Hardware,2025-12-08,Notebook pack,10,9.5,0.05,90.25
+SO-50193,1,Fenwick Studio,2026-07-13,Notebook pack,5,9.5,0,47.5
+SO-50193,2,Fenwick Studio,2026-07-13,Monitor arm,3,74.0,0,222.0
+SO-50194,1,Juniper Books,2026-01-07,Notebook pack,9,9.5,0,85.5
+SO-50195,1,Linden Pharmacy,2026-01-29,Office chair,8,189.0,0.1,1360.8
+SO-50195,2,Linden Pharmacy,2026-01-29,Notebook pack,11,9.5,0,104.5
+SO-50195,3,Linden Pharmacy,2026-01-29,Cable kit,1,18.0,0,18.0
+SO-50196,1,Eastgate Hardware,2026-10-27,Notebook pack,8,9.5,0,76.0
+SO-50196,2,Eastgate Hardware,2026-10-27,Office chair,9,189.0,0,1701.0
+SO-50197,1,Hartley Bikes,2025-11-20,Office chair,11,189.0,0.1,1871.1
+SO-50197,2,Hartley Bikes,2025-11-20,Notebook pack,4,9.5,0.05,36.1
+SO-50197,3,Hartley Bikes,2025-11-20,Desk lamp,3,42.0,0,126.0
+SO-50198,1,Juniper Books,2026-03-04,Notebook pack,9,9.5,0,85.5
+SO-50198,2,Juniper Books,2026-03-04,Monitor arm,7,74.0,0,518.0
+SO-50198,3,Juniper Books,2026-03-04,Cable kit,10,18.0,0,180.0
+SO-50199,1,Calder & Sons,2026-09-11,Standing mat,6,55.0,0.05,313.5
+SO-50199,2,Calder & Sons,2026-09-11,Office chair,11,189.0,0,2079.0
+SO-50199,3,Calder & Sons,2026-09-11,Monitor arm,5,74.0,0.05,351.5
+SO-50200,1,Linden Pharmacy,2025-12-12,Office chair,3,189.0,0,567.0
+SO-50201,1,Birchway Outfitters,2026-01-22,Monitor arm,10,74.0,0.05,703.0
+SO-50201,2,Birchway Outfitters,2026-01-22,Desk lamp,5,42.0,0.05,199.5
+SO-50201,3,Birchway Outfitters,2026-01-22,Office chair,4,189.0,0,756.0
+SO-50202,1,Dunmore Cafe Supply,2026-04-28,Notebook pack,2,9.5,0,19.0
+SO-50202,2,Dunmore Cafe Supply,2026-04-28,Cable kit,8,18.0,0,144.0
+SO-50203,1,Hartley Bikes,2026-04-15,Desk lamp,9,42.0,0,378.0
+SO-50203,2,Hartley Bikes,2026-04-15,Cable kit,1,18.0,0.05,17.1
+SO-50204,1,Eastgate Hardware,2026-04-01,Desk lamp,2,42.0,0.05,79.8
+SO-50205,1,Islay Kitchens,2026-08-11,Monitor arm,4,74.0,0,296.0
+SO-50206,1,Alder Home Goods,2026-09-16,Standing mat,3,55.0,0.05,156.75
+SO-50206,2,Alder Home Goods,2026-09-16,Office chair,7,189.0,0.05,1256.85
+SO-50206,3,Alder Home Goods,2026-09-16,Cable kit,3,18.0,0.05,51.3
+SO-50207,1,Islay Kitchens,2026-01-22,Office chair,6,189.0,0.1,1020.6
+SO-50207,2,Islay Kitchens,2026-01-22,Cable kit,9,18.0,0.1,145.8
+SO-50208,1,Birchway Outfitters,2026-09-11,Cable kit,5,18.0,0.05,85.5
+SO-50209,1,Birchway Outfitters,2026-06-26,Desk lamp,6,42.0,0.05,239.4
+SO-50209,2,Birchway Outfitters,2026-06-26,Standing mat,9,55.0,0,495.0
+SO-50210,1,Fenwick Studio,2026-02-11,Cable kit,10,18.0,0,180.0
+SO-50210,2,Fenwick Studio,2026-02-11,Standing mat,8,55.0,0,440.0
+SO-50210,3,Fenwick Studio,2026-02-11,Monitor arm,3,74.0,0.05,210.9
+SO-50211,1,Kestrel Labs,2026-08-03,Desk lamp,10,42.0,0.05,399.0
+SO-50211,2,Kestrel Labs,2026-08-03,Cable kit,1,18.0,0,18.0
+SO-50211,3,Kestrel Labs,2026-08-03,Notebook pack,5,9.5,0,47.5
+SO-50212,1,Dunmore Cafe Supply,2026-03-23,Desk lamp,10,42.0,0.05,399.0
+SO-50212,2,Dunmore Cafe Supply,2026-03-23,Office chair,12,189.0,0.05,2154.6
+SO-50213,1,Eastgate Hardware,2025-11-06,Cable kit,8,18.0,0,144.0
+SO-50213,2,Eastgate Hardware,2025-11-06,Desk lamp,8,42.0,0.05,319.2
+SO-50213,3,Eastgate Hardware,2025-11-06,Standing mat,3,55.0,0,165.0
+SO-50214,1,Glenrose Florists,2026-08-27,Monitor arm,2,74.0,0.1,133.2
+SO-50215,1,Eastgate Hardware,2026-04-24,Cable kit,5,18.0,0.1,81.0
+SO-50216,1,Birchway Outfitters,2026-10-12,Office chair,5,189.0,0,945.0
+SO-50216,2,Birchway Outfitters,2026-10-12,Standing mat,2,55.0,0,110.0
+SO-50216,3,Birchway Outfitters,2026-10-12,Cable kit,5,18.0,0,90.0
+SO-50217,1,Alder Home Goods,2026-05-28,Notebook pack,1,9.5,0.05,9.03
+SO-50217,2,Alder Home Goods,2026-05-28,Office chair,12,189.0,0.05,2154.6
+SO-50217,3,Alder Home Goods,2026-05-28,Cable kit,12,18.0,0,216.0
+SO-50218,1,Eastgate Hardware,2026-01-30,Office chair,9,189.0,0.05,1615.95
+SO-50218,2,Eastgate Hardware,2026-01-30,Monitor arm,3,74.0,0,222.0
+SO-50219,1,Alder Home Goods,2026-06-04,Cable kit,6,18.0,0,108.0
+SO-50220,1,Birchway Outfitters,2026-09-14,Notebook pack,4,9.5,0.85,5.7
+SO-50221,1,Calder & Sons,2026-06-26,Cable kit,9,18.0,0,162.0
+SO-50221,2,Calder & Sons,2026-06-26,Notebook pack,12,9.5,0.1,102.6
+SO-50222,1,Juniper Books,2025-11-04,Monitor arm,8,74.0,0.1,532.8
+SO-50222,2,Juniper Books,2025-11-04,Standing mat,7,55.0,0,385.0
+SO-50222,3,Juniper Books,2025-11-04,Office chair,3,189.0,0.05,538.65
+SO-50223,1,Dunmore Cafe Supply,2025-12-02,Standing mat,2,55.0,0,110.0
+SO-50224,1,Islay Kitchens,2026-04-03,Cable kit,8,18.0,0.05,136.8
+SO-50224,2,Islay Kitchens,2026-04-03,Office chair,8,189.0,0,1512.0
+SO-50224,3,Islay Kitchens,2026-04-03,Notebook pack,1,9.5,0,9.5
+SO-50225,1,Calder & Sons,2025-12-12,Notebook pack,6,9.5,0,57.0
+SO-50226,1,Dunmore Cafe Supply,2026-08-14,Monitor arm,3,74.0,0,222.0
+SO-50226,2,Dunmore Cafe Supply,2026-08-14,Notebook pack,6,9.5,0,57.0
+SO-50227,1,Calder & Sons,2025-11-11,Monitor arm,3,74.0,0,222.0
+SO-50227,2,Calder & Sons,2025-11-11,Cable kit,11,18.0,0.05,188.1
+SO-50228,1,Dunmore Cafe Supply,2026-02-20,Standing mat,5,55.0,0,275.0
+SO-50228,2,Dunmore Cafe Supply,2026-02-20,Office chair,10,189.0,0,1890.0
+SO-50228,3,Dunmore Cafe Supply,2026-02-20,Notebook pack,7,9.5,0.1,59.85
+SO-50229,1,Kestrel Labs,2026-09-04,Desk lamp,2,42.0,0,84.0
+SO-50230,1,Fenwick Studio,2026-09-23,Office chair,4,189.0,0.05,718.2
+SO-50231,1,Linden Pharmacy,2026-07-24,Desk lamp,7,42.0,0.05,279.3
+SO-50232,1,Birchway Outfitters,2026-10-27,Cable kit,11,18.0,0,198.0
+SO-50232,2,Birchway Outfitters,2026-10-27,Monitor arm,4,74.0,0.05,281.2
+SO-50232,3,Birchway Outfitters,2026-10-27,Desk lamp,4,42.0,0,168.0
+SO-50233,1,Juniper Books,2026-09-18,Notebook pack,2,9.5,0,19.0
+SO-50234,1,Juniper Books,2026-07-10,Notebook pack,9,9.5,0.1,76.95
+SO-50235,1,Dunmore Cafe Supply,2025-12-26,Desk lamp,4,42.0,0.05,159.6
+SO-50236,1,Alder Home Goods,2026-04-01,Standing mat,7,55.0,0.05,365.75
+SO-50237,1,Hartley Bikes,2026-02-23,Office chair,6,189.0,0,1134.0
+SO-50237,2,Hartley Bikes,2026-02-23,Cable kit,7,18.0,0.05,119.7
+SO-50238,1,Dunmore Cafe Supply,2025-12-22,Desk lamp,5,42.0,0.05,199.5
+SO-50239,1,Birchway Outfitters,2026-03-27,Cable kit,10,18.0,0.05,171.0
+SO-50239,2,Birchway Outfitters,2026-03-27,Desk lamp,5,42.0,0,210.0
+SO-50239,3,Birchway Outfitters,2026-03-27,Notebook pack,5,9.5,0,47.5
+SO-50240,1,Juniper Books,2026-04-01,Notebook pack,4,9.5,0,38.0
+SO-50240,2,Juniper Books,2026-04-01,Monitor arm,12,74.0,0.05,843.6
+SO-50240,3,Juniper Books,2026-04-01,Office chair,10,189.0,0,1890.0
+SO-50241,1,Dunmore Cafe Supply,2026-10-15,Office chair,5,189.0,0.1,850.5
+SO-50242,1,Calder & Sons,2026-05-06,Desk lamp,2,42.0,0,84.0
+SO-50243,1,Hartley Bikes,2026-03-09,Desk lamp,10,42.0,0,420.0
+SO-50243,2,Hartley Bikes,2026-03-09,Cable kit,12,18.0,0.05,205.2
+SO-50243,3,Hartley Bikes,2026-03-09,Office chair,11,189.0,0,2079.0
+SO-50244,1,Alder Home Goods,2026-08-19,Monitor arm,12,74.0,0.05,843.6
+SO-50244,2,Alder Home Goods,2026-08-19,Standing mat,9,55.0,0.05,470.25
+SO-50244,3,Alder Home Goods,2026-08-19,Cable kit,1,18.0,0,18.0
+SO-50245,1,Eastgate Hardware,2026-08-06,Monitor arm,5,74.0,0.05,351.5
+SO-50246,1,Linden Pharmacy,2026-02-05,Standing mat,2,55.0,0.05,104.5
+SO-50247,1,Islay Kitchens,2026-02-25,Office chair,10,189.0,0,1890.0
+SO-50247,2,Islay Kitchens,2026-02-25,Monitor arm,5,74.0,0,370.0
+SO-50248,1,Islay Kitchens,2026-02-17,Monitor arm,3,74.0,0.05,210.9
+SO-50248,2,Islay Kitchens,2026-02-17,Desk lamp,7,42.0,0.05,279.3
+SO-50249,1,Alder Home Goods,2025-12-09,Desk lamp,11,42.0,0,462.0
+SO-50249,2,Alder Home Goods,2025-12-09,Monitor arm,8,74.0,0.05,562.4
+SO-50250,1,Glenrose Florists,2026-06-10,Monitor arm,11,74.0,0,814.0
+SO-50251,1,Birchway Outfitters,2026-03-25,Monitor arm,2,74.0,0,148.0
+SO-50251,2,Birchway Outfitters,2026-03-25,Standing mat,2,55.0,0,110.0
+SO-50251,3,Birchway Outfitters,2026-03-25,Office chair,9,189.0,0,1701.0
+SO-50252,1,Kestrel Labs,2026-08-27,Office chair,3,189.0,0.1,510.3
+SO-50252,2,Kestrel Labs,2026-08-27,Cable kit,6,18.0,0,108.0
+SO-50252,3,Kestrel Labs,2026-08-27,Standing mat,9,55.0,0,495.0
+SO-50253,1,Kestrel Labs,2026-01-22,Cable kit,1,18.0,0.1,16.2
+SO-50253,2,Kestrel Labs,2026-01-22,Desk lamp,12,42.0,0.05,478.8
+SO-50253,3,Kestrel Labs,2026-01-22,Monitor arm,2,74.0,0,148.0
+SO-50254,1,Alder Home Goods,2026-05-15,Office chair,4,189.0,0,756.0
+SO-50254,2,Alder Home Goods,2026-05-15,Cable kit,10,18.0,0.05,171.0
+SO-50255,1,Juniper Books,2026-06-25,Standing mat,8,55.0,0.05,418.0
+SO-50255,2,Juniper Books,2026-06-25,Notebook pack,8,9.5,0,76.0
+SO-50256,1,Juniper Books,2026-02-16,Cable kit,7,18.0,0,126.0
+SO-50257,1,Islay Kitchens,2026-02-10,Cable kit,9,18.0,0.05,153.9
+SO-50258,1,Hartley Bikes,2026-06-18,Standing mat,5,55.0,0.05,261.25
+SO-50259,1,Dunmore Cafe Supply,2025-12-02,Desk lamp,1,42.0,0.05,39.9
+SO-50259,2,Dunmore Cafe Supply,2025-12-02,Notebook pack,12,9.5,0.05,108.3
+SO-50259,3,Dunmore Cafe Supply,2025-12-02,Monitor arm,5,74.0,0.05,351.5
+SO-50260,1,Fenwick Studio,2026-07-20,Notebook pack,1,9.5,0.1,8.55
+SO-50260,2,Fenwick Studio,2026-07-20,Monitor arm,10,74.0,0,740.0
+SO-50260,3,Fenwick Studio,2026-07-20,Desk lamp,10,42.0,0.05,399.0
+SO-50261,1,Alder Home Goods,2025-11-10,Cable kit,5,18.0,0,90.0
+SO-50262,1,Hartley Bikes,2025-11-14,Cable kit,9,18.0,0.05,153.9
+SO-50262,2,Hartley Bikes,2025-11-14,Standing mat,12,55.0,0.1,594.0
+SO-50262,3,Hartley Bikes,2025-11-14,Notebook pack,12,9.5,0,114.0
+SO-50263,1,Eastgate Hardware,2026-07-28,Cable kit,6,18.0,0,108.0
+SO-50263,2,Eastgate Hardware,2026-07-28,Office chair,1,189.0,0,189.0
+SO-50263,3,Eastgate Hardware,2026-07-28,Desk lamp,10,42.0,0,420.0
+SO-50264,1,Eastgate Hardware,2026-08-13,Desk lamp,1,42.0,0.05,39.9
+SO-50264,2,Eastgate Hardware,2026-08-13,Cable kit,3,18.0,0.05,51.3
+SO-50264,3,Eastgate Hardware,2026-08-13,Standing mat,9,55.0,0,495.0
+SO-50265,1,Hartley Bikes,2026-07-13,Standing mat,1,55.0,0.05,52.25
+SO-50265,2,Hartley Bikes,2026-07-13,Cable kit,8,18.0,0,144.0
+SO-50265,3,Hartley Bikes,2026-07-13,Desk lamp,3,42.0,0,126.0
+SO-50266,1,Hartley Bikes,2026-06-10,Notebook pack,11,9.5,0.1,94.05
+SO-50266,2,Hartley Bikes,2026-06-10,Desk lamp,1,42.0,0.1,37.8
+SO-50266,3,Hartley Bikes,2026-06-10,Monitor arm,5,74.0,0.05,351.5
+SO-50267,1,Calder & Sons,2026-01-28,Notebook pack,2,9.5,0,19.0
+SO-50267,2,Calder & Sons,2026-01-28,Standing mat,12,55.0,0.1,594.0
+SO-50268,1,Islay Kitchens,2026-03-13,Standing mat,1,55.0,0,55.0
+SO-50268,2,Islay Kitchens,2026-03-13,Cable kit,9,18.0,0,162.0
+SO-50269,1,Dunmore Cafe Supply,2025-11-19,Monitor arm,9,74.0,0.05,632.7
+SO-50269,2,Dunmore Cafe Supply,2025-11-19,Notebook pack,12,9.5,0,114.0
+SO-50269,3,Dunmore Cafe Supply,2025-11-19,Standing mat,9,55.0,0,495.0
+SO-50270,1,Islay Kitchens,2026-08-20,Office chair,12,189.0,0,2268.0
+SO-50270,2,Islay Kitchens,2026-08-20,Monitor arm,7,74.0,0.05,492.1
+SO-50270,3,Islay Kitchens,2026-08-20,Notebook pack,6,9.5,0.05,54.15
+SO-50271,1,Eastgate Hardware,2026-02-09,Notebook pack,2,9.5,0,19.0
+SO-50272,1,Alder Home Goods,2026-10-15,Office chair,6,189.0,0,1134.0
+SO-50272,2,Alder Home Goods,2026-10-15,Cable kit,10,18.0,0.1,162.0
+SO-50273,1,Hartley Bikes,2026-08-26,Notebook pack,4,9.5,0.1,34.2
+SO-50273,2,Hartley Bikes,2026-08-26,Office chair,5,189.0,0.05,897.75
+SO-50274,1,Glenrose Florists,2025-12-09,Office chair,4,189.0,0.1,680.4
+SO-50275,1,Calder & Sons,2025-12-04,Cable kit,2,18.0,0,36.0
+SO-50275,2,Calder & Sons,2025-12-04,Desk lamp,4,42.0,0.1,151.2
+SO-50276,1,Alder Home Goods,2026-06-19,Office chair,5,189.0,0,945.0
+SO-50276,2,Alder Home Goods,2026-06-19,Standing mat,8,55.0,0,440.0
+SO-50276,3,Alder Home Goods,2026-06-19,Cable kit,2,18.0,0.05,34.2
+SO-50277,1,Eastgate Hardware,2025-12-19,Cable kit,6,18.0,0,108.0
+SO-50278,1,Islay Kitchens,2026-07-23,Office chair,8,189.0,0,1512.0
+SO-50278,2,Islay Kitchens,2026-07-23,Notebook pack,2,9.5,0,19.0
+SO-50279,1,Alder Home Goods,2026-04-06,Office chair,9,189.0,0.05,1615.95
+SO-50280,1,Alder Home Goods,2026-09-04,Cable kit,6,18.0,0.1,97.2
+SO-50280,2,Alder Home Goods,2026-09-04,Desk lamp,4,42.0,0.05,159.6
+SO-50281,1,Juniper Books,2026-02-04,Notebook pack,6,9.5,0.05,54.15
+SO-50282,1,Juniper Books,2025-12-23,Office chair,1,189.0,0.05,179.55
+SO-50283,1,Fenwick Studio,2026-01-12,Notebook pack,3,9.5,0.05,27.07
+SO-50284,1,Kestrel Labs,2026-01-15,Notebook pack,7,9.5,0,66.5
+SO-50284,2,Kestrel Labs,2026-01-15,Standing mat,10,55.0,0.05,522.5
+SO-50284,3,Kestrel Labs,2026-01-15,Desk lamp,12,42.0,0,504.0
+SO-50285,1,Calder & Sons,2026-05-18,Desk lamp,12,42.0,0,504.0
+SO-50285,2,Calder & Sons,2026-05-18,Cable kit,11,18.0,0,198.0
+SO-50285,3,Calder & Sons,2026-05-18,Standing mat,5,55.0,0,275.0
+SO-50286,1,Eastgate Hardware,2026-07-22,Cable kit,11,18.0,0,198.0
+SO-50286,2,Eastgate Hardware,2026-07-22,Monitor arm,4,74.0,0,296.0
+SO-50287,1,Dunmore Cafe Supply,2026-03-03,Cable kit,4,18.0,0,72.0
+SO-50288,1,Alder Home Goods,2026-07-31,Desk lamp,4,42.0,0,168.0
+SO-50289,1,Birchway Outfitters,2026-03-24,Monitor arm,2,74.0,0,148.0
+SO-50289,2,Birchway Outfitters,2026-03-24,Cable kit,4,18.0,0.05,68.4
+SO-50290,1,Calder & Sons,2026-05-21,Monitor arm,5,74.0,0,370.0
+SO-50290,2,Calder & Sons,2026-05-21,Cable kit,12,18.0,0.05,205.2
+SO-50290,3,Calder & Sons,2026-05-21,Notebook pack,4,9.5,0,38.0
+SO-50291,1,Juniper Books,2025-11-11,Monitor arm,12,74.0,0,888.0
+SO-50292,1,Birchway Outfitters,2026-07-20,Notebook pack,9,9.5,0.1,76.95
+SO-50292,2,Birchway Outfitters,2026-07-20,Office chair,11,189.0,0.1,1871.1
+SO-50292,3,Birchway Outfitters,2026-07-20,Desk lamp,7,42.0,0.05,279.3
+SO-50293,1,Alder Home Goods,2025-12-17,Monitor arm,3,74.0,0,222.0
+SO-50293,2,Alder Home Goods,2025-12-17,Desk lamp,5,42.0,0,210.0
+SO-50293,3,Alder Home Goods,2025-12-17,Office chair,10,189.0,0.05,1795.5
+SO-50294,1,Birchway Outfitters,2026-05-13,Desk lamp,9,42.0,0.05,359.1
+SO-50295,1,Birchway Outfitters,2026-01-01,Office chair,5,189.0,0.05,897.75
+SO-50295,2,Birchway Outfitters,2026-01-01,Standing mat,10,55.0,0.05,522.5
+SO-50296,1,Calder & Sons,2026-04-10,Standing mat,4,55.0,0,220.0
+SO-50297,1,Dunmore Cafe Supply,2026-06-30,Office chair,8,189.0,0.05,1436.4
+SO-50297,2,Dunmore Cafe Supply,2026-06-30,Desk lamp,11,42.0,0.05,438.9
+SO-50297,3,Dunmore Cafe Supply,2026-06-13,Cable kit,5,18.0,0,90.0
+SO-50298,1,Linden Pharmacy,2026-06-14,Monitor arm,7,74.0,0,518.0
+SO-50299,1,Linden Pharmacy,2026-09-29,Cable kit,9,18.0,0,162.0
+SO-50299,2,Linden Pharmacy,2026-09-29,Office chair,12,189.0,0,2268.0
+SO-50299,3,Linden Pharmacy,2026-09-29,Standing mat,9,55.0,0,495.0
+SO-50300,1,Alder Home Goods,2026-08-10,Monitor arm,12,74.0,0,888.0
+SO-50300,2,Alder Home Goods,2026-08-10,Cable kit,10,18.0,0,180.0
+SO-50301,1,Calder & Sons,2026-03-09,Notebook pack,5,9.5,0.05,45.12
+SO-50301,2,Calder & Sons,2026-03-09,Desk lamp,9,42.0,0.05,359.1
+SO-50302,1,Linden Pharmacy,2026-07-10,Monitor arm,2,74.0,0,148.0
+SO-50303,1,Alder Home Goods,2026-01-02,Office chair,9,189.0,0.05,1615.95
+SO-50303,2,Alder Home Goods,2026-01-02,Monitor arm,8,74.0,0.05,562.4
+SO-50303,3,Alder Home Goods,2026-01-02,Notebook pack,11,9.5,0.1,94.05
+SO-50304,1,Alder Home Goods,2026-04-29,Monitor arm,11,74.0,0.1,732.6
+SO-50304,2,Alder Home Goods,2026-04-29,Standing mat,12,55.0,0.05,627.0
+SO-50305,1,Fenwick Studio,2025-11-06,Standing mat,11,55.0,0.1,544.5
+SO-50306,1,Dunmore Cafe Supply,2026-02-25,Office chair,3,189.0,0.1,510.3
+SO-50307,1,Eastgate Hardware,2026-02-19,Cable kit,2,18.0,0.05,34.2
+SO-50308,1,Hartley Bikes,2026-07-10,Standing mat,3,55.0,0.05,156.75
+SO-50308,2,Hartley Bikes,2026-07-10,Cable kit,9,18.0,0.05,153.9
+SO-50309,1,Fenwick Studio,2026-05-26,Notebook pack,3,9.5,0.05,27.07
+SO-50309,2,Fenwick Studio,2026-05-26,Office chair,4,189.0,0.05,718.2
+SO-50310,1,Calder & Sons,2026-08-19,Office chair,10,189.0,0.05,1795.5
+SO-50311,1,Calder & Sons,2026-03-25,Standing mat,3,55.0,0.1,148.5
+SO-50311,2,Calder & Sons,2026-03-25,Monitor arm,11,74.0,0,814.0
+SO-50311,3,Calder & Sons,2026-03-25,Desk lamp,2,42.0,0,84.0
+SO-50312,1,Hartley Bikes,2025-11-05,Desk lamp,9,42.0,0,378.0
+SO-50313,1,Calder & Sons,2026-02-06,Standing mat,12,55.0,0,660.0
+SO-50313,2,Calder & Sons,2026-02-06,Cable kit,10,18.0,0,180.0
+SO-50314,1,Glenrose Florists,2025-12-11,Desk lamp,1,42.0,0.05,39.9
+SO-50314,2,Glenrose Florists,2025-12-11,Monitor arm,9,74.0,0,666.0
+SO-50315,1,Islay Kitchens,2025-11-06,Monitor arm,7,74.0,0.1,466.2
+SO-50316,1,Islay Kitchens,2026-03-02,Standing mat,4,55.0,0,220.0
+SO-50316,2,Islay Kitchens,2026-03-02,Cable kit,7,18.0,0,126.0
+SO-50316,3,Islay Kitchens,2026-03-02,Monitor arm,9,74.0,0.05,632.7
+SO-50317,1,Eastgate Hardware,2026-03-23,Standing mat,10,55.0,0.05,522.5
+SO-50318,1,Linden Pharmacy,2026-05-12,Desk lamp,9,42.0,0,378.0
+SO-50318,2,Linden Pharmacy,2026-05-12,Notebook pack,5,9.5,0.05,45.12
+SO-50318,3,Linden Pharmacy,2026-05-12,Office chair,4,189.0,0,756.0
+SO-50319,1,Islay Kitchens,2025-11-19,Standing mat,12,55.0,0,660.0
+SO-50319,2,Islay Kitchens,2025-11-19,Cable kit,8,18.0,0,144.0
+SO-50319,3,Islay Kitchens,2025-11-19,Notebook pack,4,9.5,0,38.0
+SO-50320,1,Glenrose Florists,2026-08-25,Notebook pack,2,9.5,0.05,18.05
+SO-50321,1,Linden Pharmacy,2026-02-06,Notebook pack,11,9.5,0.1,94.05
+SO-50322,1,Hartley Bikes,2026-02-13,Office chair,6,189.0,0.05,1077.3
+SO-50323,1,Dunmore Cafe Supply,2026-07-15,Cable kit,4,18.0,0,72.0
+SO-50323,2,Dunmore Cafe Supply,2026-07-15,Notebook pack,8,9.5,0,76.0
+SO-50323,3,Dunmore Cafe Supply,2026-07-15,Standing mat,10,55.0,0,550.0
+SO-50324,1,Eastgate Hardware,2026-05-04,Cable kit,11,18.0,0,198.0
+SO-50325,1,Glenrose Florists,2026-06-03,Notebook pack,6,9.5,0,57.0
+SO-50325,2,Glenrose Florists,2026-06-03,Office chair,3,189.0,0,567.0
+SO-50325,3,Glenrose Florists,2026-06-03,Monitor arm,3,74.0,0,222.0
+SO-50326,1,Juniper Books,2026-07-15,Monitor arm,11,74.0,0.05,773.3
+SO-50326,2,Juniper Books,2026-07-15,Standing mat,9,55.0,0,495.0
+SO-50326,3,Juniper Books,2026-07-15,Office chair,4,189.0,0,756.0
+SO-50327,1,Fenwick Studio,2026-07-06,Office chair,8,189.0,0.1,1360.8
+SO-50327,2,Fenwick Studio,2026-07-06,Monitor arm,7,74.0,0,518.0
+SO-50328,1,Glenrose Florists,2026-02-02,Monitor arm,10,74.0,0.05,703.0
+SO-50328,2,Glenrose Florists,2026-02-02,Standing mat,4,55.0,0.1,198.0
+SO-50329,1,Birchway Outfitters,2026-01-13,Cable kit,9,18.0,0.1,145.8
+SO-50329,2,Birchway Outfitters,2026-01-13,Monitor arm,9,74.0,0,666.0
+SO-50329,3,Birchway Outfitters,2026-01-13,Office chair,6,189.0,0.05,1077.3
+SO-50330,1,Eastgate Hardware,2026-06-17,Standing mat,1,55.0,0.05,52.25
+SO-50331,1,Calder & Sons,2026-03-16,Monitor arm,1,74.0,0.05,70.3
+SO-50332,1,Kestrel Labs,2026-10-14,Desk lamp,3,42.0,0,126.0
+SO-50333,1,Juniper Books,2026-10-15,Standing mat,8,55.0,0,440.0
+SO-50333,2,Juniper Books,2026-10-15,Desk lamp,9,42.0,0,378.0
+SO-50334,1,Eastgate Hardware,2026-09-08,Office chair,11,189.0,0,2079.0
+SO-50334,2,Eastgate Hardware,2026-09-08,Desk lamp,7,42.0,0.05,279.3
+SO-50335,1,Juniper Books,2025-12-08,Desk lamp,6,42.0,0.05,239.4
+SO-50335,2,Juniper Books,2025-12-08,Monitor arm,2,74.0,0.05,140.6
+SO-50336,1,Calder & Sons,2026-07-13,Monitor arm,8,74.0,0,592.0
+SO-50337,1,Eastgate Hardware,2026-08-26,Cable kit,11,18.0,0.05,188.1
+SO-50337,2,Eastgate Hardware,2026-08-26,Desk lamp,5,42.0,0,210.0
+SO-50337,3,Eastgate Hardware,2026-08-26,Office chair,1,189.0,0,189.0
+SO-50338,1,Hartley Bikes,2026-07-08,Standing mat,2,55.0,0.05,104.5
+SO-50338,2,Hartley Bikes,2026-07-08,Monitor arm,4,74.0,0,296.0
+SO-50338,3,Hartley Bikes,2026-07-08,Cable kit,6,18.0,0.05,102.6
+SO-50339,1,Islay Kitchens,2026-02-10,Desk lamp,8,42.0,0,336.0
+SO-50340,1,Glenrose Florists,2026-04-13,Office chair,7,189.0,0.1,1190.7
+SO-50340,2,Glenrose Florists,2026-04-13,Notebook pack,7,9.5,0,66.5
+SO-50340,3,Glenrose Florists,2026-04-13,Standing mat,2,55.0,0,110.0
+SO-50341,1,Eastgate Hardware,2026-07-28,Cable kit,10,18.0,0.05,171.0
+SO-50341,2,Eastgate Hardware,2026-07-28,Monitor arm,11,74.0,0.1,732.6
+SO-50341,3,Eastgate Hardware,2026-07-28,Standing mat,4,55.0,0.05,209.0
+SO-50342,1,Eastgate Hardware,2026-01-07,Monitor arm,1,74.0,0,74.0
+SO-50342,2,Eastgate Hardware,2026-01-07,Cable kit,8,18.0,0,144.0
+SO-50343,1,Calder & Sons,2026-02-13,Notebook pack,11,9.5,0.1,94.05
+SO-50343,2,Calder & Sons,2026-02-13,Monitor arm,1,74.0,0,74.0
+SO-50344,1,Birchway Outfitters,2026-07-17,Monitor arm,5,74.0,0,370.0
+SO-50344,2,Birchway Outfitters,2026-07-17,Notebook pack,12,9.5,0.1,102.6
+SO-50344,3,Birchway Outfitters,2026-07-17,Office chair,12,189.0,0,2268.0
+SO-50345,1,Fenwick Studio,2026-06-29,Office chair,9,189.0,0.1,1530.9
+SO-50345,2,Fenwick Studio,2026-06-29,Standing mat,5,55.0,0,275.0
+SO-50346,1,Birchway Outfitters,2026-07-10,Standing mat,6,55.0,0,330.0
+SO-50346,2,Birchway Outfitters,2026-07-10,Cable kit,3,18.0,0.1,48.6
+SO-50347,1,Alder Home Goods,2026-03-18,Monitor arm,4,74.0,0,296.0
+SO-50347,2,Alder Home Goods,2026-03-18,Desk lamp,4,42.0,0,168.0
+SO-50348,1,Eastgate Hardware,2026-05-07,Desk lamp,4,42.0,0.05,159.6
+SO-50349,1,Eastgate Hardware,2026-08-07,Office chair,7,189.0,0.05,1256.85
+SO-50349,2,Eastgate Hardware,2026-08-07,Desk lamp,11,42.0,0,462.0
+SO-50350,1,Glenrose Florists,2026-05-07,Standing mat,4,55.0,0,220.0
+SO-50350,2,Glenrose Florists,2026-05-07,Desk lamp,4,42.0,0,168.0
+SO-50351,1,Hartley Bikes,2026-09-25,Standing mat,1,55.0,0.05,52.25
+SO-50351,2,Hartley Bikes,2026-09-25,Notebook pack,9,9.5,0,85.5
+SO-50351,3,Hartley Bikes,2026-09-25,Office chair,6,189.0,0,1134.0
+SO-50352,1,Juniper Books,2025-12-03,Standing mat,8,55.0,0,440.0
+SO-50353,1,Juniper Books,2026-03-18,Monitor arm,10,74.0,0,740.0
+SO-50353,2,Juniper Books,2026-03-18,Standing mat,5,55.0,0,275.0
+SO-50354,1,Juniper Books,2026-08-03,Office chair,3,189.0,0.05,538.65
+SO-50355,1,Linden Pharmacy,2026-08-31,Cable kit,2,18.0,0,36.0
+SO-50355,2,Linden Pharmacy,2026-08-31,Notebook pack,2,9.5,0,19.0
+SO-50356,1,Fenwick Studio,2026-10-09,Desk lamp,5,42.0,0.1,189.0
+SO-50356,2,Fenwick Studio,2026-10-09,Notebook pack,5,9.5,0.05,45.12
+SO-50357,1,Fenwick Studio,2025-12-17,Notebook pack,2,9.5,0.05,18.05
+SO-50358,1,Islay Kitchens,2025-11-19,Cable kit,7,18.0,0.05,119.7
+SO-50359,1,Alder Home Goods,2025-11-13,Cable kit,7,18.0,0.1,113.4
+SO-50360,1,Kestrel Labs,2026-09-04,Standing mat,2,55.0,0.05,104.5
+SO-50360,2,Kestrel Labs,2026-09-04,Notebook pack,7,9.5,0,66.5
+SO-50361,1,Alder Home Goods,2026-03-20,Notebook pack,9,9.5,0,85.5
+SO-50361,2,Alder Home Goods,2026-03-20,Desk lamp,4,42.0,0,168.0
+SO-50362,1,Calder & Sons,2026-04-02,Desk lamp,8,42.0,0.1,302.4
+SO-50363,1,Birchway Outfitters,2026-04-20,Standing mat,11,55.0,0.1,544.5
+SO-50363,2,Birchway Outfitters,2026-04-20,Monitor arm,6,74.0,0.05,421.8
+SO-50363,3,Birchway Outfitters,2026-04-20,Cable kit,2,18.0,0,36.0
+SO-50364,1,Fenwick Studio,2026-01-27,Office chair,5,189.0,0.05,897.75
+SO-50365,1,Islay Kitchens,2026-06-05,Cable kit,7,18.0,0.1,113.4
+SO-50365,2,Islay Kitchens,2026-06-05,Desk lamp,3,42.0,0.05,119.7
+SO-50366,1,Eastgate Hardware,2026-06-25,Desk lamp,10,42.0,0.05,399.0
+SO-50366,2,Eastgate Hardware,2026-06-25,Cable kit,9,18.0,0.05,153.9
+SO-50367,1,Birchway Outfitters,2026-01-12,Cable kit,5,18.0,0.05,85.5
+SO-50367,2,Birchway Outfitters,2026-01-12,Monitor arm,4,74.0,0,296.0
+SO-50367,3,Birchway Outfitters,2026-01-12,Standing mat,4,55.0,0,220.0
+SO-50368,1,Calder & Sons,2026-08-03,Standing mat,4,55.0,0,220.0
+SO-50368,2,Calder & Sons,2026-08-03,Notebook pack,8,9.5,0.05,72.2
+SO-50368,3,Calder & Sons,2026-08-03,Desk lamp,2,42.0,0.1,75.6
+SO-50369,1,Calder & Sons,2026-03-11,Office chair,5,189.0,0.05,897.75
+SO-50370,1,Glenrose Florists,2026-07-15,Cable kit,10,18.0,0.05,171.0
+SO-50371,1,Kestrel Labs,2026-01-01,Cable kit,5,18.0,0,90.0
+SO-50371,2,Kestrel Labs,2026-01-01,Notebook pack,9,9.5,0.05,81.22
+SO-50371,3,Kestrel Labs,2026-01-01,Desk lamp,3,42.0,0.05,119.7
+SO-50372,1,Glenrose Florists,2026-05-01,Cable kit,8,18.0,0,144.0
+SO-50373,1,Glenrose Florists,2025-12-12,Office chair,3,189.0,0.05,538.65
+SO-50373,2,Glenrose Florists,2025-12-12,Notebook pack,5,9.5,0.1,42.75
+SO-50374,1,Calder & Sons,2026-09-30,Desk lamp,2,42.0,0,84.0
+SO-50375,1,Calder & Sons,2025-11-04,Monitor arm,4,74.0,0.05,281.2
+SO-50375,2,Calder & Sons,2025-11-04,Office chair,4,189.0,0,756.0
+SO-50375,3,Calder & Sons,2025-11-04,Cable kit,5,18.0,0,90.0
+SO-50376,1,Kestrel Labs,2026-08-28,Cable kit,9,18.0,0.05,153.9
+SO-50376,2,Kestrel Labs,2026-08-28,Office chair,5,189.0,0,945.0
+SO-50377,1,Fenwick Studio,2026-09-07,Monitor arm,8,74.0,0,592.0
+SO-50378,1,Glenrose Florists,2026-05-18,Cable kit,3,18.0,0,54.0
+SO-50378,2,Glenrose Florists,2026-05-18,Notebook pack,8,9.5,0.05,72.2
+SO-50379,1,Birchway Outfitters,2026-10-27,Monitor arm,3,74.0,0,222.0
+SO-50380,1,Alder Home Goods,2026-05-04,Monitor arm,2,74.0,0,148.0
+SO-50381,1,Fenwick Studio,2026-02-13,Desk lamp,4,42.0,0.05,159.6
+SO-50381,2,Fenwick Studio,2026-02-13,Monitor arm,8,74.0,0.1,532.8
+SO-50381,3,Fenwick Studio,2026-02-13,Notebook pack,8,9.5,0,76.0
+SO-50382,1,Birchway Outfitters,2026-01-27,Desk lamp,5,42.0,0,210.0
+SO-50383,1,Calder & Sons,2025-12-22,Office chair,6,189.0,0,1134.0
+SO-50383,2,Calder & Sons,2025-12-22,Standing mat,9,55.0,0,495.0
+SO-50383,3,Calder & Sons,2025-12-22,Monitor arm,8,74.0,0,592.0
+SO-50384,1,Alder Home Goods,2026-03-18,Office chair,3,189.0,0,567.0
+SO-50385,1,Fenwick Studio,2026-07-08,Notebook pack,6,9.5,0.05,54.15
+SO-50386,1,Islay Kitchens,2025-12-10,Standing mat,2,55.0,0.1,99.0
+SO-50386,2,Islay Kitchens,2025-12-10,Desk lamp,6,42.0,0.05,239.4
+SO-50387,1,Eastgate Hardware,2026-05-01,Desk lamp,9,42.0,0,378.0
+SO-50388,1,Calder & Sons,2026-08-13,Cable kit,6,18.0,0.1,97.2
+SO-50388,2,Calder & Sons,2026-08-13,Monitor arm,9,74.0,0,666.0
+SO-50389,1,Glenrose Florists,2026-07-13,Cable kit,1,18.0,0,18.0
+SO-50389,2,Glenrose Florists,2026-07-13,Office chair,5,189.0,0,945.0
+SO-50390,1,Islay Kitchens,2026-03-27,Desk lamp,4,42.0,0,168.0
+SO-50391,1,Birchway Outfitters,2026-04-17,Monitor arm,6,74.0,0,444.0
+SO-50391,2,Birchway Outfitters,2026-04-17,Office chair,9,189.0,0,1701.0
+SO-50391,3,Birchway Outfitters,2026-04-17,Desk lamp,9,42.0,0,378.0
+SO-50392,1,Glenrose Florists,2026-04-06,Desk lamp,12,42.0,0.1,453.6
+SO-50392,2,Glenrose Florists,2026-04-06,Monitor arm,4,74.0,0,296.0
+SO-50392,3,Glenrose Florists,2026-04-06,Notebook pack,6,9.5,0,57.0
+SO-50393,1,Fenwick Studio,2026-08-28,Notebook pack,10,9.5,0.1,85.5
+SO-50393,2,Fenwick Studio,2026-08-28,Monitor arm,4,74.0,0,296.0
+SO-50393,3,Fenwick Studio,2026-08-28,Cable kit,2,18.0,0.1,32.4
+SO-50394,1,Juniper Books,2026-10-20,Monitor arm,5,74.0,0,370.0
+SO-50394,2,Juniper Books,2026-10-20,Notebook pack,3,9.5,0,28.5
+SO-50394,3,Juniper Books,2026-10-20,Cable kit,6,18.0,0,108.0
+SO-50395,1,Kestrel Labs,2026-04-08,Standing mat,7,55.0,0,385.0
+SO-50396,1,Fenwick Studio,2026-06-05,Office chair,10,189.0,0,1890.0
+SO-50397,1,Calder & Sons,2025-12-17,Cable kit,12,18.0,0.05,205.2
+SO-50397,2,Calder & Sons,2025-12-17,Monitor arm,5,74.0,0,370.0
+SO-50398,1,Juniper Books,2025-11-25,Notebook pack,3,9.5,0,28.5
+SO-50399,1,Calder & Sons,2026-09-02,Desk lamp,1,42.0,0.05,39.9
+SO-50399,2,Calder & Sons,2026-09-02,Monitor arm,2,74.0,0.05,140.6
+SO-50400,1,Islay Kitchens,2026-02-02,Desk lamp,11,42.0,0.1,415.8
+SO-50400,2,Islay Kitchens,2026-02-02,Cable kit,10,18.0,0.1,162.0
+SO-50400,3,Islay Kitchens,2026-02-02,Standing mat,10,55.0,0.1,495.0
+SO-50401,1,Dunmore Cafe Supply,2026-02-02,Office chair,4,189.0,0,756.0
+SO-50401,2,Dunmore Cafe Supply,2026-02-02,Monitor arm,4,74.0,0,296.0
+SO-50402,1,Dunmore Cafe Supply,2026-06-03,Office chair,3,189.0,0,567.0
+SO-50402,2,Dunmore Cafe Supply,2026-06-03,Desk lamp,5,42.0,0,210.0
+SO-50403,1,Birchway Outfitters,2026-05-04,Cable kit,8,18.0,0,144.0
+SO-50404,1,Glenrose Florists,2026-02-13,Office chair,10,189.0,0,1890.0
+SO-50405,1,Juniper Books,2026-09-22,Cable kit,3,18.0,0,54.0
+SO-50406,1,Glenrose Florists,2026-09-04,Notebook pack,2,9.5,0,19.0
+SO-50407,1,Alder Home Goods,2026-03-20,Notebook pack,1,9.5,0.05,9.03
+SO-50407,2,Alder Home Goods,2026-03-20,Office chair,6,189.0,0,1134.0
+SO-50407,3,Alder Home Goods,2026-03-20,Monitor arm,12,74.0,0.05,843.6
+SO-50408,1,Birchway Outfitters,2026-07-23,Notebook pack,11,9.5,0.05,99.27
+SO-50408,2,Birchway Outfitters,2026-07-23,Standing mat,3,55.0,0,165.0
+SO-50408,3,Birchway Outfitters,2026-07-23,Cable kit,4,18.0,0.05,68.4
+SO-50409,1,Hartley Bikes,2026-01-08,Monitor arm,3,74.0,0.05,210.9
+SO-50409,2,Hartley Bikes,2026-01-08,Notebook pack,11,9.5,0,104.5
+SO-50410,1,Calder & Sons,2026-01-15,Cable kit,2,18.0,0,36.0
+SO-50411,1,Eastgate Hardware,2026-06-25,Monitor arm,1,74.0,0.05,70.3
+SO-50411,2,Eastgate Hardware,2026-06-25,Standing mat,12,55.0,0,660.0
+SO-50412,1,Fenwick Studio,2026-04-30,Notebook pack,3,9.5,0,28.5
+SO-50413,1,Juniper Books,2026-01-15,Monitor arm,10,74.0,0,740.0
+SO-50414,1,Kestrel Labs,2025-12-11,Office chair,11,189.0,0.05,1975.05
+SO-50414,2,Kestrel Labs,2025-12-11,Cable kit,9,18.0,0.05,153.9
+SO-50414,3,Kestrel Labs,2025-12-11,Monitor arm,5,74.0,0.05,351.5
+SO-50415,1,Birchway Outfitters,2026-08-12,Office chair,8,189.0,0,1512.0
+SO-50415,2,Birchway Outfitters,2026-08-12,Cable kit,11,18.0,0,198.0
+SO-50415,3,Birchway Outfitters,2026-08-12,Desk lamp,3,42.0,0.05,119.7
+SO-50416,1,Hartley Bikes,2026-10-08,Desk lamp,4,42.0,0.05,159.6
+SO-50416,2,Hartley Bikes,2026-10-08,Office chair,7,189.0,0,1323.0
+SO-50416,3,Hartley Bikes,2026-10-08,Standing mat,9,55.0,0.05,470.25
+SO-50417,1,Hartley Bikes,2026-02-24,Office chair,4,189.0,0,756.0
+SO-50417,2,Hartley Bikes,2026-02-24,Cable kit,4,18.0,0.1,64.8
+SO-50418,1,Dunmore Cafe Supply,2026-07-29,Monitor arm,2,74.0,0.05,140.6
+SO-50419,1,Hartley Bikes,2026-01-16,Cable kit,9,18.0,0,162.0
+SO-50420,1,Hartley Bikes,2026-07-21,Notebook pack,9,9.5,0.1,76.95
+SO-50421,1,Alder Home Goods,2026-01-26,Cable kit,7,18.0,0,126.0
+SO-50422,1,Fenwick Studio,2026-04-09,Notebook pack,4,9.5,0,38.0
+SO-50422,2,Fenwick Studio,2026-04-09,Office chair,4,189.0,0,756.0
+SO-50423,1,Hartley Bikes,2026-04-01,Standing mat,8,55.0,0.1,396.0
+SO-50424,1,Alder Home Goods,2025-11-25,Monitor arm,8,74.0,0.05,562.4
+SO-50424,2,Alder Home Goods,2025-11-25,Notebook pack,1,9.5,0.05,9.03
+SO-50424,3,Alder Home Goods,2025-11-25,Desk lamp,7,42.0,0.05,279.3
+SO-50425,1,Glenrose Florists,2026-04-10,Notebook pack,1,9.5,0,9.5
+SO-50426,1,Glenrose Florists,2026-10-14,Desk lamp,4,42.0,0.1,151.2
+SO-50426,2,Glenrose Florists,2026-10-14,Notebook pack,2,9.5,0.05,18.05
+SO-50426,3,Glenrose Florists,2026-10-14,Standing mat,8,55.0,0,440.0
+SO-50427,1,Dunmore Cafe Supply,2026-10-02,Desk lamp,2,42.0,0,84.0
+SO-50427,2,Dunmore Cafe Supply,2026-10-02,Standing mat,11,55.0,0,605.0
+SO-50427,3,Dunmore Cafe Supply,2026-10-02,Monitor arm,6,74.0,0,444.0
+SO-50428,1,Glenrose Florists,2025-11-05,Standing mat,1,55.0,0.05,52.25
+SO-50428,2,Glenrose Florists,2025-11-05,Monitor arm,7,74.0,0.05,492.1
+SO-50429,1,Birchway Outfitters,2026-06-03,Cable kit,5,18.0,0,90.0
+SO-50429,2,Birchway Outfitters,2026-06-03,Desk lamp,7,42.0,0.1,264.6
+SO-50430,1,Birchway Outfitters,2026-05-20,Monitor arm,3,74.0,0,222.0
+SO-50430,2,Birchway Outfitters,2026-05-20,Cable kit,1,18.0,0,18.0
+SO-50430,3,Birchway Outfitters,2026-05-20,Desk lamp,6,42.0,0.05,239.4
+SO-50431,1,Alder Home Goods,2026-08-13,Standing mat,3,55.0,0.05,156.75
+SO-50431,2,Alder Home Goods,2026-08-13,Monitor arm,1,74.0,0.05,70.3
+SO-50432,1,Birchway Outfitters,2026-02-19,Desk lamp,10,42.0,0.1,378.0
+SO-50433,1,Islay Kitchens,2026-03-18,Desk lamp,6,42.0,0,252.0
+SO-50433,2,Islay Kitchens,2026-03-18,Standing mat,7,55.0,0,385.0
+SO-50434,1,Hartley Bikes,2026-08-14,Notebook pack,2,9.5,0.05,18.05
+SO-50434,2,Hartley Bikes,2026-08-14,Desk lamp,5,42.0,0.1,189.0
+SO-50434,3,Hartley Bikes,2026-08-14,Standing mat,6,55.0,0,330.0
+SO-50435,1,Linden Pharmacy,2026-05-28,Monitor arm,11,74.0,0,814.0
+SO-50435,2,Linden Pharmacy,2026-05-28,Desk lamp,5,42.0,0.1,189.0
+SO-50436,1,Juniper Books,2025-11-07,Notebook pack,6,9.5,0.1,51.3
+SO-50437,1,Birchway Outfitters,2026-08-05,Notebook pack,11,9.5,0,104.5
+SO-50437,2,Birchway Outfitters,2026-08-05,Desk lamp,5,42.0,0,210.0
+SO-50438,1,Alder Home Goods,2026-08-24,Standing mat,3,55.0,0,165.0
+SO-50438,2,Alder Home Goods,2026-08-24,Monitor arm,7,74.0,0,518.0
+SO-50438,3,Alder Home Goods,2026-08-24,Desk lamp,6,42.0,0,252.0
+SO-50439,1,Linden Pharmacy,2026-10-08,Cable kit,1,18.0,0,18.0
+SO-50439,2,Linden Pharmacy,2026-10-08,Office chair,12,189.0,0,2268.0
+SO-50439,3,Linden Pharmacy,2026-10-08,Notebook pack,1,9.5,0.05,9.03
+SO-50440,1,Calder & Sons,2025-11-12,Office chair,11,189.0,0.05,1975.05
+SO-50441,1,Calder & Sons,2026-06-26,Monitor arm,9,74.0,0.1,599.4
+SO-50441,2,Calder & Sons,2026-06-26,Office chair,4,189.0,0,756.0
+SO-50441,3,Calder & Sons,2026-06-26,Cable kit,3,18.0,0,54.0
+SO-50442,1,Fenwick Studio,2026-02-05,Notebook pack,6,9.5,0.05,54.15
+SO-50443,1,Fenwick Studio,2026-07-24,Desk lamp,6,42.0,0,252.0
+SO-50443,2,Fenwick Studio,2026-07-24,Cable kit,4,18.0,0,72.0
+SO-50443,3,Fenwick Studio,2026-07-24,Notebook pack,3,9.5,0,28.5
+SO-50444,1,Calder & Sons,2026-04-03,Office chair,6,189.0,0.05,1077.3
+SO-50444,2,Calder & Sons,2026-04-03,Monitor arm,4,74.0,0.05,281.2
+SO-50445,1,Alder Home Goods,2026-09-24,Monitor arm,12,74.0,0.05,843.6
+SO-50445,2,Alder Home Goods,2026-09-24,Cable kit,4,18.0,0,72.0
+SO-50445,3,Alder Home Goods,2026-09-24,Notebook pack,10,9.5,0.05,90.25
+SO-50446,1,Kestrel Labs,2026-03-09,Office chair,8,189.0,0,1512.0
+SO-50447,1,Kestrel Labs,2026-10-09,Monitor arm,5,74.0,0.1,333.0
+SO-50447,2,Kestrel Labs,2026-10-09,Standing mat,6,55.0,0.1,297.0
+SO-50448,1,Juniper Books,2026-07-24,Desk lamp,4,42.0,0.05,159.6
+SO-50449,1,Calder & Sons,2026-08-11,Monitor arm,6,74.0,0.05,421.8
+SO-50450,1,Birchway Outfitters,2026-01-21,Desk lamp,5,42.0,0,210.0
+SO-50451,1,Islay Kitchens,2026-09-16,Standing mat,9,55.0,0,495.0
+SO-50451,2,Islay Kitchens,2026-09-16,Notebook pack,7,9.5,0.05,63.17
+SO-50452,1,Dunmore Cafe Supply,2026-03-03,Notebook pack,2,9.5,0,19.0
+SO-50452,2,Dunmore Cafe Supply,2026-03-03,Standing mat,5,55.0,0,275.0
+SO-50452,3,Dunmore Cafe Supply,2026-03-03,Cable kit,4,18.0,0.05,68.4
+SO-50453,1,Dunmore Cafe Supply,2025-11-13,Monitor arm,12,74.0,0.05,843.6
+SO-50453,2,Dunmore Cafe Supply,2025-11-13,Cable kit,11,18.0,0.05,188.1
+SO-50453,3,Dunmore Cafe Supply,2025-11-13,Desk lamp,5,42.0,0,210.0
+SO-50454,1,Eastgate Hardware,2026-04-28,Notebook pack,11,9.5,0.05,99.27
+SO-50454,2,Eastgate Hardware,2026-04-28,Cable kit,8,18.0,0,144.0
+SO-50455,1,Kestrel Labs,2025-11-12,Cable kit,7,18.0,0.05,119.7
+SO-50455,2,Kestrel Labs,2025-11-12,Standing mat,4,55.0,0.1,198.0
+SO-50455,3,Kestrel Labs,2025-11-12,Desk lamp,3,42.0,0,126.0
+SO-50349,9,Eastgate Hardware,2026-08-07,Desk lamp,11,42.0,0,462.0

@@ -1,6 +1,6 @@
 import type { PackCheck, Role } from "./types";
 
-/** Roles and checks several packs share, defined once. */
+/** Role and check builders the packs share, defined once. */
 
 export const role = (id: string, label: string, names: RegExp, extra: Partial<Role> = {}): Role => ({
   id,
@@ -20,15 +20,7 @@ export const ROLES = {
       required: true,
     },
   ),
-  invoice: role("invoice", "Invoice number", /invoice_?(no|num|number|id)?$|^bill_?(no|id)$/i),
-  invoiceDate: role("invoice_date", "Invoice date", /invoice_date|bill_date|^date$/i, {
-    type: "date",
-    required: true,
-  }),
-  dueDate: role("due_date", "Due date", /due_date|^due$/i, { type: "date" }),
   customer: role("customer", "Customer", /customer|client|account_name|buyer/i),
-  vendor: role("vendor", "Vendor", /vendor|supplier|payee|creditor/i, { required: true }),
-  category: role("category", "Category", /category|expense_type|cost_type|^gl_?code$/i),
 } as const;
 
 export const ofRole = (id: string, label: string, base: Role, extra: Partial<Role> = {}): Role => ({
@@ -47,11 +39,18 @@ export const benfordCheck = (amountRole: string): PackCheck => ({
   args: (c) => ({ table: table(c), column: c.map[amountRole] }),
 });
 
-export const outlierCheck = (title: string, valueRole: string): PackCheck => ({
+/**
+ * The modified z-score on one role's column. With `groupRole` mapped, each value is scored against its own
+ * group's values (a unit price against the same product's prices); without it, against the whole column.
+ */
+export const outlierCheck = (title: string, valueRole: string, groupRole?: string): PackCheck => ({
   title,
   tool: "modified_z",
   needs: [valueRole],
-  args: (c) => ({ table: table(c), column: c.map[valueRole] }),
+  args: (c) => {
+    const group = groupRole ? c.map[groupRole] : undefined;
+    return { table: table(c), column: c.map[valueRole], ...(group ? { group } : {}) };
+  },
 });
 
 export const ruleCheck = (

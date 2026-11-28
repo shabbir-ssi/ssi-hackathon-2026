@@ -5,7 +5,7 @@ import { notApplicable, output, type Hit, type Tool } from "../tools/types";
 import { codesOf, numericView, shapeOf } from "../tools/views";
 
 /**
- * Discovery detectors (spec §10.5): rules nobody declared, found from the data itself. `conditional_constant`
+ * Discovery detectors (spec §5.9.8): rules nobody declared, found from the data itself. `conditional_constant`
  * finds a column coded two ways; `arithmetic_identity` finds a column that should be a + b or a × b.
  */
 

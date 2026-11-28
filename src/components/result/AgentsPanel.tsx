@@ -1,53 +1,113 @@
+import { Suspense, type ReactNode } from "react";
+import { BarChart } from "@/components/charts/BarChart";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { NODES } from "@/server/workflows/graph";
+import { Stat } from "@/components/ui/Stat";
+import { BAND_LABEL, escalated, hasSystem1, WHO_LABEL, WHO_TONE, whoDid } from "./badges";
 import { DetailRow } from "./DetailRow";
 import { callDetail, modelName } from "./feed-detail";
+import { KeyBudget } from "./KeyBudget";
 import { seconds, usd, type StepRow } from "./types";
 
 /**
- * Who did what: the agent graph (from graph.ts, so it can't drift) and the timeline of this run's calls.
- * Each call opens like an activity row: the agent's reply, or the error of a failed attempt, with its usage.
+ * The Agents panel (spec §5.6, AC-58): the agent graph from graph.ts (`graph`), every step with who did it
+ * (System 1, Haiku, Sonnet or code), its band, model, tokens, cost and time, opening to the same detail as the
+ * live view, and the run's totals for cost and tokens. The System 1 badge appears only when such steps exist.
  */
+export function WhoBadge({ step }: { step: StepRow }) {
+  const who = whoDid(step);
+  return <Badge tone={WHO_TONE[who]}>{WHO_LABEL[who]}</Badge>;
+}
+
+function System1Chips({ step }: { step: StepRow }) {
+  if (whoDid(step) !== "system1") return null;
+  return (
+    <>
+      {step.band ? <Badge tone="warn">{BAND_LABEL[step.band] ?? step.band}</Badge> : null}
+      {step.byClaude ? <span className="text-xs text-muted">answered by Claude</span> : null}
+    </>
+  );
+}
+
 function CallSummary({ step }: { step: StepRow }) {
   const retry = step.attempt !== undefined && step.attempt > 1 ? ` · attempt ${step.attempt}` : "";
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-      <span className="min-w-0 flex-1 basis-40 first-letter:uppercase">
-        {step.agent.replaceAll("_", " ")}
+      <span className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-1.5">
+        <WhoBadge step={step} />
+        <span className="first-letter:uppercase">{step.agent.replaceAll("_", " ")}</span>
         <span className="text-xs text-muted">
-          {step.model ? ` · ${modelName(step.model)}` : ""}
+          {step.model ? modelName(step.model) : ""}
           {retry}
+          {escalated(step) ? " · escalated to Sonnet" : ""}
         </span>
+        <System1Chips step={step} />
       </span>
       <span className="tabular font-mono text-xs text-muted">
         {(step.tokensIn + step.tokensOut).toLocaleString("en-US")} tok · {usd(step.costUsd)} ·{" "}
         {seconds(step.ms)}
       </span>
-      <Badge tone={step.ok ? "model" : "warn"}>{step.ok ? "ok" : "failed attempt"}</Badge>
+      {step.ok ? null : <Badge tone="warn">failed attempt</Badge>}
     </span>
   );
 }
 
-export function AgentsPanel({ steps, rationale }: { steps: StepRow[]; rationale: string | null }) {
-  const calls = steps.filter((s) => s.model);
+function Totals({ calls, costUsd }: { calls: StepRow[]; costUsd: number }) {
+  const tokensIn = calls.reduce((n, s) => n + s.tokensIn, 0);
+  const tokensOut = calls.reduce((n, s) => n + s.tokensOut, 0);
+  const byAgent = new Map<string, number>();
+  for (const s of calls) byAgent.set(s.agent, (byAgent.get(s.agent) ?? 0) + s.costUsd);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Calls" value={calls.length} />
+        <Stat label="Input tokens" value={tokensIn.toLocaleString("en-US")} />
+        <Stat label="Output tokens" value={tokensOut.toLocaleString("en-US")} />
+        <Stat label="Cost of this audit" value={usd(costUsd)} hint="cap $1.00" />
+      </div>
+      {byAgent.size > 0 ? (
+        <Card title="Cost by agent">
+          <BarChart
+            label="Cost by agent in US dollars"
+            data={[...byAgent].map(([label, value]) => ({ label: label.replaceAll("_", " "), value }))}
+          />
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+function Legend({ steps }: { steps: StepRow[] }) {
+  const kinds = hasSystem1(steps)
+    ? (["system1", "haiku", "sonnet", "code"] as const)
+    : (["haiku", "sonnet", "code"] as const);
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      Who did each step:
+      {kinds.map((k) => (
+        <Badge key={k} tone={WHO_TONE[k]}>
+          {WHO_LABEL[k]}
+        </Badge>
+      ))}
+    </p>
+  );
+}
+
+export function AgentsPanel({
+  steps,
+  costUsd,
+  graph,
+}: {
+  steps: StepRow[];
+  costUsd: number;
+  graph: ReactNode;
+}) {
+  const calls = steps.filter((s) => s.model || whoDid(s) === "system1");
   return (
     <div className="space-y-4">
-      <Card title="Audit pipeline">
-        <ol className="space-y-1.5 text-sm">
-          {NODES.filter((n) => n.flow === "audit").map((n, i) => (
-            <li key={n.id} className="flex flex-wrap items-center gap-2">
-              <span className="tabular w-5 text-right text-xs text-muted">{i + 1}</span>
-              <span>{n.label}</span>
-              <Badge tone={n.kind === "agent" ? "model" : "code"}>
-                {n.kind === "agent" ? `agent · ${n.model}` : "code"}
-              </Badge>
-            </li>
-          ))}
-        </ol>
-        {rationale ? <p className="mt-3 text-sm text-muted">Orchestrator: {rationale}</p> : null}
-      </Card>
-      <Card title="Calls in this run">
+      <Legend steps={steps} />
+      {graph}
+      <Card title="Steps in this run">
         {calls.length === 0 ? (
           <p className="text-sm text-muted">No model calls were needed.</p>
         ) : (
@@ -60,6 +120,10 @@ export function AgentsPanel({ steps, rationale }: { steps: StepRow[]; rationale:
           </ol>
         )}
       </Card>
+      <Totals calls={calls} costUsd={costUsd} />
+      <Suspense fallback={null}>
+        <KeyBudget />
+      </Suspense>
     </div>
   );
 }

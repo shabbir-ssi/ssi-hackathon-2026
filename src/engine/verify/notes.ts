@@ -1,7 +1,7 @@
 import { ground, type Values } from "../grounding/grounding";
 
 /**
- * AI text and numbers (spec §10.2, AC-41). Everything the AI says in its own words (a finding's statement,
+ * AI text and numbers (spec §5.3, AC-22). Everything the AI says in its own words (a finding's statement,
  * a note, an interpretation, a reason) may carry only the placeholders code offered. A text with any other
  * number goes back to the agent once to be restated without it; if the number is still there the text is
  * withheld and replaced by a fixed sentence, so the number is never stored or shown.

@@ -28,7 +28,13 @@ export const reporter = defineAgent<ReporterInput, Report>({
   role: "reporter",
   schema: reportSchema,
   system: system(
-    "Write the audit report for a busy manager. headline: one sentence of at most 15 words on the most important result. summary: at most 150 words, most severe verified findings first, each statement tied to a result; a result whose mark is not `verified` is the AI's reading that code could not confirm, so say so when you mention one. cleanBill: one sentence on what code checked and found in order, using the coverage placeholders. analysis: at most 120 words on what the analysis placeholders show about the file (size, the outcome, the strongest relationship); associations, never causes. When you need a number use one of the offered placeholders exactly, never digits. Describe results by what they are, never by their ids (f1, a1…). Say plainly when the file looks clean. questions: three questions worth asking about this data next. If feedback is given, fix what it lists.",
+    `Write the audit report for a busy manager, in plain words.
+- headline: one sentence of at most 15 words on the most important verified result.
+- summary: at most 120 words on the verified results only (mark "verified"), most severe first; results are listed in that order. Name at most the ten most severe; give any others as counts by severity with the count placeholders. No sentences about the report itself. Say what each one means for the business ("one journal entry is out of balance", "two orders were entered twice"), never the check's wording such as "row(s) break the rule". Use a finding's hits placeholder only as a count of rows or records. When a metric shows the size of a problem (for example the net balance of a ledger that does not balance), give it. Results whose mark is not "verified" are shown to the reader on their own, so leave them out of the summary. Say plainly when there are no verified findings.
+- cleanBill: one sentence from the coverage placeholders, in this form: "Code planned {{coverage.checks}} checks: {{coverage.passed}} ran and found nothing, {{coverage.flagged}} flagged something and {{coverage.not_run}} could not run."
+- analysis: at most 80 words on what the analysis placeholders show (the file's size, the outcome, the most related pair). A relationship is an association, never a cause. State only what a placeholder shows; no general remarks.
+- questions: three questions worth asking about this data next.
+Every sentence must follow from the results and placeholders given: no causes, no guesses, no judgement of a person. When you need a number use one of the offered placeholders exactly, never digits. Describe results by what they are, never by their ids (f1, a1…). If feedback is given, fix what it lists.`,
   ),
   prompt: ({ domain, results, placeholders, feedback }) =>
     [

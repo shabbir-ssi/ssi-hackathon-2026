@@ -37,6 +37,14 @@ export function costUsd(tier: Tier, usage: Usage): number {
   return Math.round(raw * 1e6) / 1e6;
 }
 
+/** TypeSafe Jev (spec §5.10.6): USD per million input tokens; output tokens are free. */
+export const JEV_INPUT_PRICE = 0.042;
+
+/** Cost of one Jev request from its `usage.input_tokens`, rounded to a millionth of a dollar. */
+export function jevCostUsd(inputTokens: number): number {
+  return Math.round(Math.max(inputTokens, 0) * JEV_INPUT_PRICE * PER_TOKEN * 1e6) / 1e6;
+}
+
 /** Worst case for a call before it is made: every prompt token uncached and the full output allowance. */
 export function worstCaseUsd(tier: Tier, promptChars: number, maxOutputTokens: number): number {
   return costUsd(tier, { inputTokens: Math.ceil(promptChars / 3), outputTokens: maxOutputTokens });

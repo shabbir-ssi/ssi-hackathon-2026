@@ -5,7 +5,7 @@ import { parseFile } from "@/engine/parse";
 import { createCaller } from "@/server/ai/provider";
 import { RunBudget } from "@/server/budget/run-budget";
 import { auditPipeline } from "@/server/workflows/audit";
-import { auditReplies, PAYABLES_CUBE } from "./harness/audit-replies";
+import { auditReplies, SALES_CUBE } from "./harness/audit-replies";
 import { auditSnapshot, loadSnapshot } from "./harness/hr-snapshot-audit";
 import { recordedModels } from "./harness/recorded";
 import { writeResult } from "./record";
@@ -18,10 +18,10 @@ import { writeResult } from "./record";
 const RUNS = 5;
 
 async function audit() {
-  const bytes = readFileSync(join(import.meta.dirname, "fixtures", "domains", "payables", "invoices.csv"));
-  const dataset = await parseFile(new Uint8Array(bytes), "invoices.csv");
+  const bytes = readFileSync(join(import.meta.dirname, "..", "samples", "sources", "sales-orders.csv"));
+  const dataset = await parseFile(new Uint8Array(bytes), "sales-orders.csv");
   const call = createCaller({
-    models: recordedModels(auditReplies({ pack: "payables", cube: PAYABLES_CUBE })),
+    models: recordedModels(auditReplies({ pack: "sales-orders", cube: SALES_CUBE })),
     budget: new RunBudget(0.5),
   });
   const { result } = await auditPipeline({ call, emit: async () => undefined, asOf: "2026-11-27" }, dataset);
@@ -84,7 +84,7 @@ afterAll(() => {
     passed: summary.includes(": 1 fact-sheet hash, 1 accepted") && snapshotPassed,
     summary: `${summary}; HR snapshot, ${snapshotSummary}`,
     cases: [
-      { name: "payables", passed: true, detail: summary },
+      { name: "sales-orders", passed: true, detail: summary },
       { name: "hr-snapshot", passed: snapshotPassed, detail: snapshotSummary },
     ],
   });

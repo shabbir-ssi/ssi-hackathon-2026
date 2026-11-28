@@ -2,7 +2,7 @@ import type { Cell } from "@/engine/dataset/types";
 import { csv, evenSpread, int, normal, pick, rng, sample, type Random } from "./shared";
 
 /**
- * The fictional HR snapshot (spec §10.9, AC-44): one row per person at one point in time, no date column.
+ * The fictional HR snapshot (spec §5.9.11, AC-25): one row per person at one point in time, no date column.
  * Every name and value is invented. The defects below are planted on purpose and counted here, by the
  * generator, so the eval compares the tools with counts they did not produce.
  */

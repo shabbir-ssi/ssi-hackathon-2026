@@ -23,3 +23,16 @@ export function verdictLabel(answer: Pick<Answer, "verifiedBy" | "path" | "inter
   const path = onePath(answer);
   return path ? `${BASE[answer.verifiedBy]} (${PATH[path]})` : BASE[answer.verifiedBy];
 }
+
+/**
+ * The route chip (spec §5.6): what System 1's router decided and who answered it. Null for answers without a
+ * router judgement (cached before the router, or a question code refused first).
+ */
+export function routeLabel(answer: Pick<Answer, "route">): string | null {
+  const j = answer.route?.[0];
+  if (!j) return null;
+  const by = j.source === "jev" ? "Jev" : "Claude";
+  if (j.band === "act" && j.answer === "go") return `Router: go, straight to the two keys · by ${by}`;
+  const what = j.band === "act" ? "no go" : "unsure";
+  return `Router: ${what}, checked by the question guard · by ${by}`;
+}

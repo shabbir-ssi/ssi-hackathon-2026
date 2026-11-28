@@ -1,5 +1,5 @@
 /**
- * Writes the fictional HR snapshot fixture (spec §10.9) and its expected results:
+ * Writes the fictional HR snapshot fixture (spec §5.9.11) and its expected results:
  * evals/fixtures/domains/hr-snapshot/staff_snapshot.csv and expected.json.
  *
  *   bun evals/build-hr-snapshot.ts

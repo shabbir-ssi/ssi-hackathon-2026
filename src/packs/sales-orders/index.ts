@@ -35,6 +35,7 @@ export const salesOrders: Pack = {
     role("order", "Order number", /order_?(no|num|number|id)$|^order$/i, { required: true }),
     ofRole("customer", "Customer", ROLES.customer, { required: true }),
     role("order_date", "Order date", /order_date|^date$|sale_date/i, { type: "date", required: true }),
+    role("product", "Product", /^(product|item|sku)(_?(id|code|no|name))?$/i),
     role("quantity", "Quantity", /qty|quantity|units/i, { type: "number" }),
     role("unit_price", "Unit price", /unit_price|price/i, { type: "number" }),
     ofRole("amount", "Revenue", ROLES.amount, {
@@ -49,7 +50,7 @@ export const salesOrders: Pack = {
       op: ">=",
       value: 0,
     })),
-    outlierCheck("Price outliers", "unit_price"),
+    outlierCheck("Price outliers", "unit_price", "product"),
     outlierCheck("Discount outliers", "discount"),
     ruleCheck("Orders outside trading days (weekends)", ["order_date"], (m) => ({
       kind: "weekday",

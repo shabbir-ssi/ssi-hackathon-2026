@@ -80,7 +80,7 @@ describe("auditCalls on a 120-column file", () => {
     expect(count("threshold_dependency")).toBe(11 * 49);
   });
 
-  it("leaves out formula tools, the Ask-flow outlier tools and tools that need a pack rule", () => {
+  it("leaves out the Ask-flow outlier tools and tools that need a pack rule", () => {
     const planned = new Set(plan.calls.map((c) => c.tool));
     const absent = TOOL_NAMES.filter((t) => !planned.has(t)).sort();
     expect(absent).toEqual(
@@ -93,15 +93,12 @@ describe("auditCalls on a 120-column file", () => {
         "fisher_exact",
         "foreign_key",
         "group_rates",
-        "hardcoded_constant",
         "impact_ratio",
-        "inconsistent_formula",
         "mann_kendall",
         "modified_z",
         "ols",
         "pay_gap",
         "pettitt",
-        "range_omits_adjacent",
         "target_leakage",
         "theil_sen",
         "tukey_fences",
@@ -177,13 +174,6 @@ describe("auditCalls on other shapes", () => {
       title: "One record under two ids in k",
       reason: "no key column",
     });
-  });
-
-  it("adds the formula tools only for a dataset with formulas", () => {
-    const formulas = [{ table: "sales", cell: "C2", text: "=A2+1", cached: 1 }];
-    const tools = auditCalls({ ...dated, formulas }).calls.map((c) => c.tool);
-    expect(tools).toContain("inconsistent_formula");
-    expect(auditCalls(dated).calls.map((c) => c.tool)).not.toContain("inconsistent_formula");
   });
 
   it("gives pack checks stable ids of their own", () => {

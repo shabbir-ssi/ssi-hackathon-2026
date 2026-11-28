@@ -22,7 +22,7 @@ const bodySchema = z.strictObject({
   datasetGz: z.string().min(1),
 });
 
-/** Only CSV may be uploaded (spec §9 #36): any other format is refused before the data is read. */
+/** Only CSV may be uploaded (spec §9 #10): any other format is refused before the data is read. */
 function assertCsv(format: string): void {
   if (!(FORMATS as readonly string[]).includes(format)) {
     throw new ValidationError(CSV_ONLY_MESSAGE, {}, "invalid_dataset");

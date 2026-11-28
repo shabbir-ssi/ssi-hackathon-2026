@@ -1,35 +1,47 @@
 # Security and threat model
 
-Two-Key accepts untrusted CSV files and questions from the public internet, sends derived context to language
-models, and spends a fixed AI budget. Controls are listed by threat; each has a test (spec §3).
+Two-Key accepts untrusted CSV files and questions from the public internet, sends derived context to two
+outside model processors, and spends a fixed AI budget. Controls are listed by threat; each has a test (spec §3).
 
-| Threat                                                       | Control                                                                                                                                                                                                                                    | Test             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| Non-CSV, disguised or oversized file                         | CSV only (spec §9 #36): any other extension refused in the browser; workbooks, XML and JSON renamed to `.csv` refused by content; the server refuses any non-CSV dataset; size, row and column caps in the browser and again on the server | T-4, T-28        |
-| Prototype pollution in request bodies or the dataset payload | `secure-json-parse` defaults; prototype-free maps; depth ≤ 10                                                                                                                                                                              | T-3              |
-| Prompt injection in cells or questions                       | Untrusted data blocks; code scan reports instruction-like text; agents have read-only tools                                                                                                                                                | T-14, T-23       |
-| Personal data sent to a model                                | Masking of names, emails, phones, cards (Luhn), IBANs; special-category columns withheld; groups under 5 hidden                                                                                                                            | T-24             |
-| Harmful SQL from the model                                   | One SELECT only; no `WITH RECURSIVE`; blocked functions; in-memory SQLite in a child process killed after 2 s                                                                                                                              | T-20             |
-| CSV formula injection in exports                             | Cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with `'`                                                                                                                                                                        | T-30             |
-| Forged dataset hash                                          | The server computes sha256 itself; client hashes are ignored                                                                                                                                                                               | T-16             |
-| Budget drain                                                 | No sign-in (spec §9 #34): per-visitor daily quotas; per-run caps ($1.00 audit, $0.60 question); reserve-then-settle; global stop in `budget.stop_at`                                                                                       | T-15, T-25, T-31 |
-| Secret leakage                                               | Env only via `src/lib/env.ts`; never `NEXT_PUBLIC_`; logs redact secret-like keys and never include rows                                                                                                                                   | review + CI grep |
-| Database exposure                                            | Server-only connection; RLS on every table with no public policies; Supabase Data API off                                                                                                                                                  | migration test   |
+## Outside processors
+
+| Processor                     | Reached by                                                             | Receives                                                                                                                                                                                                         | Never receives                                                         |
+| ----------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Claude (Haiku and Sonnet)     | The LiteLLM gateway, from the server only (`LITELLM_API_KEY`)          | The data card, the column profile, at most 5 masked samples per column, cube slices of at most 50 rows with small groups hidden, the question                                                                    | Rows, the original file, special-category columns, secrets             |
+| TypeSafe's Jev (`jev-1.14.0`) | A direct server-side `fetch` to `api.typesafe.ai` (`TYPESAFE_API_KEY`) | Column headers and types; filled share and distinct count in words; at most 5 masked samples per unmasked column; at most 20 lines of code-computed facts; the question after code's screen and the people check | Rows, cube slices, samples of masked columns, special-category columns |
+
+Both are disclosed beside the upload box and on the Trust panel. The vendor states it does not train on
+customer requests and publishes a data processing agreement; zero data retention is offered to enterprise
+customers only (spec §9 #33). `SYSTEM1_MODE=off` removes Jev from the live path without a code deploy; a
+missing `TYPESAFE_API_KEY` behaves the same way, and every typed question is then answered by Claude.
+
+## Threats and controls
+
+| Threat                                                       | Control                                                                                                                                                                                                                 | Test             |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Non-CSV, disguised or oversized file                         | CSV only: any other file refused in the browser; workbooks, XML and JSON renamed to `.csv` refused by content; the server refuses any non-CSV dataset; size, row and column caps in the browser and again on the server | T-2, T-3, T-5    |
+| Prototype pollution in request bodies or the dataset payload | `secure-json-parse` defaults; prototype-free maps; depth ≤ 10                                                                                                                                                           | T-4              |
+| Prompt injection in cells                                    | Data only inside `<data>` blocks; code's `injection_scan` on every cell; System 1's `instruction_like` question withholds a column's samples from 0.30 and raises an "AI judgement" Security item from 0.70             | T-32             |
+| Prompt injection in questions                                | Code screen before any model (`refused`, logged as a guardrail event); System 1's router asks whether the question tries to change the rules; the question guard decides any "no go"                                    | T-44, T-45       |
+| Personal data sent to a model                                | Masking of names, emails, phones, cards (Luhn), IBANs; special-category columns withheld from every model input; groups under 5 hidden                                                                                  | T-18, T-36       |
+| Questions about one person                                   | The value linker refuses a question naming a person in the data; the question guard refuses personal details of individuals and offers an aggregate                                                                     | T-42             |
+| Model-invented numbers                                       | Grounding blocks any number code did not compute; a restated text that still has one is withheld                                                                                                                        | T-21, T-22       |
+| Harmful SQL from the model                                   | One SELECT only; no `WITH RECURSIVE`; blocked functions; in-memory SQLite without personal columns in a child process with an empty environment, killed after 2 s                                                       | T-46             |
+| CSV formula injection in exports                             | Cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with `'`                                                                                                                                                     | T-61             |
+| Forged dataset hash                                          | The server computes sha256 itself; client hashes are ignored                                                                                                                                                            | T-6              |
+| Budget drain                                                 | No sign-in: per-visitor daily quotas (5 audits, 30 questions); per-run caps ($1.00 audit, $0.60 question); reserve then settle; a global stop at $24 and a separate System 1 stop at $2.00 in the `budget` row          | T-37, T-49, T-50 |
+| Gateway or Jev overload                                      | ≤ 4 Claude calls at once per run, `Retry-After` retries on 429; ≤ 8 Jev requests per run, a 1.5 s timeout, one wait on 429, then the typed judge                                                                        | T-34, T-52       |
+| Secret leakage                                               | Env only via `src/lib/env.ts`; never `NEXT_PUBLIC_`; logs never include rows or secrets; error text shown to the browser is scrubbed of URLs and credential-like strings                                                | review + CI grep |
+| Database exposure                                            | Server-only connection; RLS on every table with no public policies; no Supabase client or Data API in the browser                                                                                                       | migration test   |
+
+## Visitor identity
+
+There is no passcode, sign-in or session cookie. Quotas key on HMAC-SHA256(`SESSION_SECRET`, first
+`x-forwarded-for` address + UTC day), so no IP address is stored (`src/server/session/session.ts`).
 
 ## Data retention
 
-Uploads, cubes, runs, steps, findings, questions and answers are deleted after 72 hours by the daily cron. The
-original file never leaves the browser; only the compressed canonical dataset is stored.
-
-## Controls added with the AI layer
-
-| Threat                        | Control                                                                                                                      | Where                                                  |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Prompt injection in cells     | Data only inside `<data>` blocks; instruction-like cells reported as Security findings; agents can only name catalogue tools | `server/agents/agent.ts`, `engine/safety/injection.ts` |
-| Prompt injection in questions | Code screen before any model (`refused`, 422), then the guard agent                                                          | `server/guards/question.ts`                            |
-| Questions about one person    | The value linker spots names from masked columns and refuses by code                                                         | `engine/linker/linker.ts`                              |
-| Model-invented numbers        | Grounding blocks any number code did not compute                                                                             | `engine/grounding/grounding.ts`                        |
-| Hostile SQL from the SQL key  | One SELECT only, no recursion or blocked functions, in-memory copy without personal columns, 2 s kill, empty environment     | `server/sql/sandbox.ts`                                |
-| Runaway spend                 | Global stop in one SQL statement; per-run caps checked before each call; quotas per visitor                                  | `server/budget/*`, `server/guards/quotas.ts`           |
-| Visitor identity              | No passcode or session cookie (§9 #34); quotas key on HMAC(SESSION_SECRET, first forwarded IP + UTC day), so no IP is stored | `server/session/session.ts`                            |
-| Corrupt uploads               | Server re-decompresses under a cap, re-validates schema and limits, computes its own sha256                                  | `engine/dataset/codec.ts`                              |
+Uploads, cubes, runs, steps, findings, questions and answers are deleted after 72 hours by the daily cron; the
+budget totals are kept. The original file never leaves the browser; only the compressed canonical dataset is
+stored. Recent audits (file name, domain, time, cost, status) are listed on the home page for those 72 hours,
+which the disclosure line states.

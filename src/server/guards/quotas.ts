@@ -5,8 +5,8 @@ import type { Db } from "../db/client";
 import { reserve, settle } from "../budget/budget";
 
 /**
- * Per-visitor daily quotas (spec §5.7, AC-25): 5 audits and 30 questions a day. (The passcode and its
- * wrong-attempt counter were removed, §9 #32; the unused `passcode_fails` column stays, so no migration.)
+ * Per-visitor daily quotas (spec §5.7, AC-25): 5 audits and 30 questions a day. There is no passcode
+ * (§9 #9); the `passcode_fails` column is unused.
  * Each counter is one INSERT … ON CONFLICT … WHERE statement, so concurrent requests cannot overshoot.
  */
 export const LIMITS = { audits: 5, questions: 30 } as const;

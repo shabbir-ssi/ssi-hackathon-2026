@@ -40,6 +40,29 @@ export const TIMING: StreamTiming = {
 const frame = (event: StreamEvent) =>
   `id: ${event.seq}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
 
+/**
+ * The events up to the first missing sequence number. A run's step rows are written without waiting for one
+ * another, so a later event can be readable before an earlier one; sending it first would skip the earlier one.
+ */
+export function inOrder<E extends StreamEvent>(events: E[], after: number): E[] {
+  const out: E[] = [];
+  let next = Math.max(after, 0) + 1;
+  for (const event of events) {
+    if (event.seq !== next) break;
+    out.push(event);
+    next += 1;
+  }
+  return out;
+}
+
+/** In order while the run writes; once it has finished, everything left (a failed write leaves a gap for good). */
+async function readable<E extends StreamEvent>(source: StreamSource<E>, after: number): Promise<E[]> {
+  const listed = await source.after(after);
+  const ordered = inOrder(listed, after);
+  if (ordered.length === listed.length) return ordered;
+  return (await source.finished()) ? listed : ordered;
+}
+
 export function eventStream<E extends StreamEvent>(
   source: StreamSource<E>,
   startAfter: number,
@@ -51,7 +74,7 @@ export function eventStream<E extends StreamEvent>(
   let lastWrite = started;
   /** One poll: "closed", "wrote" (events or a heartbeat) or "idle". */
   const poll = async (controller: ReadableStreamDefaultController<Uint8Array>) => {
-    const events = await source.after(after);
+    const events = await readable(source, after);
     for (const event of events) {
       after = event.seq;
       controller.enqueue(encoder.encode(frame(event)));

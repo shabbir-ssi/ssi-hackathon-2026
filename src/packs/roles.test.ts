@@ -3,7 +3,9 @@ import { table } from "@/engine/cube/fixtures";
 import type { Cell } from "@/engine/dataset/types";
 import { outcomeCalls } from "@/engine/tools/candidates";
 import { dataset, fill } from "@/engine/tools/fixtures";
+import { getPack } from "./index";
 import { confirmedRoles, readRole, readRoles, type DataRole } from "./role-readings";
+import { mapRoles, withReadings } from "./roles";
 
 /** T-39 (AC-39): the AI names a column's role; code runs a fit test and ticks the roles that pass. */
 const ROWS = 40;
@@ -93,5 +95,43 @@ describe("confirmed roles", () => {
     const plan = outcomeCalls(dataset(withSpecial), confirmed);
     expect(plan.calls).toEqual([]);
     expect(plan.notRun.map((n) => n.reason)).toEqual(fill(3, () => "needs a confirmed outcome column"));
+  });
+});
+
+describe("pack roles from System 1's readings (T-19, step 6)", () => {
+  const orders = table(
+    "orders",
+    ["order_no", "party", "placed", "qty", "amount", "note", "health_condition"],
+    fill(ROWS, (i): Cell[] => [`SO-${i}`, `c${i % 4}`, "2026-01-05", i + 1, 10 * i, `n${i}`, "x"]),
+  );
+  const guarded = {
+    ...orders,
+    columns: orders.columns.map((c) => (c.id === "health_condition" ? { ...c, specialCategory: true } : c)),
+  };
+  const roles = getPack("sales-orders").roles;
+
+  it("uses a reading whose column has the role's type, over the header rules", () => {
+    const headers = mapRoles(roles, guarded);
+    expect(headers.customer).toBeUndefined();
+    const map = withReadings(roles, guarded, headers, { customer: "party", order_date: "placed" });
+    expect(map).toMatchObject({ customer: "party", order_date: "placed", order: "order_no" });
+  });
+
+  it("ignores a reading that fails the type fit test, names a special-category column or no column", () => {
+    const headers = mapRoles(roles, guarded);
+    const map = withReadings(roles, guarded, headers, {
+      quantity: "note",
+      customer: "health_condition",
+      amount: "missing",
+    });
+    expect(map).toEqual(headers);
+  });
+
+  it("frees a column the header rules gave to another role", () => {
+    const headers = mapRoles(roles, guarded);
+    expect(headers.quantity).toBe("qty");
+    const map = withReadings(roles, guarded, headers, { unit_price: "qty" });
+    expect(map.unit_price).toBe("qty");
+    expect(map.quantity).toBeUndefined();
   });
 });

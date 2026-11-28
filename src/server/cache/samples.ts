@@ -20,7 +20,7 @@ import { loadEvalSuites } from "./evals";
  * database, AC-17). The first question on a sample loads it into an upload row and then follows the normal
  * Ask flow, quotas and budget (AC-34).
  */
-export const SAMPLE_IDS = ["hr-kestrel", "gl-journal", "ap-invoices", "timesheets"] as const;
+export const SAMPLE_IDS = ["gl-journal", "sales-orders", "hr-kestrel"] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export const sampleIdSchema = z.enum(SAMPLE_IDS);
 
