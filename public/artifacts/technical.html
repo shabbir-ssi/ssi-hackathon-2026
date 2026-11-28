@@ -423,7 +423,8 @@ flowchart TD
       <tr><td>All other Claude agents in an audit (Haiku)</td><td class="num">about $0.005</td><td class="num">10 to 20 s, mostly in parallel</td></tr>
       <tr class="sum"><td>One audit, default path</td><td class="num">$0.04 to $0.07</td><td class="num">25 to 50 s</td></tr>
       <tr><td>One audit with typical escalations (about 1.7 Sonnet calls)</td><td class="num">$0.05 to $0.08</td><td class="num">up to about 70 s</td></tr>
-      <tr><td>Measured: the three samples, every typed question answered by Claude (no Jev key yet), each with a Sonnet report rewrite</td><td class="num">$0.077 to $0.085</td><td class="num">65 to 74 s</td></tr>
+      <tr><td>Measured on the three samples, Jev answering the typed questions (2026-11-28)</td><td class="num">$0.064 to $0.087</td><td class="num">60 to 75 s</td></tr>
+      <tr><td>Measured on 5,000-row ledger, sales and HR files (2026-11-28)</td><td class="num">$0.046 to $0.095</td><td class="num">51 to 82 s</td></tr>
       <tr class="sum"><td>One question, keys agree</td><td class="num">about $0.001</td><td class="num">a few seconds</td></tr>
       <tr><td>One question, keys disagree (Arbiter)</td><td class="num">+ $0.02</td><td class="num">a few seconds more</td></tr>
     </tbody>
