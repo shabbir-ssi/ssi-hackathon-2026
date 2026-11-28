@@ -3,7 +3,8 @@ import { BudgetError, QuotaError } from "@/lib/errors";
 import type { Db } from "../db/client";
 import { resetTables, testDb } from "../db/test-db";
 import { admit, LIMITS } from "../guards/quotas";
-import { budgetState, reserve, settle } from "./budget";
+import { dbGate } from "../system1/run-state";
+import { addS1Spend, budgetState, reserve, s1Open, settle } from "./budget";
 import { CAPS } from "./run-budget";
 
 /** T-15 (AC-15) and T-25 (AC-25, quota and cap parts): the stop and quotas hold under concurrency. */
@@ -40,6 +41,27 @@ describe("global spend stop", () => {
     await reserve(database, CAPS.audit);
     await settle(database, CAPS.audit, 0.0812);
     expect(await budgetState(database)).toMatchObject({ spent: 0.0812, reserved: 0 });
+  });
+});
+
+describe("System 1 stop (AC-37)", () => {
+  it("adds Jev's cost to s1_spent and says when the $2.00 stop is reached", async () => {
+    expect(await s1Open(database)).toBe(true);
+    expect(await addS1Spend(database, 0.000017)).toBe(true);
+    expect((await budgetState(database)).s1Spent).toBeCloseTo(0.000017, 6);
+    await database.execute(`UPDATE budget SET s1_spent = 1.999990 WHERE id = 1` as never);
+    expect(await addS1Spend(database, 0.00001)).toBe(false);
+    const state = await budgetState(database);
+    expect(state).toMatchObject({ s1Spent: 2, s1StopAt: 2 });
+    expect(await s1Open(database)).toBe(false);
+  });
+
+  it("keeps the stop current within a run: read once, then updated by each addition", async () => {
+    const gate = dbGate(database);
+    expect(await gate.open()).toBe(true);
+    await database.execute(`UPDATE budget SET s1_spent = 2 WHERE id = 1` as never);
+    expect(await gate.add(0.00001)).toBe(false);
+    expect(await gate.open()).toBe(false);
   });
 });
 
