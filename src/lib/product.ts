@@ -17,9 +17,12 @@ export const PRODUCT = {
 
 export const retentionText = `${PRODUCT.retentionHours} hours`;
 
+/** The disclosure line beside the upload box, worded as spec §5.6 gives it (AC-60). */
+export const DISCLOSURE = `To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for ${retentionText}, so do not upload confidential files.`;
+
 /** The home page's key points, under the upload card: one claim each, at most 8 words, all true in the code. */
 export const KEY_POINTS = [
-  { icon: "agents", text: "12 AI agents on Vercel AI SDK" },
+  { icon: "agents", text: "11 AI agents on Vercel AI SDK" },
   { icon: "standards", text: "Industry standards: Kimball, NIST, ISO 30414, OWASP" },
   { icon: "reasoning", text: "AI agents reason; tested code computes every figure" },
   { icon: "verify", text: "Four-eyes verification: answers independently cross-checked" },

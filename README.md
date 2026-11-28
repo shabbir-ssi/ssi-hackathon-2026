@@ -74,7 +74,7 @@ result) and **Spec File** (`/spec`).
 flowchart LR
   U(["You"]) -->|"drop a CSV file"| B["Browser<br/>CSV check · parse · compress"]
   B -->|"canonical dataset only"| P["1 · Profile + mask<br/>data card"]
-  P --> S1["2 · First pick of the domain<br/>and column readings"]
+  P --> S1["2 · System 1: first pick of the domain<br/>and column readings (Jev, then Claude)"]
   S1 --> T["3 · Every code check ∥ AI analyst ∥ cube design"]
   T --> V["4 · Code marks the AI's results<br/>the verdict's pack runs"]
   V --> I["5 · Interpreters ∥ Skeptic ∥ analysis"]
@@ -156,9 +156,9 @@ fails if they drift.
 ```mermaid
 flowchart LR
   parse["Parse + safety (browser)"]
-  semantic_typer(["Semantic typer · fast"])
+  system1{{"System 1 (first pick, column readings, injection screen)"}}
+  typed_judge(["Typed judge (Claude answers what Jev left unsure) · fast"])
   profile["Profiler + data card"]
-  domain_classifier(["Domain classifier (first pick) · fast"])
   cube_architect(["Cube architect · strong"])
   cube_builder["Cube builder + tie-out"]
   tools["Every catalogue check + analysis"]
@@ -168,10 +168,10 @@ flowchart LR
   skeptic(["Skeptic · fast"])
   reporter(["Reporter · strong"])
   grounding["Grounding check"]
-  parse --> semantic_typer
-  parse --> domain_classifier
-  semantic_typer --> profile
-  domain_classifier --> profile
+  parse --> system1
+  system1 --> typed_judge
+  system1 --> profile
+  typed_judge --> profile
   profile --> cube_architect
   profile --> tools
   profile --> ai_analyst
@@ -220,7 +220,7 @@ code that checks it before the next step.
 
 | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|
-| First pick (semantic typer and domain classifier) | Audit | fast | Labels what each column measures and makes a fast first pick of the domain so work can start | The AI analyst gives the verdict; column meanings are hints and the audit continues without them |
+| System 1 (typed questions) | Audit and Ask | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), and the Ask router | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
 | AI analyst | Audit | strong | Gives the domain with reasons, the column roles, what looks wrong (with the check that would test it) and notes | Code runs each check it names and marks it; roles are fit-tested; an untraced number is withheld |
 | Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; at most 2 designs, the second with code's reasons |
 | Interpreters ×3 | Audit | fast | Business rules, integrity and statistics: what each verified finding means and a fix from a fixed list | Claims are written by code; a meaning with an untraced number is withheld |

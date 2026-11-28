@@ -24,6 +24,18 @@ export const PROCESSORS = [
   },
 ] as const;
 
+/** Who answered this run's typed questions: Jev, or Claude when Jev was unsure, unavailable or switched off. */
+export function whoAnswered(audit: Pick<AuditResult, "system1">): string {
+  const all = audit.system1 ?? [];
+  if (all.length === 0) return "This result was made before System 1's typed questions were used.";
+  const jev = all.filter((j) => j.source === "jev").length;
+  const claude = all.length - jev;
+  const withheld = all.filter((j) => j.job === "injection" && j.answer === true).length;
+  const samples =
+    withheld > 0 ? ` Samples of ${withheld} column(s) were withheld for possible instruction-like text.` : "";
+  return `On this run System 1 gave ${all.length} typed answers: ${jev} by Jev and ${claude} by Claude (the typed judge).${samples}`;
+}
+
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-2">
@@ -46,6 +58,7 @@ export function TrustPanel({ audit, evals }: { audit: AuditResult; evals: EvalSu
             </Card>
           ))}
         </div>
+        <p className="text-sm text-muted">{whoAnswered(audit)}</p>
       </Section>
       <Section id="methods" title="Methods and thresholds">
         <MethodsPanel audit={audit} />

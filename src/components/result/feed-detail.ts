@@ -71,15 +71,18 @@ export function attemptPlan(agent: string): Tier[] {
   return tier === "fast" ? ["fast", "fast", "strong"] : ["strong", "strong"];
 }
 
+/** Roles whose last failure costs an answer, not the run (`semantic_typer` on runs stored before System 1). */
+const GOES_ON: Record<string, string> = {
+  semantic_typer: "No retries left — the audit goes on without column meanings",
+  typed_judge: "No retries left — the unanswered typed questions are handed to the next reader",
+};
+
 /** What happens after a failed attempt, from the role's retry plan. */
 export function nextStep(call: Pick<CallInput, "agent" | "tier" | "attempt">, finish?: string): string {
   if (call.attempt === undefined) return "Retrying";
   const plan = attemptPlan(call.agent);
   const next = plan[call.attempt];
-  if (!next)
-    return call.agent === "semantic_typer"
-      ? "No retries left — the audit goes on without column meanings"
-      : "No retries left — the audit stops";
+  if (!next) return GOES_ON[call.agent] ?? "No retries left — the audit stops";
   const failed = call.tier ?? plan[call.attempt - 1];
   const longer = finish === "length" ? " with a longer reply limit" : "";
   const verb = next === failed ? "Retrying on" : "Escalating to";

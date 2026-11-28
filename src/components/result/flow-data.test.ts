@@ -60,14 +60,14 @@ describe("auditFlow", () => {
 
   it("flags a retry, a failure, an escalation and a skipped agent", () => {
     const steps = [
-      step("semantic_typer", { ok: false }),
-      step("semantic_typer"),
-      step("domain_classifier", { ok: false }),
+      step("typed_judge", { ok: false }),
+      step("typed_judge"),
+      step("ai_analyst", { ok: false }),
       step("cube_architect", { tier: "fast" }),
     ];
     const byId = new Map(auditFlow(steps, audit).map((n) => [n.id, n]));
-    expect(byId.get("semantic_typer")).toMatchObject({ state: "retried", calls: 2, failures: 1 });
-    expect(byId.get("domain_classifier")?.state).toBe("failed");
+    expect(byId.get("typed_judge")).toMatchObject({ state: "retried", calls: 2, failures: 1 });
+    expect(byId.get("ai_analyst")?.state).toBe("failed");
     expect(byId.get("cube_architect")).toMatchObject({ state: "ok", escalated: true });
     expect(byId.get("skeptic")?.state).toBe("skipped");
   });
@@ -114,9 +114,9 @@ describe("labels and summary", () => {
   it("summarises the flow for screen readers", () => {
     const nodes = auditFlow(sample.steps, audit);
     expect(flowSummary(nodes)).toBe(
-      "How this audit ran, 13 steps in order: 7 by AI agents, 6 by tested code. Every step succeeded.",
+      "How this audit ran, 13 steps in order: 6 by AI agents, 1 by System 1, 6 by tested code. Every step succeeded.",
     );
-    const flagged = auditFlow([step("semantic_typer", { ok: false }), step("semantic_typer")], audit);
-    expect(flowSummary(flagged)).toContain("Semantic typer retried");
+    const flagged = auditFlow([step("typed_judge", { ok: false }), step("typed_judge")], audit);
+    expect(flowSummary(flagged)).toContain("Typed judge retried");
   });
 });

@@ -5,22 +5,28 @@
 export interface GraphNode {
   id: string;
   label: string;
-  kind: "agent" | "code";
+  /** `system1`: typed questions answered by Jev first, then by the typed judge (spec §5.3 "Agent graph"). */
+  kind: "agent" | "code" | "system1";
   model?: "fast" | "strong";
   flow: "audit" | "ask";
 }
 
 export const NODES: GraphNode[] = [
   { id: "parse", label: "Parse + safety (browser)", kind: "code", flow: "audit" },
-  { id: "semantic_typer", label: "Semantic typer", kind: "agent", model: "fast", flow: "audit" },
-  { id: "profile", label: "Profiler + data card", kind: "code", flow: "audit" },
   {
-    id: "domain_classifier",
-    label: "Domain classifier (first pick)",
+    id: "system1",
+    label: "System 1 (first pick, column readings, injection screen)",
+    kind: "system1",
+    flow: "audit",
+  },
+  {
+    id: "typed_judge",
+    label: "Typed judge (Claude answers what Jev left unsure)",
     kind: "agent",
     model: "fast",
     flow: "audit",
   },
+  { id: "profile", label: "Profiler + data card", kind: "code", flow: "audit" },
   { id: "cube_architect", label: "Cube architect", kind: "agent", model: "strong", flow: "audit" },
   { id: "cube_builder", label: "Cube builder + tie-out", kind: "code", flow: "audit" },
   { id: "tools", label: "Every catalogue check + analysis", kind: "code", flow: "audit" },
@@ -53,10 +59,10 @@ export const NODES: GraphNode[] = [
 ];
 
 export const EDGES: [string, string][] = [
-  ["parse", "semantic_typer"],
-  ["parse", "domain_classifier"],
-  ["semantic_typer", "profile"],
-  ["domain_classifier", "profile"],
+  ["parse", "system1"],
+  ["system1", "typed_judge"],
+  ["system1", "profile"],
+  ["typed_judge", "profile"],
   ["profile", "cube_architect"],
   ["profile", "tools"],
   ["profile", "ai_analyst"],
@@ -81,12 +87,16 @@ export const EDGES: [string, string][] = [
   ["arbiter", "answer_writer"],
 ];
 
-/** Mermaid source for the README (agents rounded, code square). */
+/** Mermaid source for the README (agents rounded, code square, System 1 hexagonal). */
 export function mermaid(flow: GraphNode["flow"]): string {
   const nodes = NODES.filter((n) => n.flow === flow);
   const ids = new Set(nodes.map((n) => n.id));
-  const shape = (n: GraphNode) =>
-    n.kind === "agent" ? `${n.id}(["${n.label}${n.model ? ` · ${n.model}` : ""}"])` : `${n.id}["${n.label}"]`;
+  const shape = (n: GraphNode) => {
+    if (n.kind === "system1") return `${n.id}{{"${n.label}"}}`;
+    return n.kind === "agent"
+      ? `${n.id}(["${n.label}${n.model ? ` · ${n.model}` : ""}"])`
+      : `${n.id}["${n.label}"]`;
+  };
   const edges = EDGES.filter(([a, b]) => ids.has(a) && ids.has(b)).map(([a, b]) => `  ${a} --> ${b}`);
   return ["flowchart LR", ...nodes.map((n) => `  ${shape(n)}`), ...edges].join("\n");
 }

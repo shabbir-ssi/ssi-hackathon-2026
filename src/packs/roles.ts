@@ -37,6 +37,22 @@ export function mapRoles(roles: readonly Role[], table: Table): Mapping {
   return map;
 }
 
+/**
+ * Applies the typed readings' pack roles (spec §5.3 "Roles", §5.10.2) over the header rules: a reading names a
+ * column for a role; it is used when the column exists, is not special-category and has the role's declared
+ * type (the fit test). A column taken by a reading is released from any role the header rules gave it.
+ */
+export function withReadings(roles: readonly Role[], table: Table, map: Mapping, readings: Mapping): Mapping {
+  let out: Record<string, string> = { ...map };
+  for (const role of roles) {
+    const column = table.columns.find((c) => c.id === readings[role.id]);
+    if (!column || column.specialCategory || !typeOk(role, column.physical)) continue;
+    out = Object.fromEntries(Object.entries(out).filter(([, taken]) => taken !== column.id));
+    out[role.id] = column.id;
+  }
+  return out;
+}
+
 /** Required roles with no matching column, by label: the reason a pack is refused (AC-21). */
 export function missingRoles(pack: Pack, map: Mapping): string[] {
   return pack.roles.filter((r) => r.required && !map[r.id]).map((r) => r.label);

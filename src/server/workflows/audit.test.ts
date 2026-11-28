@@ -6,6 +6,7 @@ import { parseFile } from "@/engine/parse";
 import { BudgetError } from "@/lib/errors";
 import { auditReplies, SALES_CUBE } from "../../../evals/harness/audit-replies";
 import { CutOff, recordedModels } from "../../../evals/harness/recorded";
+import { TYPED_JUDGE_TASK } from "../../../evals/harness/typed-judge";
 import { budgetState, reserve } from "../budget/budget";
 import { CAPS } from "../budget/run-budget";
 import type { Db } from "../db/client";
@@ -75,43 +76,50 @@ describe("audit workflow on recorded agents", () => {
     expect(budget.spent).toBeCloseTo(Number(run.costUsd), 6);
   });
 
-  it("finishes without column meanings when the semantic typer's replies are always cut off", async () => {
+  it("hands an unanswered first pick to the analyst when the typed judge's replies are always cut off", async () => {
     const uploadId = await upload("sales-orders.csv");
     await reserve(database, CAPS.audit);
     const runId = await createRun(database, uploadId, CAPS.audit);
     const replies = auditReplies({ pack: "sales-orders", cube: SALES_CUBE });
     const models = recordedModels((turn) =>
-      turn.system.includes("For every column listed") ? new CutOff('{"columns":[{"table"') : replies(turn),
+      turn.system.includes(TYPED_JUDGE_TASK) ? new CutOff('{"items":[{"id"') : replies(turn),
     );
     await executeAudit(database, runId, models);
 
-    expect((await getRun(database, runId)).status).toBe("done");
-    const types = (await listSteps(database, runId)).map((s) => (s.event as { type: string }).type);
-    expect(types).toContain("semantics.skipped");
-    expect(types.at(-1)).toBe("run.finished");
-    const typer = (await listSteps(database, runId)).filter((s) => s.agent === "semantic_typer" && s.model);
-    const data = typer.map((s) => (s.event as { data: { attempt: number; error: string } }).data);
-    expect(data.map((d) => d.attempt)).toEqual([1, 2, 3]);
+    const run = await getRun(database, runId);
+    expect(run.status).toBe("done");
+    const report = run.report as AuditResult;
+    expect(report.domainVerdict).toMatchObject({
+      pack: "sales-orders",
+      firstPick: "generic",
+      corrected: true,
+    });
+    const domain = report.system1?.find((j) => j.job === "domain");
+    expect(domain).toMatchObject({ band: "hand_off", resolvedBy: "ai_analyst", probability: 0 });
+    const steps = await listSteps(database, runId);
+    const judge = steps.filter((s) => s.agent === "typed_judge" && s.model);
+    const data = judge.map((s) => (s.event as { data: { attempt: number; error: string } }).data);
+    expect(data.slice(0, 3).map((d) => d.attempt)).toEqual([1, 2, 3]);
     expect(data.every((d) => d.error.endsWith("(finish: length)"))).toBe(true);
-    expect(typer.every((s) => s.output === null && s.tokensOut > 0)).toBe(true);
+    // Every typed request is a System 1 step: Jev was not asked (no key), so each has its fallback first.
+    const fallback = steps.find((s) => (s.event as { type: string }).type === "system1.fallback");
+    expect((fallback?.event as { data: { trigger: string } }).data.trigger).toBe("missing_key");
+    expect(steps.some((s) => s.agent === "system1:column")).toBe(true);
   });
 
-  it("finishes without column meanings when the semantic typer times out (seen on production)", async () => {
+  it("finishes when the typed judge times out (the seen-on-production failure)", async () => {
     const uploadId = await upload("sales-orders.csv");
     await reserve(database, CAPS.audit);
     const runId = await createRun(database, uploadId, CAPS.audit);
     const replies = auditReplies({ pack: "sales-orders", cube: SALES_CUBE });
     const models = recordedModels((turn) => {
-      if (turn.system.includes("For every column listed"))
-        throw new Error("The operation was aborted due to timeout");
+      if (turn.system.includes(TYPED_JUDGE_TASK)) throw new Error("The operation was aborted due to timeout");
       return replies(turn);
     });
     await executeAudit(database, runId, models);
-
-    expect((await getRun(database, runId)).status).toBe("done");
-    const steps = await listSteps(database, runId);
-    const skipped = steps.find((s) => (s.event as { type: string }).type === "semantics.skipped");
-    expect((skipped?.event as { data?: { reason?: string } }).data?.reason).toMatch(/timeout/);
+    const run = await getRun(database, runId);
+    expect(run.status).toBe("done");
+    expect(run.domain).toBe("sales-orders");
   });
 
   it("never pauses: an unsure or Generic first pick runs every stage to the AI's verdict (AC-27)", async () => {

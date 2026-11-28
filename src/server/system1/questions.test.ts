@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Table } from "@/engine/dataset/types";
 import { applyMasking } from "@/engine/mask/mask";
 import { profileColumn } from "@/engine/profile/column";
+import { getPack } from "@/packs";
+import { PACK_ROLES, type S1Pack } from "./pack-roles";
 import {
   applicabilityRequest,
   claimRequest,
@@ -163,5 +165,12 @@ describe("question and option ids (§5.10, must not change)", () => {
       columns: ["debit", "credit"],
       metrics: ["net balance"],
     });
+  });
+});
+
+describe("pack roles asked about (§5.9.4)", () => {
+  it.each<S1Pack>(["ledger", "sales-orders", "hr"])("asks about exactly the %s pack's role ids", (pack) => {
+    // The option texts are the spec's words, kept in pack-roles.ts; the ids must stay those the pack maps.
+    expect(PACK_ROLES[pack].roles.map((r) => r.id)).toEqual(getPack(pack).roles.map((r) => r.id));
   });
 });

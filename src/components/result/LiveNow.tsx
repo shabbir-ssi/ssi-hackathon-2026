@@ -3,6 +3,7 @@ import { Bot, CircleCheck, CodeXml } from "lucide-react";
 import { FailureMessage } from "./FailureMessage";
 import { clock, nowSentence, stageModel } from "./live-feed";
 import { STAGES, type LiveState } from "./live-state";
+import { KIND_NAME, KIND_TEXT } from "./kind-look";
 
 /**
  * The "now" panel: what is happening in one plain sentence (screen readers get it from the summary line in
@@ -44,9 +45,9 @@ function Running({ state, active, stageMs }: Props) {
         {starting ? "Starting — parsing and profiling your file" : `${nowSentence(stage, state)}…`}
       </Headline>
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-        <span className={`flex items-center gap-1 ${stage.kind === "agent" ? "text-model" : "text-accent"}`}>
+        <span className={`flex items-center gap-1 ${KIND_TEXT[stage.kind]}`}>
           <Icon aria-hidden className="size-3.5" />
-          {stage.kind === "agent" ? `AI agent${model ? ` · ${model}` : ""}` : "Tested code"}
+          {stage.kind === "agent" ? `AI agent${model ? ` · ${model}` : ""}` : KIND_NAME[stage.kind]}
         </span>
         {starting ? <span>{nowSentence(stage, state)}</span> : null}
         {stageMs !== null ? (

@@ -31,10 +31,12 @@ const statusOf = (state: ReturnType<typeof run>, id: string) =>
 const running = (state: ReturnType<typeof run>) => STAGES[activeIndex(state)]?.id ?? null;
 
 const happyPath = () => [
-  call("semantic_typer"),
+  // Stage 2 on System 1: the domain and the column requests, each answered by the typed judge (no Jev key).
+  ev("system1.judged", "system1:domain", { job: "domain", judgements: [] }),
+  call("typed_judge"),
+  call("typed_judge"),
+  ev("domain.classified", "system1", { pack: "ap", confidence: 0.95 }),
   ev("dataset.profiled", "profiler", { tables: 1, cardTokens: 900, withheld: 0 }),
-  call("domain_classifier"),
-  ev("domain.classified", "domain_classifier", { pack: "ap", confidence: 0.95 }),
   call("cube_architect"),
   ev("cube.built", "cube_builder", { attempt: 1, problems: [], dimensions: 3, measures: 2 }),
   // Amendment A1: code plans and runs every check (no orchestrator), and the AI analyst reads the file.
@@ -61,19 +63,20 @@ const happyPath = () => [
 ];
 
 describe("live state", () => {
-  it("starts with parsing done and the semantic typer running", () => {
+  it("starts with parsing done and System 1's reading running", () => {
     const state = initialState();
     expect(statusOf(state, "parse")).toBe("done");
-    expect(running(state)).toBe("semantic_typer");
+    expect(running(state)).toBe("system1");
     expect(stageStatuses(state).filter((s) => s === "pending")).toHaveLength(STAGES.length - 2);
   });
 
   it("moves the running stage forward as each stage completes", () => {
     const events = happyPath();
     const expected = [
+      "system1",
       "profile",
-      "domain_classifier",
-      "cube_architect",
+      "profile",
+      "profile",
       "cube_architect",
       "cube_builder",
       "tools",
@@ -108,14 +111,14 @@ describe("live state", () => {
   });
 
   it("flags a schema retry on the agent and still completes it on the next good reply", () => {
-    const state = run([call("semantic_typer", false), call("semantic_typer")]);
-    expect(statusOf(state, "semantic_typer")).toBe("retried");
+    const state = run([call("typed_judge", false), call("typed_judge")]);
+    expect(statusOf(state, "typed_judge")).toBe("retried");
     expect(running(state)).toBe("profile");
   });
 
   it("does not finish a stage on a failed call", () => {
-    const state = run([call("semantic_typer", false)]);
-    expect(statusOf(state, "semantic_typer")).toBe("running");
+    const state = run([call("typed_judge", false)]);
+    expect(statusOf(state, "typed_judge")).toBe("running");
   });
 
   it("marks the cube retried after a rejected design, and failed if the run moves on without one", () => {
@@ -138,7 +141,7 @@ describe("live state", () => {
 
   it("shows agents that were never called as skipped", () => {
     const state = run([
-      call("semantic_typer"),
+      call("typed_judge"),
       ev("dataset.profiled", "profiler", { tables: 1 }),
       call("cube_architect"),
       ev("cube.built", "cube_builder", { attempt: 1, problems: [] }),
@@ -146,7 +149,7 @@ describe("live state", () => {
       ev("audit.planned", "orchestrator", { specialists: ["domain"], extraCalls: 0, checks: 4 }),
       call("reporter"),
     ]);
-    expect(statusOf(state, "domain_classifier")).toBe("skipped");
+    expect(statusOf(state, "ai_analyst")).toBe("skipped");
     expect(statusOf(state, "specialist")).toBe("skipped");
     expect(statusOf(state, "verifier")).toBe("done");
     expect(statusOf(state, "skeptic")).toBe("skipped");
@@ -172,20 +175,20 @@ describe("live state", () => {
 
   it("marks the running stage failed and keeps the message when the run fails", () => {
     const state = run([
-      call("semantic_typer"),
+      call("typed_judge"),
       ev("dataset.profiled", "profiler", { tables: 1 }),
       ev("run.finished", "workflow", { ok: false, error: "budget exhausted" }),
     ]);
     expect(state.outcome).toEqual({ kind: "failed", at: expect.any(String), message: "budget exhausted" });
-    expect(statusOf(state, "domain_classifier")).toBe("failed");
-    expect(statusOf(state, "cube_architect")).toBe("pending");
+    expect(statusOf(state, "cube_architect")).toBe("failed");
+    expect(statusOf(state, "cube_builder")).toBe("pending");
     expect(running(state)).toBeNull();
   });
 
   it("falls back to a generic message when a failure has none", () => {
     const state = run([ev("run.finished", "workflow", { ok: false })]);
     expect(state.outcome).toMatchObject({ kind: "failed", message: "the audit failed" });
-    expect(statusOf(state, "semantic_typer")).toBe("failed");
+    expect(statusOf(state, "system1")).toBe("failed");
   });
 
   it("ignores replayed events after a reconnect", () => {
@@ -199,7 +202,7 @@ describe("live state", () => {
   it("ignores unknown event types but remembers their sequence", () => {
     const state = run([ev("something.new", "x", { ok: true }), ev("question.received", "user")]);
     expect(state.counters.calls).toBe(0);
-    expect(running(state)).toBe("semantic_typer");
+    expect(running(state)).toBe("system1");
     expect(state.lastSeq).toBe(seq);
   });
 
@@ -210,7 +213,7 @@ describe("live state", () => {
 
   it("starts the stage clock at the event that made the stage current", () => {
     const events = [
-      call("semantic_typer"),
+      call("typed_judge"),
       ev("dataset.profiled", "profiler", { tables: 1 }),
       call("specialist"),
     ];
@@ -221,27 +224,15 @@ describe("live state", () => {
   });
 
   it("counts calls without usage but adds no tokens", () => {
-    const state = run([call("semantic_typer", true, false)]);
+    const state = run([call("typed_judge", true, false)]);
     expect(state.counters).toMatchObject({ calls: 1, tokens: 0, costUsd: 0 });
   });
 
-  it("shows a semantic typer that gave up as bypassed, and moves on", () => {
-    const state = run([
-      call("semantic_typer", false),
-      call("semantic_typer", false),
-      ev("semantics.skipped", "semantic_typer", { reason: "no usable reply" }),
-    ]);
-    expect(statusOf(state, "semantic_typer")).toBe("bypassed");
-    expect(running(state)).toBe("profile");
-    const later = run([ev("semantics.skipped", "semantic_typer"), ev("dataset.profiled", "profiler")]);
-    expect(statusOf(later, "semantic_typer")).toBe("bypassed");
-  });
-
   it("applies a failure the server already knows when the stream did not deliver it", () => {
-    const partial = run([call("semantic_typer"), ev("dataset.profiled", "profiler", { tables: 1 })]);
+    const partial = run([call("typed_judge"), ev("dataset.profiled", "profiler", { tables: 1 })]);
     const shown = withFailure(partial, "budget exhausted", at(99));
     expect(shown.outcome).toEqual({ kind: "failed", at: at(99), message: "budget exhausted" });
-    expect(statusOf(shown, "domain_classifier")).toBe("failed");
+    expect(statusOf(shown, "cube_architect")).toBe("failed");
     expect(withFailure(partial, undefined, at(99))).toBe(partial);
     const ended = run([ev("run.finished", "workflow", { ok: false, error: "first" })]);
     expect(withFailure(ended, "second", at(99))).toBe(ended);
@@ -293,7 +284,7 @@ describe("who did each step (T-58, AC-58)", () => {
   });
 
   it("keeps System 1 events out of the stage tracker", () => {
-    const state = run([ev("system1.judged", "system1:column", { judgements: [] }), call("semantic_typer")]);
+    const state = run([ev("system1.judged", "system1:column", { judgements: [] }), call("typed_judge")]);
     expect(state.counters.calls).toBe(1);
   });
 });

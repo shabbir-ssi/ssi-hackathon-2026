@@ -1,5 +1,6 @@
 import type { CubeDefinition } from "@/engine/cube/definition";
 import { byTask, type Responder } from "./recorded";
+import { TYPED_JUDGE_TASK, typedJudgeReply, type Overrides } from "./typed-judge";
 
 /**
  * Recorded agent replies for an audit, keyed by each agent's task text. The analyst gives the scripted
@@ -61,7 +62,7 @@ export const REPORT_REPLY = {
 };
 
 export interface AuditScript {
-  /** The Domain classifier's first pick. */
+  /** System 1's first pick (the typed judge answers it in recorded runs); `confidence` is its top probability. */
   pack: string;
   confidence?: number;
   cube: CubeDefinition;
@@ -70,16 +71,16 @@ export interface AuditScript {
   analyst?: AnalystScript;
   /** Replies for agents a plain audit never calls (the "restate without the number" retry), by task text. */
   extra?: Record<string, unknown>;
+  /** Single typed-judge answers to change, by item id and question id. */
+  system1?: Overrides;
 }
 
 export function auditReplies(script: AuditScript): Responder {
   return byTask({
-    "For every column listed in the data card": { columns: [] },
-    "Decide which business domain": {
-      pack: script.pack,
-      confidence: script.confidence ?? 0.9,
-      reasons: ["column names match"],
-    },
+    [TYPED_JUDGE_TASK]: typedJudgeReply(
+      { pack: script.pack, confidence: script.confidence ?? 0.9 },
+      script.system1,
+    ),
     "Design a data cube": script.cube,
     "Read the file as a senior data analyst": analystReply(script.verdict ?? script.pack, script.analyst),
     "Explain the verified findings": interpretEach,

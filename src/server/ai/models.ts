@@ -7,8 +7,6 @@ import "server-only";
 export type Tier = "fast" | "strong";
 
 export const AGENT_ROLES = [
-  "semantic_typer",
-  "domain_classifier",
   "cube_architect",
   "ai_analyst",
   "specialist",
@@ -53,8 +51,6 @@ const strong = (timeoutMs = 300_000): RoleConfig => ({
 });
 
 export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
-  semantic_typer: fast(),
-  domain_classifier: fast(),
   cube_architect: strong(),
   ai_analyst: strong(),
   specialist: fast(),

@@ -9,7 +9,7 @@ import { BudgetError } from "@/lib/errors";
 import { PACKS } from "@/packs";
 import type { RoleReading } from "@/packs/role-readings";
 import { ask } from "../agents/agent";
-import { aiAnalyst, type AnalystReading, type ColumnBrief } from "../agents/ai-analyst";
+import { aiAnalyst, type AnalystReading, type ColumnBrief, type System1Brief } from "../agents/ai-analyst";
 import { restater } from "../agents/restater";
 import type { AuditDeps, Prepared } from "./audit-prepare";
 import type { DomainVerdict } from "./domain";
@@ -23,7 +23,11 @@ export const ANALYST = "AI analyst";
 const MAX_COLUMNS = 150;
 const SAMPLES = 3;
 
-function brief(profile: ColumnProfile, values: Prepared["table"]["values"][number]): ColumnBrief {
+function brief(
+  profile: ColumnProfile,
+  values: Prepared["table"]["values"][number],
+  withheld: ReadonlySet<string>,
+): ColumnBrief {
   const range = profile.numeric ?? profile.dates;
   return {
     column: profile.column,
@@ -33,7 +37,8 @@ function brief(profile: ColumnProfile, values: Prepared["table"]["values"][numbe
     filled: Math.round(profile.completeness * 1000) / 1000,
     ...(range ? { min: range.min, max: range.max } : {}),
     masked: profile.masked,
-    samples: maskedSamples(values, profile, SAMPLES),
+    // Possible instruction-like text (System 1 from 0.30): no samples in any later prompt (AC-32).
+    samples: withheld.has(profile.column) ? [] : maskedSamples(values, profile, SAMPLES),
   };
 }
 
@@ -41,8 +46,21 @@ function brief(profile: ColumnProfile, values: Prepared["table"]["values"][numbe
 export function columnBriefs(ctx: Prepared): ColumnBrief[] {
   const profiles = ctx.sheet.tables.find((t) => t.table === ctx.table.id)?.columns ?? [];
   return profiles
-    .flatMap((p, i) => (p.special ? [] : [brief(p, ctx.table.values[i] ?? [])]))
+    .flatMap((p, i) => (p.special ? [] : [brief(p, ctx.table.values[i] ?? [], ctx.system1.withheld)]))
     .slice(0, MAX_COLUMNS);
+}
+
+/** System 1's reading as the analyst sees it: the first pick with its band, then each column's readings. */
+export function system1Brief(ctx: Prepared): System1Brief {
+  const domain = ctx.system1.judgements.find((j) => j.job === "domain");
+  return {
+    firstPick: {
+      pack: ctx.system1.first.pack,
+      band: domain?.band ?? "hand_off",
+      by: domain?.source ?? "claude",
+    },
+    columns: ctx.system1.readings,
+  };
 }
 
 /** The fixed note a result carries when the analyst's call failed: the audit goes on without its reading. */
@@ -66,7 +84,14 @@ export async function askAnalyst(
   fallback: AnalystReading["domain"],
 ): Promise<Asked> {
   const packs = [...PACKS.values()].map((p) => ({ id: p.id, label: p.label, rowType: p.rowType }));
-  const input = { card: ctx.card, table: ctx.table.id, columns: columnBriefs(ctx), tools: toolMenu(), packs };
+  const input = {
+    card: ctx.card,
+    system1: system1Brief(ctx),
+    table: ctx.table.id,
+    columns: columnBriefs(ctx),
+    tools: toolMenu(),
+    packs,
+  };
   try {
     return { reading: (await ask(deps.call, aiAnalyst, input)).output, unavailable: false };
   } catch (error) {

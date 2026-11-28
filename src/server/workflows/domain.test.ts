@@ -42,10 +42,10 @@ describe("the domain in an audit", () => {
   });
 
   it("never pauses or lowers an unsure first pick: the analyst's domain runs, with one cube design", async () => {
-    const script = { pack: "sales-orders", confidence: 0.2, cube: SALES_CUBE };
+    const script = { pack: "sales-orders", confidence: 0.4, cube: SALES_CUBE };
     const { result, turns } = await auditRecorded(await ordersFile(), auditReplies(script));
     expect(result.domainVerdict).toMatchObject({ pack: "sales-orders", corrected: false, source: "ai" });
-    expect(result.domain).toMatchObject({ pack: "sales-orders", confidence: 0.2 });
+    expect(result.domain).toMatchObject({ pack: "sales-orders", confidence: 0.4 });
     expect(result.metrics.length).toBeGreaterThan(0);
     expect(designs(turns)).toBe(1);
     expect(turns.some((t) => t.system.includes("Read the file as a senior data analyst"))).toBe(true);

@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { FlowLegend } from "./FlowLegend";
 import { stageModel } from "./live-feed";
 import { STAGES, type LiveState, type Stage, type StageStatus } from "./live-state";
+import { KIND_FILL, KIND_SHAPE } from "./kind-look";
 
 /**
  * The audit pipeline as it runs: one marker per stage of graph.ts (agents ● model colour, code ■ accent),
@@ -32,8 +33,8 @@ const STATUS_WORD: Record<StageStatus, string> = {
 };
 
 function markerClass(stage: Stage, status: StageStatus) {
-  const shape = stage.kind === "agent" ? "rounded-full" : "rounded-[3px]";
-  const fill = stage.kind === "agent" ? "bg-model text-surface" : "bg-accent text-surface";
+  const shape = KIND_SHAPE[stage.kind];
+  const fill = `${KIND_FILL[stage.kind]} text-surface`;
   const look: Record<StageStatus, string> = {
     pending: "border border-line-strong bg-surface",
     skipped: "border border-dashed border-line-strong bg-surface",
@@ -48,8 +49,8 @@ function markerClass(stage: Stage, status: StageStatus) {
 }
 
 function Pulse({ stage, reduce }: { stage: Stage; reduce: boolean }) {
-  const tone = stage.kind === "agent" ? "bg-model" : "bg-accent";
-  const shape = stage.kind === "agent" ? "rounded-full" : "rounded-[3px]";
+  const tone = KIND_FILL[stage.kind];
+  const shape = KIND_SHAPE[stage.kind];
   if (reduce) return null;
   return (
     <motion.span

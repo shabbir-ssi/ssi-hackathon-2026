@@ -45,6 +45,15 @@ test("the Trust panel names Claude and TypeSafe and what each receives", async (
   await expect(panel.getByText(/TypeSafe's Jev/)).toBeVisible();
 });
 
+test("the disclosure line sits beside the upload box, worded as the spec gives it (T-60)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByTestId("disclosure")).toHaveText(
+    "To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for 72 hours, so do not upload confidential files.",
+  );
+});
+
 test("home controls are reachable with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit skips links when tabbing unless the OS setting is on");
   await page.goto("/");

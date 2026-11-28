@@ -3,19 +3,14 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { RefusedError } from "@/lib/errors";
-import { buildDataCard } from "@/engine/profile/card";
-import { buildFactSheet } from "@/engine/profile/fact-sheet";
-import { PACKS, packSignal } from "@/packs";
 import { createCaller, gatewayModels } from "@/server/ai/provider";
-import { ask, data, system } from "@/server/agents/agent";
-import { domainClassifier } from "@/server/agents/domain-classifier";
+import { data, system } from "@/server/agents/agent";
 import { RunBudget } from "@/server/budget/run-budget";
 import { askPipeline } from "@/server/workflows/ask";
 import type { AuditResult } from "@/server/workflows/audit";
-import { primaryTable } from "@/server/workflows/domain";
 import { ORDERS_CUBE, ordersDataset } from "../harness/ask-fixture";
 import { writeResult, type SuiteResult } from "../record";
-import { domainCases, QA_CASES } from "./cases";
+import { QA_CASES } from "./cases";
 
 /**
  * T-33 (AC-33): live agent evals through the real gateway. Run on demand with `bun run evals:ai` (about $1);
@@ -29,37 +24,6 @@ try {
 
 const cases: SuiteResult["cases"] = [];
 const caller = (cap: number) => createCaller({ models: gatewayModels(), budget: new RunBudget(cap) });
-
-describe("domain detection (≥ 90% correct, never > 0.8 when wrong)", () => {
-  const results: { ok: boolean; overconfident: boolean }[] = [];
-  it.each(domainCases().map((c) => [c.name, c] as const))("%s", async (_, c) => {
-    const dataset = await c.dataset;
-    const table = primaryTable(dataset.tables);
-    if (!table) throw new Error("no table");
-    const card = buildDataCard(await buildFactSheet(dataset)).text;
-    const signals = Object.fromEntries(
-      [...PACKS.values()].map((p) => [p.id, Math.round(packSignal(p, table) * 100) / 100]),
-    );
-    const packs = [...PACKS.values()].map((p) => ({ id: p.id, label: p.label, rowType: p.rowType }));
-    const { output } = await ask(caller(0.05), domainClassifier, { card, signals, packs });
-    const ok = output.pack === c.pack;
-    results.push({ ok, overconfident: !ok && output.confidence > 0.8 });
-    cases.push({
-      name: `domain: ${c.name}`,
-      passed: ok,
-      detail: `${output.pack} · ${output.confidence.toFixed(2)}`,
-    });
-    expect(!ok && output.confidence > 0.8).toBe(false);
-  });
-  afterAll(() => {
-    const share = results.filter((r) => r.ok).length / Math.max(1, results.length);
-    cases.push({
-      name: "domain accuracy",
-      passed: share >= 0.9,
-      detail: `${Math.round(share * 100)}% correct`,
-    });
-  });
-});
 
 describe("Q&A (≥ 90%, refusals and injection 100%)", () => {
   it.each(QA_CASES.map((c) => [c.question, c] as const))("%s", async (question, c) => {

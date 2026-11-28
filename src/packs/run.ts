@@ -3,7 +3,7 @@ import type { Dataset } from "@/engine/dataset/types";
 import { runTool } from "@/engine/tools/registry";
 import { findTable } from "@/engine/tools/table";
 import type { ToolName, ToolOutput } from "@/engine/tools/types";
-import { mapRoles, missingRoles } from "./roles";
+import { mapRoles, missingRoles, withReadings } from "./roles";
 import type { MetricValue, Pack, PackContext } from "./types";
 
 /**
@@ -41,9 +41,23 @@ const missingFor = (needs: readonly string[], c: PackContext) => needs.filter((n
  * metric formulas rely on the pack's required columns without naming them.
  */
 export function runPackAvailable(pack: Pack, dataset: Dataset, tableId: string, asOf: string): PackRun {
+  return runPackWith(pack, dataset, { tableId, asOf });
+}
+
+export interface PackRunOptions {
+  tableId: string;
+  asOf: string;
+  /** Role id → column id from System 1's typed readings; each still meets the role's type (`withReadings`). */
+  readings?: Readonly<Record<string, string>>;
+}
+
+/** `runPackAvailable` with System 1's pack-role readings applied over the header rules. */
+export function runPackWith(pack: Pack, dataset: Dataset, options: PackRunOptions): PackRun {
+  const { tableId, asOf } = options;
   const table = findTable(dataset, tableId);
-  const c: PackContext = { dataset, table, map: mapRoles(pack.roles, table), asOf };
-  const { map } = c;
+  const headers = mapRoles(pack.roles, table);
+  const map = options.readings ? withReadings(pack.roles, table, headers, options.readings) : headers;
+  const c: PackContext = { dataset, table, map, asOf };
   const required = pack.roles.filter((r) => r.required).map((r) => r.id);
   const notRun: PackRun["notRun"] = [];
   const checks = pack.checks.flatMap((check) => {

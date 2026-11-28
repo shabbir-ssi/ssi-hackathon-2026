@@ -7,7 +7,7 @@ import type { Coverage } from "@/engine/tools/candidates";
 import type { Finding } from "@/engine/verify/findings";
 import type { Note } from "@/engine/verify/notes";
 import { getPack } from "@/packs";
-import { confirmedRoles, readRoles, type RoleReading } from "@/packs/role-readings";
+import { confirmedRoles, readRoles, type RoleClaim, type RoleReading } from "@/packs/role-readings";
 import type { MetricResult, PackRun } from "@/packs/run";
 import {
   gatewayModels,
@@ -43,7 +43,19 @@ import {
   type Start,
 } from "./audit-prepare";
 import { writeReport, type GroundedReport } from "./audit-review";
+import {
+  resolveHandOffs,
+  rereadPackRoles,
+  roleClaims,
+  securityItems,
+  withSystem1,
+  type StagedDeps,
+} from "./audit-system1";
 import { aiVerdict, decisionOf, type DomainDecision, type DomainVerdict } from "./domain";
+import { createSystem1 } from "../system1/judge";
+import type { S1StepRow } from "../system1/records";
+import { dbGate } from "../system1/run-state";
+import type { S1Judgement } from "../system1/types";
 
 /**
  * The audit (spec §5.3, staged by §10.8): a pure pipeline over injected dependencies, wrapped in a durable
@@ -82,6 +94,8 @@ export interface AuditResult {
   coverage?: Coverage;
   notes?: Note[];
   analysis?: Analysis;
+  /** System 1's judgements (§5.5): stage 2 readings, applicability labels and claim checks. */
+  system1?: S1Judgement[];
 }
 
 const firstSet = (cube: CubeResult) => cube.definition?.groupingSets.find((s) => s.length > 0) ?? [];
@@ -104,12 +118,25 @@ type PipelineOut = { result: AuditResult; cells: CubeCell[]; derived?: CubeResul
  * the evals all use it. Stages 1–2: profile, then the first pick.
  */
 export async function auditPipeline(deps: AuditDeps, raw: Dataset): Promise<PipelineOut> {
-  return finishAudit(deps, await prepare(deps, raw));
+  const staged = withSystem1(deps);
+  return finishAudit(staged, await prepare(staged, raw));
+}
+
+/** The pack that runs: the start pack, or the verdict's with its pack roles read again once (stage 4). */
+async function verdictRun(deps: StagedDeps, ctx: Start["ctx"], start: PackRun, pack: PackRun["pack"]) {
+  if (pack === start.pack) return start;
+  const roles = await rereadPackRoles(deps, ctx, pack);
+  return packRunFor(ctx, pack, { asOf: deps.asOf, roles });
+}
+
+/** The roles code fit-tests: the analyst's first (its corrections win), then System 1's (AC-29: none without the analyst). */
+function claimsOf(ctx: Start["ctx"], asked: { reading: { roles: RoleClaim[] }; unavailable: boolean }) {
+  return asked.unavailable ? [] : [...asked.reading.roles, ...roleClaims(ctx.system1.judgements)];
 }
 
 /** Stages 3–6: the first pick starts the work; the AI analyst's verdict decides the domain (AC-27). */
-async function finishAudit(deps: AuditDeps, { ctx, first }: Start): Promise<PipelineOut> {
-  const startRun = packRunFor(ctx, first.pack, deps.asOf);
+async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<PipelineOut> {
+  const startRun = packRunFor(ctx, first.pack, { asOf: deps.asOf });
   // Stage 3: every code check, the AI analyst and the cube design start together.
   const [checked, asked, startCube] = await together([
     everyCheck(deps, ctx),
@@ -119,9 +146,9 @@ async function finishAudit(deps: AuditDeps, { ctx, first }: Start): Promise<Pipe
   const { reading, unavailable } = asked;
   // Stage 4: code verifies the AI's roles and findings; the verdict's pack and the outcome checks run.
   const verdict = aiVerdict(first, reading.domain);
-  const roles = readRoles(ctx.table, reading.roles);
+  const roles = readRoles(ctx.table, claimsOf(ctx, asked));
   const confirmed = confirmedRoles(ctx.table, roles);
-  const run = verdict.pack === startRun.pack ? startRun : packRunFor(ctx, verdict.pack, deps.asOf);
+  const run = await verdictRun(deps, ctx, startRun, verdict.pack);
   const [ai, cube, checks] = await together([
     settleReading(deps, ctx, { reading, verdict, roles, unavailable }),
     // The cube is designed again once, and only when the AI corrected the domain.
@@ -130,7 +157,7 @@ async function finishAudit(deps: AuditDeps, { ctx, first }: Start): Promise<Pipe
   ]);
   const coded = await verifyCode(deps, ctx, checks);
   // Stage 5: interpreters, the Skeptic and the analysis block together.
-  const all = [...coded, ...ai.findings];
+  const all = [...coded, ...ai.findings, ...securityItems(ctx.system1.judgements, ctx.table)];
   const [interpreted, judge, analysis] = await together([
     interpret(deps, ctx, all, checks.packIds),
     challenge(deps, ctx, coded, checks),
@@ -157,6 +184,10 @@ async function finishAudit(deps: AuditDeps, { ctx, first }: Start): Promise<Pipe
     coverage: checks.coverage,
     notes: ai.notes,
     analysis,
+    system1: resolveHandOffs(ctx.system1.judgements, {
+      available: !unavailable,
+      columns: new Set(reading.roles.map((r) => r.column)),
+    }),
   };
   return { result, cells: cube.cells, derived: cube.derived };
 }
@@ -200,6 +231,17 @@ export function recorder(database: Db, runId: string) {
       insertStep(database, runId, { agent: by, event: event(type, by, data) }),
     // A successful call arrives with its validated output (CallResult); it is kept in `steps.output` so the
     // activity feed and the Agents tab can show what the agent answered. Failed attempts carry `error`.
+    // System 1's rows (spec §5.10.6): `system1.judged` and `system1.fallback`, with Jev's model, tokens and cost.
+    s1Sink: async (row: S1StepRow) =>
+      insertStep(database, runId, {
+        agent: row.agent,
+        model: row.model,
+        tokensIn: row.tokensIn,
+        costUsd: row.costUsd,
+        ms: row.ms,
+        output: row.output ?? undefined,
+        event: event(row.type, row.agent, row.data),
+      }),
     onCall: async (r: CallRecord | CallResult<unknown>) => {
       records.push(r);
       const data = { ok: r.ok, error: r.error ?? null, tier: r.tier, attempt: attempt(r.role, r.ok) };
@@ -291,10 +333,12 @@ export async function executeAudit(database: Db, runId: string, models: ModelSou
   await updateRun(database, runId, { status: "running" });
   try {
     const dataset = await loadDataset(database, run.uploadId);
+    const call = createCaller({ models, budget, onCall: rec.onCall });
     const deps: AuditDeps = {
-      call: createCaller({ models, budget, onCall: rec.onCall }),
+      call,
       emit: rec.emit,
       asOf: new Date().toISOString().slice(0, 10),
+      s1: createSystem1({ call, budget, gate: dbGate(database), sink: rec.s1Sink }),
     };
     const out = await auditPipeline(deps, dataset);
     await complete(database, { runId, uploadId: run.uploadId, costUsd: budget.spentUsd }, rec, out);

@@ -89,7 +89,7 @@ export interface LiveState {
 const tally = (): NodeTally => ({ calls: 0, done: false, retried: false, bypassed: false, model: null });
 const nodeOf = (s: LiveState, id: string): NodeTally => (s.nodes[id] ??= tally());
 
-/** Before any event: the file was parsed in the browser, so the semantic typer is the first stage running. */
+/** Before any event: the file was parsed in the browser, so System 1's reading is the first stage running. */
 export function initialState(): LiveState {
   const nodes = Object.fromEntries(STAGES.map((s) => [s.id, tally()]));
   nodes.parse = { ...tally(), done: true };
@@ -209,6 +209,15 @@ function onGrounded(s: LiveState, e: LiveEvent): void {
   s.activeSince = e.timestamp;
 }
 
+/** The graph node of a System 1 job: stage 2's reading, or (when they exist) the later System 1 stages. */
+const S1_NODE: Record<string, string> = { applicability: "applicability", claim: "claim_check" };
+
+function onSystem1(s: LiveState, e: LiveEvent): void {
+  const job = typeof e.data.job === "string" ? e.data.job : "";
+  const id = S1_NODE[job] ?? "system1";
+  touch(s, INDEX.has(id) ? id : "system1", e.timestamp, false);
+}
+
 function onFinished(s: LiveState, e: LiveEvent): void {
   if (e.data.ok === true) {
     s.cursor = STAGES.length;
@@ -227,11 +236,8 @@ const HANDLERS: Record<string, (s: LiveState, e: LiveEvent) => void> = {
     s.facts.profile = plural(num(e.data.tables), "table");
     touch(s, "profile", e.timestamp, true);
   },
-  "semantics.skipped": (s, e) => {
-    nodeOf(s, "semantic_typer").bypassed = true;
-    touch(s, "semantic_typer", e.timestamp, true);
-  },
-  "domain.classified": (s, e) => touch(s, "domain_classifier", e.timestamp, true),
+  // Stage 2 ends with the first pick: System 1's readings are in, and the data card is built from them.
+  "domain.classified": (s, e) => touch(s, "system1", e.timestamp, true),
   "cube.built": onCube,
   "cube.rejected": onCube,
   "audit.planned": onPlanned,
@@ -240,9 +246,9 @@ const HANDLERS: Record<string, (s: LiveState, e: LiveEvent) => void> = {
   "finding.rejected": onFinding,
   "report.grounded": onGrounded,
   "run.finished": onFinished,
-  // System 1 steps show in the activity feed with their band; the stage tracker follows the model calls.
-  "system1.judged": () => undefined,
-  "system1.fallback": () => undefined,
+  // System 1 steps show in the activity feed with their band; each moves the tracker to its own stage.
+  "system1.judged": onSystem1,
+  "system1.fallback": onSystem1,
 };
 
 /** The event types the live view listens for (EventSource needs each named event). */

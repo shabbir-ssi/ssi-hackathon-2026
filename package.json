@@ -20,7 +20,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test && bun run dupes",
-    "samples": "bun --conditions=react-server evals/build-samples.ts"
+    "samples": "bun --conditions=react-server evals/build-samples.ts",
+    "jev:dev": "bun --conditions=react-server evals/ai/system1.dev.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
