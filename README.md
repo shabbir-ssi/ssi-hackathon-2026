@@ -1,11 +1,12 @@
 # Two-Key Data Auditor
 
-**Find what's wrong with a business data file, and ask it questions you can trust.**
+**Find what's wrong with a business CSV file, and ask it questions you can trust.**
 
-Upload a ledger, invoice list, sales export, HR list or timesheet (Excel, CSV, JSON or XML). Two-Key audits it
+Upload a ledger, invoice list, sales export, HR list or timesheet as a CSV file (only CSV is accepted: save a
+sheet as CSV first). Two-Key audits it
 for errors and risks, models it as a data cube, and answers plain-English questions about it. AI agents plan
 the work, but **every number is computed by code**, and every answer is worked out **two independent ways**
-and compared before you see it. Each finding comes with its method, the exact cells and the proof alongside.
+and compared before you see it. Each finding comes with its method, the exact lines and the proof alongside.
 Personal data is masked, files are parsed in your browser, and everything is deleted after 72 hours.
 
 | | |
@@ -85,7 +86,7 @@ the animated flow on each result and the Agents tab list each step's model, time
 
 | Feature | What you get |
 |---|---|
-| **Automatic audit** | Data quality, spreadsheet forensics (broken ranges, hard-coded formulas, IDs turned into dates, files cut off at Excel's row limit), statistics and your domain's standard checks — each re-run by code before it's shown |
+| **Automatic audit** | Data quality, export forensics (error cells such as `#REF!`, IDs turned into dates, totals that don't tie out, exports cut off at a spreadsheet's row limit), statistics and your domain's standard checks — each re-run by code before it's shown |
 | **A real data cube** | Kimball grain, facts and dimensions with correct additivity (headcount is never summed across months), ratios rebuilt from their parts, every total tied out to the raw data; exports as an Apache Ossie semantic model |
 | **Ask in plain English** | Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons, answered by two independent keys; honest "not answerable from this file" or "did you mean…?" when that's the truth |
 | **Eight domain packs** | General ledger, payables, receivables, sales orders, sales pipeline, HR, projects & timesheets, and generic |
@@ -103,7 +104,7 @@ The app's own pages explain more: **Features** (`/features`), **Scoring** (`/sco
 
 ```mermaid
 flowchart LR
-  U(["You"]) -->|"drop a file"| B["Browser<br/>parse · safety checks · compress"]
+  U(["You"]) -->|"drop a CSV file"| B["Browser<br/>CSV check · parse · compress"]
   B -->|"canonical dataset only"| P["Profile + mask<br/>data card"]
   P --> D["Domain + cube<br/>design and tie-out"]
   D --> A["Audit<br/>checks · specialists · verifier · skeptic"]
@@ -113,8 +114,9 @@ flowchart LR
   Q --> S
 ```
 
-1. **The browser** parses and checks the file (signature, size, nesting, zip caps, XXE) and sends only a
-   compressed canonical dataset. The original file never leaves your device.
+1. **The browser** checks that the file is a CSV (anything else is refused with a friendly message), parses it,
+   checks size, rows and columns, and sends only a compressed canonical dataset. The original file never leaves
+   your device.
 2. **Code** profiles the data, masks personal values and builds a small data card (1–2K tokens): the only view of
    the data a model ever sees — never raw rows.
 3. **Agents** pick the domain, design the cube, plan the audit and propose findings. **Code** builds the cube, runs
@@ -128,7 +130,7 @@ run the audit; agents talk to Claude through a LiteLLM gateway; Supabase Postgre
 
 ```mermaid
 flowchart LR
-  B["Browser<br/>parse + compress file"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
+  B["Browser<br/>parse + compress CSV"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
   API --> WF["Vercel Workflows"]
   WF --> ENG["Engine<br/>profile · cube · detectors · verify · grounding"]
   WF --> AG["Agents (AI SDK)"]
@@ -262,7 +264,7 @@ formulas (`src/packs/`). The classifier picks a pack; it can never add a check o
 
 | Area | Control |
 |---|---|
-| Files | Type signature check; size, row, column and sheet caps; XML DOCTYPE rejected; zip-bomb and macro workbooks refused; parsed in the browser, never stored |
+| Files | CSV only: Excel, JSON, XML and anything else refused, even when renamed to `.csv` (contents checked); size, row and column caps; parsed in the browser, never stored; the server refuses any non-CSV dataset |
 | Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings; code screen + question guard on every question |
 | SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy without personal columns, killed after 2 seconds |
 | Personal data | Masked before any model sees it; special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
@@ -338,7 +340,7 @@ The daily clean-up cron is configured in `vercel.json`.
 src/
   app/            pages (/, /features, /scoring, /trust, /spec, /runs/[id]) and API routes
   components/     ui primitives, upload, result (flow, cards, panels), ask, marketing, scoring, shell
-  engine/         parse, profile, statistics, cube, detectors, verify, grounding, export — pure TypeScript
+  engine/         parse (CSV), profile, statistics, cube, detectors, verify, grounding, export — pure TypeScript
   packs/          the eight domain packs
   server/         ai (provider, models, prices), agents, workflows, sql sandbox, budget, guards, cache, db
   lib/            env, errors, format, ids, log, product copy

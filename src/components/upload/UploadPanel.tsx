@@ -4,11 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
+import { CSV_ONLY_MESSAGE, isCsvFileName } from "@/engine/safety/signature";
 import { Toast } from "@/components/ui/Toast";
 
 /**
- * Upload: the file is parsed, checked and compressed in this browser (the original never leaves the
- * device), then the canonical dataset is sent. A repeat of the same data opens its stored audit.
+ * Upload: only CSV files are accepted (spec §9 #36). The file is parsed, checked and compressed in this
+ * browser (the original never leaves the device), then the canonical dataset is sent. Any other file is
+ * refused here with a friendly message before anything is read or sent. A repeat of the same data opens
+ * its stored audit.
  */
 type Stage = "idle" | "reading" | "sending";
 
@@ -30,6 +33,10 @@ function useUpload() {
   }
 
   async function send(file: File) {
+    if (!isCsvFileName(file.name)) {
+      setError(CSV_ONLY_MESSAGE);
+      return;
+    }
     setError(null);
     setStage("reading");
     try {
@@ -55,7 +62,11 @@ function useUpload() {
 }
 
 function DropZone({ busy, label, onFile }: { busy: boolean; label: string; onFile: (file: File) => void }) {
-  const pick = (e: ChangeEvent<HTMLInputElement>) => e.target.files?.[0] && onFile(e.target.files[0]);
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) onFile(file);
+  };
   const drop = (e: DragEvent) => {
     e.preventDefault();
     if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
@@ -67,14 +78,14 @@ function DropZone({ busy, label, onFile }: { busy: boolean; label: string; onFil
       className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line bg-sunken px-4 py-8 text-center focus-within:border-accent hover:border-accent"
     >
       <span className="font-medium">{label}</span>
-      <span className="text-sm text-muted">CSV, Excel (.xlsx), JSON or XML · up to 100,000 rows</span>
-      <input type="file" accept=".csv,.xlsx,.json,.xml" onChange={pick} disabled={busy} className="sr-only" />
+      <span className="text-sm text-muted">CSV · up to 100,000 rows</span>
+      <input type="file" accept=".csv,text/csv" onChange={pick} disabled={busy} className="sr-only" />
     </label>
   );
 }
 
 const LABEL: Record<Stage, string> = {
-  idle: "Choose a file or drop it here",
+  idle: "Choose a CSV file or drop it here",
   reading: "Reading and checking the file…",
   sending: "Sending the checked data…",
 };

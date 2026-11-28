@@ -1,19 +1,22 @@
 import type { Cell } from "@/engine/dataset/types";
 import {
   csv,
-  ERROR_CODES,
+  ERROR_TEXTS,
   int,
   money,
   pick,
   rng,
   sample,
-  workbook,
+  sheet,
   type Case,
   type Defect,
   type Plant,
 } from "./shared";
 
-/** Spreadsheet defects: truncation, error values, hard-coded constants, inconsistent formulas, short ranges. */
+/**
+ * Spreadsheet defects: truncation and error values (real CSV exports), and hard-coded constants,
+ * inconsistent formulas and short ranges (sheets with formulas built in code: a CSV carries no formulas).
+ */
 
 const SHEET = "Model";
 
@@ -40,21 +43,21 @@ export const formatLimitTruncation: Defect = {
   },
 };
 
+/** A sheet saved as CSV writes the error text (#REF!, #N/A …) where a formula failed. */
 export const errorValues: Defect = {
   tool: "error_values",
   args: {},
   make(seed, dirty) {
-    const { r, rows } = lineItems(seed, 30);
-    const broken = dirty ? sample(r, 2, 32, int(r, 1, 4)) : [];
-    const codes = Object.keys(ERROR_CODES).map(Number);
-    const errors = Object.fromEntries(broken.map((row) => [`D${row}`, pick(r, codes)]));
-    const formulas = Object.fromEntries(
-      Array.from({ length: 30 }, (_, i) => i + 2)
-        .filter((row) => !broken.includes(row))
-        .map((row) => [`D${row}`, { f: `B${row}*C${row}`, v: qty(rows, row) * price(rows, row) }]),
-    );
-    const plants = broken.map((row) => ({ sheet: SHEET, cell: `D${row}` }));
-    return { bytes: workbook([{ name: SHEET, rows, formulas, errors }]), fileName: "model.xlsx", plants };
+    const r = rng(seed);
+    const rows: Cell[][] = Array.from({ length: 30 }, (_, i) => {
+      const q = int(r, 1, 40);
+      const p = money(r, 2, 90);
+      return [`Item ${i + 1}`, q, p, Math.round(q * p * 100) / 100];
+    });
+    const broken = dirty ? sample(r, 0, 30, int(r, 1, 4)) : [];
+    for (const row of broken) (rows[row] as Cell[])[3] = pick(r, ERROR_TEXTS);
+    const plants = broken.map((row) => ({ row, column: "amount" }));
+    return { bytes: csv(["item", "quantity", "unit_price", "amount"], rows), fileName: "model.csv", plants };
   },
 };
 
@@ -74,7 +77,7 @@ export const hardcodedConstant: Defect = {
       }),
     );
     const plants = planted.map((row) => ({ sheet: SHEET, cell: `D${row}` }));
-    return { bytes: workbook([{ name: SHEET, rows, formulas }]), fileName: "model.xlsx", plants };
+    return { dataset: sheet({ name: SHEET, rows, formulas }), plants };
   },
 };
 
@@ -94,7 +97,7 @@ export const inconsistentFormula: Defect = {
     rows.push(["Total", null, null, null]);
     formulas.D22 = { f: "SUM(D2:D21)", v: 0 };
     const plants = planted.map((row) => ({ sheet: SHEET, cell: `D${row}` }));
-    return { bytes: workbook([{ name: SHEET, rows, formulas }]), fileName: "model.xlsx", plants };
+    return { dataset: sheet({ name: SHEET, rows, formulas }), plants };
   },
 };
 
@@ -113,6 +116,6 @@ export const rangeOmitsAdjacent: Defect = {
     rows.push(["Total", null]);
     const formulas = { [`B${last + 1}`]: { f: `SUM(${range})`, v: 0 } };
     const plants: Case["plants"] = dirty ? [{ sheet: SHEET, cell: `B${last + 1}` }] : [];
-    return { bytes: workbook([{ name: SHEET, rows, formulas }]), fileName: "model.xlsx", plants };
+    return { dataset: sheet({ name: SHEET, rows, formulas }), plants };
   },
 };

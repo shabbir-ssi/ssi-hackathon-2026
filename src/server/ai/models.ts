@@ -38,13 +38,13 @@ export interface RoleConfig {
  */
 export const TOKEN_LIMIT = 20_000;
 
-const fast = (timeoutMs = 30_000): RoleConfig => ({
+const fast = (timeoutMs = 300_000): RoleConfig => ({
   tier: "fast",
   maxOutputTokens: TOKEN_LIMIT,
   temperature: 0,
   timeoutMs,
 });
-const strong = (timeoutMs = 60_000): RoleConfig => ({
+const strong = (timeoutMs = 300_000): RoleConfig => ({
   tier: "strong",
   maxOutputTokens: TOKEN_LIMIT,
   temperature: 0.1,

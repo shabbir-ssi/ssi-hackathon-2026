@@ -13,9 +13,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { DetailRow } from "./DetailRow";
 import { clock, type FeedIcon, type FeedItem, type FeedTone } from "./live-feed";
 
-/** The activity log, newest first: time since the run started, an icon, and one plain sentence per event. */
+/**
+ * The activity log, newest first: time since the run started, an icon, and one plain sentence per event.
+ * Every row with more to say opens: a model call shows the agent's reply (or the exact error and what happens
+ * next) with its usage; other events show the facts they carry.
+ */
 const ICONS: Record<FeedIcon, LucideIcon> = {
   call: Bot,
   data: Table2,
@@ -42,24 +47,34 @@ interface Props {
   reduce: boolean;
 }
 
-function Line({ item, startMs, reduce }: { item: FeedItem; startMs: number | null; reduce: boolean }) {
+function Summary({ item, startMs }: { item: FeedItem; startMs: number | null }) {
   const Icon = ICONS[item.icon];
   const offset = startMs === null ? null : Date.parse(item.timestamp) - startMs;
+  const ink = item.icon === "call" ? "text-muted" : "text-fg";
+  return (
+    <span className="grid grid-cols-[2.75rem_0.875rem_minmax(0,1fr)] items-start gap-x-2">
+      <span className="tabular pt-px text-right font-mono text-[11px] text-muted">
+        {offset === null ? "" : `+${clock(offset)}`}
+      </span>
+      <Icon aria-hidden className={`mt-0.5 size-3.5 ${ICON_INK[item.tone]}`} />
+      <span className={`text-[12.5px] leading-snug ${ink}`}>{item.text}</span>
+    </span>
+  );
+}
+
+function Line({ item, startMs, reduce }: { item: FeedItem; startMs: number | null; reduce: boolean }) {
   return (
     <motion.li
       layout={reduce ? false : "position"}
       initial={reduce ? false : { opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="grid grid-cols-[2.75rem_0.875rem_minmax(0,1fr)] items-start gap-x-2 py-1"
     >
-      <span className="tabular pt-px text-right font-mono text-[11px] text-muted">
-        {offset === null ? "" : `+${clock(offset)}`}
-      </span>
-      <Icon aria-hidden className={`mt-0.5 size-3.5 ${ICON_INK[item.tone]}`} />
-      <span className={`text-[12.5px] leading-snug ${item.icon === "call" ? "text-muted" : "text-fg"}`}>
-        {item.text}
-      </span>
+      <DetailRow
+        summary={<Summary item={item} startMs={startMs} />}
+        detail={item.detail}
+        inset="pl-[3.5rem]"
+      />
     </motion.li>
   );
 }
@@ -70,12 +85,14 @@ export function LiveFeed({ items, startMs, reduce }: Props) {
     <section aria-label="Activity" className="flex min-w-0 flex-col">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-xs font-medium text-fg">Activity</h3>
-        <span className="tabular text-[11px] text-muted">{items.length} events · newest first</span>
+        <span className="tabular text-[11px] text-muted">
+          {items.length} events · newest first · open a row for detail
+        </span>
       </div>
       {items.length === 0 ? (
         <p className="mt-2 text-[12.5px] text-muted">Waiting for the first event…</p>
       ) : (
-        <ol className="mt-1.5 max-h-72 overflow-y-auto overscroll-contain pr-1">
+        <ol className="mt-1.5 max-h-[26rem] overflow-y-auto overscroll-contain pr-1">
           <AnimatePresence initial={false}>
             {newestFirst.map((item) => (
               <Line key={item.seq} item={item} startMs={startMs} reduce={reduce} />

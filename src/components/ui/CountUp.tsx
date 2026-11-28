@@ -1,7 +1,8 @@
 "use client";
 
-import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { useReduceMotion } from "./use-reduce-motion";
 
 /** Same digits as the final value: integers stay integers, decimals keep their places. */
 function formatter(value: number): (n: number) => string {
@@ -24,7 +25,7 @@ export function CountUp({ value, duration = 0.6 }: { value: number; duration?: n
   const shown = useMotionValue(value);
   const text = useTransform(shown, formatter(value));
   const inView = useInView(ref, { once: true });
-  const reduced = useReducedMotion();
+  const reduced = useReduceMotion();
   useLayoutEffect(() => {
     const el = ref.current;
     armed.current = Boolean(el && !reduced && value !== 0 && !onScreen(el));

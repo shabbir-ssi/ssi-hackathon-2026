@@ -1,10 +1,34 @@
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { Table } from "@/components/ui/Table";
 import { NODES } from "@/server/workflows/graph";
+import { DetailRow } from "./DetailRow";
+import { callDetail, modelName } from "./feed-detail";
 import { seconds, usd, type StepRow } from "./types";
 
-/** Who did what: the agent graph (from graph.ts, so it can't drift) and the timeline of this run's calls. */
+/**
+ * Who did what: the agent graph (from graph.ts, so it can't drift) and the timeline of this run's calls.
+ * Each call opens like an activity row: the agent's reply, or the error of a failed attempt, with its usage.
+ */
+function CallSummary({ step }: { step: StepRow }) {
+  const retry = step.attempt !== undefined && step.attempt > 1 ? ` · attempt ${step.attempt}` : "";
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+      <span className="min-w-0 flex-1 basis-40 first-letter:uppercase">
+        {step.agent.replaceAll("_", " ")}
+        <span className="text-xs text-muted">
+          {step.model ? ` · ${modelName(step.model)}` : ""}
+          {retry}
+        </span>
+      </span>
+      <span className="tabular font-mono text-xs text-muted">
+        {(step.tokensIn + step.tokensOut).toLocaleString("en-US")} tok · {usd(step.costUsd)} ·{" "}
+        {seconds(step.ms)}
+      </span>
+      <Badge tone={step.ok ? "model" : "warn"}>{step.ok ? "ok" : "failed attempt"}</Badge>
+    </span>
+  );
+}
+
 export function AgentsPanel({ steps, rationale }: { steps: StepRow[]; rationale: string | null }) {
   const calls = steps.filter((s) => s.model);
   return (
@@ -24,26 +48,17 @@ export function AgentsPanel({ steps, rationale }: { steps: StepRow[]; rationale:
         {rationale ? <p className="mt-3 text-sm text-muted">Orchestrator: {rationale}</p> : null}
       </Card>
       <Card title="Calls in this run">
-        <Table
-          caption="Model calls"
-          columns={[
-            { key: "agent", label: "Agent" },
-            { key: "model", label: "Model" },
-            { key: "tokens", label: "Tokens", numeric: true },
-            { key: "cost", label: "Cost", numeric: true },
-            { key: "time", label: "Time", numeric: true },
-            { key: "ok", label: "Result" },
-          ]}
-          rows={calls.map((s) => ({
-            agent: s.agent.replaceAll("_", " "),
-            model: s.model,
-            tokens: (s.tokensIn + s.tokensOut).toLocaleString("en-US"),
-            cost: usd(s.costUsd),
-            time: seconds(s.ms),
-            ok: s.ok ? "ok" : "schema retry",
-          }))}
-          empty="No model calls were needed."
-        />
+        {calls.length === 0 ? (
+          <p className="text-sm text-muted">No model calls were needed.</p>
+        ) : (
+          <ol aria-label="Model calls" className="-mx-1 divide-y divide-line">
+            {calls.map((step, i) => (
+              <li key={i} className="py-0.5">
+                <DetailRow summary={<CallSummary step={step} />} detail={callDetail(step)} />
+              </li>
+            ))}
+          </ol>
+        )}
       </Card>
     </div>
   );

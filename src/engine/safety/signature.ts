@@ -1,7 +1,9 @@
 import { ValidationError } from "@/lib/errors";
 import type { Format } from "../dataset/types";
 
-const EXTENSIONS: Record<string, Format> = { csv: "csv", xlsx: "xlsx", json: "json", xml: "xml" };
+/** Only CSV files may be uploaded (spec §9 #36). Shown in the browser and returned by the server. */
+export const CSV_ONLY_MESSAGE = "Only CSV files are supported. Save your sheet as CSV and try again.";
+
 const ZIP = [0x50, 0x4b, 0x03, 0x04];
 const OLE = [0xd0, 0xcf, 0x11, 0xe0];
 
@@ -9,42 +11,30 @@ function startsWith(bytes: Uint8Array, magic: number[]): boolean {
   return magic.every((b, i) => bytes[i] === b);
 }
 
-function sniffText(bytes: Uint8Array): Format {
+/** True when the file name ends in `.csv` (any case). */
+export function isCsvFileName(fileName: string): boolean {
+  return fileName.toLowerCase().endsWith(".csv");
+}
+
+/** Workbooks (zip or legacy OLE), markup and JSON are not CSV, whatever the file is called. */
+function looksLikeCsv(bytes: Uint8Array): boolean {
+  if (startsWith(bytes, ZIP) || startsWith(bytes, OLE)) return false;
   const head = new TextDecoder("utf-8", { fatal: false })
     .decode(bytes.subarray(0, 2048))
     .replace(/^﻿/, "")
     .trimStart();
-  if (head.startsWith("<")) return "xml";
-  if (head.startsWith("{") || head.startsWith("[")) return "json";
-  return "csv";
+  return !head.startsWith("<") && !head.startsWith("{") && !head.startsWith("[");
 }
 
-function sniff(bytes: Uint8Array): Format | "legacy" {
-  if (startsWith(bytes, ZIP)) return "xlsx";
-  if (startsWith(bytes, OLE)) return "legacy";
-  return sniffText(bytes);
-}
-
-/** The file's real format, checked against its extension. Disguised or unsupported files are refused. */
+/** The file must be called .csv and its contents must be text, not a disguised workbook or document. */
 export function detectFormat(bytes: Uint8Array, fileName: string): Format {
-  const ext = fileName.toLowerCase().split(".").pop() ?? "";
-  if (ext === "xlsm" || ext === "xlsb" || ext === "xls") {
+  if (!isCsvFileName(fileName)) throw new ValidationError(CSV_ONLY_MESSAGE, {}, "invalid_dataset");
+  if (!looksLikeCsv(bytes)) {
     throw new ValidationError(
-      `.${ext} files are not supported (macros or legacy format). Save as .xlsx.`,
+      "This file says it is .csv but its contents are not. Refused for safety.",
       {},
       "invalid_dataset",
     );
   }
-  const declared = EXTENSIONS[ext];
-  if (!declared)
-    throw new ValidationError("Supported files: CSV, XLSX, JSON and XML.", {}, "invalid_dataset");
-  const actual = sniff(bytes);
-  if (actual !== declared) {
-    throw new ValidationError(
-      `This file says it is .${ext} but its contents are not. Refused for safety.`,
-      {},
-      "invalid_dataset",
-    );
-  }
-  return declared;
+  return "csv";
 }

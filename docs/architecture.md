@@ -1,12 +1,13 @@
 # Architecture
 
-One Next.js app on Vercel. The browser parses an uploaded file into a compact canonical dataset; durable
+One Next.js app on Vercel. The browser parses an uploaded CSV file (the only format accepted, spec §9 #36) into
+a compact canonical dataset; durable
 Vercel Workflows run the audit and the questions; a framework-free TypeScript engine does every calculation;
 agents (Vercel AI SDK through the LiteLLM gateway) plan and explain; Supabase Postgres stores everything.
 
 ```mermaid
 flowchart LR
-  B["Browser<br/>parse + compress file"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
+  B["Browser<br/>parse + compress CSV"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
   API --> WF["Vercel Workflows"]
   WF --> ENG["Engine<br/>profile · cube · detectors · verify · grounding"]
   WF --> AG["Agents (AI SDK)"]

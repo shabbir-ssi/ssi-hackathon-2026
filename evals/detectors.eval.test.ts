@@ -4,7 +4,7 @@ import type { Dataset } from "@/engine/dataset/types";
 import { parseFile } from "@/engine/parse";
 import { runTool } from "@/engine/tools/registry";
 import { INTEGRITY_TOOLS } from "@/engine/tools/types";
-import { DEFECTS, type Plant } from "./generators";
+import { DEFECTS, type Case, type Plant } from "./generators";
 import { writeResult, type SuiteResult } from "./record";
 
 /** T-6 (AC-6): per detector, 40 seeded files with planted defects and their clean twins. */
@@ -25,6 +25,10 @@ function plantWhere(dataset: Dataset, plant: Plant): string {
   );
 }
 
+/** CSV cases go through the app's parser; formula cases arrive as a dataset (a CSV carries no formulas). */
+const load = async (c: Case): Promise<Dataset> =>
+  "dataset" in c ? c.dataset : parseFile(c.bytes, c.fileName);
+
 async function score(defect: (typeof DEFECTS)[number]) {
   let tp = 0;
   let planted = 0;
@@ -33,10 +37,7 @@ async function score(defect: (typeof DEFECTS)[number]) {
   for (const seed of SEEDS) {
     const dirty = defect.make(seed, true);
     const clean = defect.make(seed, false);
-    const [d, c] = await Promise.all([
-      parseFile(dirty.bytes, dirty.fileName),
-      parseFile(clean.bytes, clean.fileName),
-    ]);
+    const [d, c] = await Promise.all([load(dirty), load(clean)]);
     const expected = new Set(dirty.plants.map((p) => plantWhere(d, p)));
     const found = new Set(runTool(d, defect.tool, defect.args).hits.map((h) => h.where));
     tp += [...found].filter((w) => expected.has(w)).length;

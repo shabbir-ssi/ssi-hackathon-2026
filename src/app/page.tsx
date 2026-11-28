@@ -15,7 +15,7 @@ import { PRODUCT } from "@/lib/product";
 const STEPS = [
   {
     title: "Audit",
-    body: "Quality dimensions, spreadsheet checks, statistics and the rules of your domain, each re-run by code before it is shown.",
+    body: "Quality dimensions, integrity checks, statistics and the rules of your domain, each re-run by code before it is shown.",
   },
   {
     title: "Model",
@@ -70,7 +70,7 @@ function Hero() {
           Two keys on every number
         </p>
         <h1 className="font-heading text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-[3.25rem]">
-          Find what’s wrong with a business data file, and ask it questions you can trust.
+          Find what’s wrong with a business CSV file, and ask it questions you can trust.
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
           {PRODUCT.description[0]} {PRODUCT.description[1]}
@@ -87,7 +87,7 @@ function Hero() {
         </ul>
       </div>
       <div className="rise-in space-y-3 [animation-delay:80ms]">
-        <Card title="Audit a file" className="shadow-lift">
+        <Card title="Audit a CSV file" className="shadow-lift">
           <div className="space-y-4">
             <UploadPanel />
             <DatasetsJump />

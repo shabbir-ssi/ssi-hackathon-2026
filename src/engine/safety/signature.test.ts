@@ -1,24 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { detectFormat } from "./signature";
+import { CSV_ONLY_MESSAGE, detectFormat, isCsvFileName } from "./signature";
 
 const enc = (text: string) => new TextEncoder().encode(text);
 
 describe("signature check (T-28)", () => {
-  it("accepts files whose contents match their extension", () => {
+  it("accepts a CSV file, whatever the case of its extension", () => {
     expect(detectFormat(enc("a,b\n1,2"), "x.csv")).toBe("csv");
-    expect(detectFormat(enc('﻿[{"a":1}]'), "x.json")).toBe("json");
-    expect(detectFormat(enc("<r/>"), "x.xml")).toBe("xml");
-    expect(detectFormat(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0]), "x.xlsx")).toBe("xlsx");
+    expect(detectFormat(enc("﻿a,b\n1,2"), "X.CSV")).toBe("csv");
+    expect(isCsvFileName("Book1.Csv")).toBe(true);
   });
 
-  it("refuses a file disguised with the wrong extension", () => {
+  it("refuses every other file type with the CSV-only message (§9 #36)", () => {
+    for (const name of ["book.xlsx", "book.xlsm", "old.xls", "data.json", "feed.xml", "evil.exe", "csv"]) {
+      expect(() => detectFormat(enc("a,b"), name)).toThrow(CSV_ONLY_MESSAGE);
+      expect(isCsvFileName(name)).toBe(false);
+    }
+  });
+
+  it("refuses a workbook, XML or JSON file renamed to .csv", () => {
+    expect(() => detectFormat(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0]), "x.csv")).toThrow(
+      /contents are not/,
+    );
+    expect(() => detectFormat(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]), "x.csv")).toThrow(/contents are not/);
     expect(() => detectFormat(enc("<r/>"), "x.csv")).toThrow(/contents are not/);
-    expect(() => detectFormat(enc("a,b"), "x.xlsx")).toThrow(/contents are not/);
-  });
-
-  it("refuses macro and legacy workbooks and unknown types", () => {
-    expect(() => detectFormat(enc("x"), "book.xlsm")).toThrow(/macros/);
-    expect(() => detectFormat(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]), "old.xls")).toThrow(/not supported/);
-    expect(() => detectFormat(enc("x"), "evil.exe")).toThrow(/Supported files/);
+    expect(() => detectFormat(enc('[{"a":1}]'), "x.csv")).toThrow(/contents are not/);
   });
 });

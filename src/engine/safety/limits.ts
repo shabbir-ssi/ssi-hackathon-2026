@@ -8,10 +8,8 @@ export const LIMITS = {
   decompressedBytes: 80 * 1024 * 1024,
   rows: 100_000,
   columns: 500,
-  sheets: 50,
+  /** JSON nesting depth of request bodies and the uploaded dataset payload. */
   depth: 10,
-  xlsxExpandedBytes: 50 * 1024 * 1024,
-  xlsxEntries: 1_000,
   databaseRefuseBytes: 450 * 1024 * 1024,
 } as const;
 
@@ -19,14 +17,6 @@ export function assertCompressedSize(bytes: number): void {
   if (bytes > LIMITS.compressedBytes) {
     throw new TooLargeError("The file is too large: compressed data must be 3 MB or less.", {
       limit: "3 MB",
-    });
-  }
-}
-
-export function assertSheetCount(count: number): void {
-  if (count > LIMITS.sheets) {
-    throw new TooLargeError(`The workbook has ${count} sheets; the limit is ${LIMITS.sheets}.`, {
-      limit: "50 sheets",
     });
   }
 }

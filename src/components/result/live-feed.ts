@@ -1,6 +1,10 @@
-import { STAGES, type LiveEvent, type LiveState, type Stage } from "./live-state";
+import { eventDetail } from "./event-detail";
 import { failureText } from "./failure-text";
+import { failedShort, modelName, TIER_MODEL, type FeedDetail } from "./feed-detail";
+import { STAGES, type LiveEvent, type LiveState, type Stage } from "./live-state";
 import { seconds, usd } from "./types";
+
+export { modelName };
 
 /**
  * Plain-language text for the live view: one feed line per event and the "now" sentence for the running
@@ -15,14 +19,8 @@ export interface FeedItem {
   icon: FeedIcon;
   tone: FeedTone;
   text: string;
-}
-
-const TIER_MODEL = { fast: "Claude Haiku", strong: "Claude Sonnet" } as const;
-
-/** "claude-sonnet-5-5" → "Claude Sonnet"; an unrecognised id is shown as it is. */
-export function modelName(id: string): string {
-  const family = /(haiku|sonnet|opus|fable)/i.exec(id)?.[1];
-  return family ? `Claude ${family[0]?.toUpperCase()}${family.slice(1).toLowerCase()}` : id;
+  /** What the row shows when opened (null: the line says it all). */
+  detail: FeedDetail | null;
 }
 
 /** The model a stage runs on: the one it last called, else its tier's default family. */
@@ -43,23 +41,27 @@ const stageLabel = (id: string) => STAGES.find((s) => s.id === id)?.label ?? hum
 const titleOf = (data: Record<string, unknown>) =>
   str(data.title) || humanize(str(data.tool) || str(data.kind));
 
-type Line = Omit<FeedItem, "seq" | "timestamp">;
+type Line = Omit<FeedItem, "seq" | "timestamp" | "detail">;
 type Labels = Record<string, string>;
+
+/** Usage figures for a call line: failed attempts cost money too, so they show them the same way. */
+function usageParts(e: LiveEvent): string[] {
+  const u = e.usage;
+  if (!u) return [];
+  return [modelName(u.model), count(u.tokensIn + u.tokensOut, "token"), usd(u.costUsd), seconds(u.ms)];
+}
 
 function callLine(e: LiveEvent): Line {
   const who = stageLabel(e.emittedBy);
-  if (e.data.ok === false)
-    return { icon: "flag", tone: "warn", text: `${who}: reply was not valid — retrying` };
+  const parts = [who, ...usageParts(e)].join(" · ");
+  if (e.data.ok === false) {
+    const attempt = typeof e.data.attempt === "number" ? { attempt: e.data.attempt } : {};
+    const tier = e.data.tier === "fast" || e.data.tier === "strong" ? e.data.tier : null;
+    const failed = failedShort({ agent: e.emittedBy, tier, error: str(e.data.error), ...attempt });
+    return { icon: "flag", tone: "warn", text: `${parts} · ${failed}` };
+  }
   if (!e.usage) return { icon: "call", tone: "model", text: `${who} replied` };
-  const u = e.usage;
-  const parts = [
-    who,
-    modelName(u.model),
-    count(u.tokensIn + u.tokensOut, "token"),
-    usd(u.costUsd),
-    seconds(u.ms),
-  ];
-  return { icon: "call", tone: "model", text: parts.join(" · ") };
+  return { icon: "call", tone: "model", text: parts };
 }
 
 function cubeLine(e: LiveEvent): Line {
@@ -157,7 +159,9 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
 /** One feed line for an event, or null for a type the live view does not show. */
 export function feedItem(event: LiveEvent, packLabels: Labels = {}): FeedItem | null {
   const line = LINES[event.type];
-  return line ? { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels) } : null;
+  if (!line) return null;
+  const detail = eventDetail(event, packLabels);
+  return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), detail };
 }
 
 const DOING: Record<string, string> = {

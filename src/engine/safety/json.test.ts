@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFile } from "../parse/index";
 import { jsonDepth, parseSafeJson } from "./json";
-
-const enc = (text: string) => new TextEncoder().encode(text);
 
 describe("JSON safety (T-3)", () => {
   it("throws on __proto__ keys and leaves Object.prototype untouched", () => {
@@ -14,10 +11,10 @@ describe("JSON safety (T-3)", () => {
     expect(() => parseSafeJson('{"constructor":{"prototype":{"x":1}}}')).toThrow(/forbidden keys/);
   });
 
-  it("rejects nesting deeper than 10", async () => {
+  it("rejects nesting deeper than 10", () => {
     const deep = `${"[".repeat(11)}1${"]".repeat(11)}`;
     expect(jsonDepth(JSON.parse(deep))).toBe(11);
-    await expect(parseFile(enc(deep), "x.json")).rejects.toThrow(/deeper than 10/);
+    expect(() => parseSafeJson(deep)).toThrow(/deeper than 10/);
   });
 
   it("reports invalid JSON clearly", () => {

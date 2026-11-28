@@ -85,6 +85,18 @@ describe("createCaller", () => {
     expect(budget.spentUsd).toBe(0);
   });
 
+  it("records a timed-out or failed call, with its error, before the error stops the run", async () => {
+    const records: CallRecord[] = [];
+    const models = recordedModels(() => {
+      throw new Error("The operation was aborted due to timeout");
+    });
+    const call = createCaller({ models, budget: new RunBudget(0.5), onCall: (r) => void records.push(r) });
+    await expect(call(request)).rejects.toThrow("aborted due to timeout");
+    expect(records).toEqual([
+      expect.objectContaining({ ok: false, tier: "fast", error: expect.stringMatching(/timeout/) }),
+    ]);
+  });
+
   it("does not make a call that could take the run past its cap", async () => {
     const models = recordedModels(() => ({ pack: "hr", confidence: 1 }));
     const call = createCaller({ models, budget: new RunBudget(0.000001) });

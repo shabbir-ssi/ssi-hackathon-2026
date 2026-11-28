@@ -1,12 +1,12 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
 import { clock, liveSummary } from "./live-feed";
 import { activeIndex, STAGES, stageStatuses, withFailure, type LiveState } from "./live-state";
 import { LiveCounters } from "./LiveCounters";
 import { LiveFeed } from "./LiveFeed";
 import { LiveNow } from "./LiveNow";
 import { LiveTracker } from "./LiveTracker";
+import { useReduceMotion } from "@/components/ui/use-reduce-motion";
 import { useNow, useRunStream } from "./use-run-stream";
 
 /**
@@ -51,7 +51,7 @@ function useClocks(state: LiveState, startedAt: string | undefined) {
 }
 
 export function LiveProgress({ runId, startedAt, packLabels, failedError }: Props) {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReduceMotion();
   const live = useRunStream(runId, packLabels, failedError !== undefined);
   const feed = live.feed;
   const end = feed.at(-1)?.timestamp ?? startedAt ?? new Date(0).toISOString();

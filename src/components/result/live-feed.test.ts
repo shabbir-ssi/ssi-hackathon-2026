@@ -27,7 +27,7 @@ describe("feed lines", () => {
 
   it("describes a failed call as a retry and a call without usage plainly", () => {
     expect(text(ev("run.step.finished", "skeptic", { ok: false }))).toBe(
-      "Skeptic: reply was not valid — retrying",
+      "Skeptic · reply not valid — retrying",
     );
     expect(text(ev("run.step.finished", "reporter", { ok: true }))).toBe("Reporter replied");
   });

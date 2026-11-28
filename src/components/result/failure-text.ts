@@ -12,7 +12,7 @@ const MAX_SUMMARY = 180;
 const KNOWN: [pattern: RegExp, summary: string][] = [
   [
     /finish:\s*length/i,
-    "An agent’s reply was cut off — this file may have too many columns. Try a smaller file or fewer sheets.",
+    "An agent’s reply was cut off — this file may have too many columns. Try a smaller CSV or fewer columns.",
   ],
   [/budget/i, "The audit hit its spending cap before it could finish."],
   [/timed?\s*out|timeout/i, "A model took too long to reply."],

@@ -5,34 +5,29 @@ import type { AuditResult } from "../../workflows/audit";
 import { budgetState } from "../../budget/budget";
 import { loadEvalSuites } from "../../cache/evals";
 import type { Db } from "../client";
+import { redact, streamEvent, type StepRecordLike } from "../../stream/step-event";
 import { listSteps, type RunEvent } from "./events";
 import { listCubes } from "./results";
 import { getRun } from "./runs";
 
 /** Builds the result screen's data for a run from the database (steps, cubes, budget, evals). */
-export function stepRows(
-  rows: {
-    agent: string;
-    model: string | null;
-    tokensIn: number;
-    tokensOut: number;
-    costUsd: string;
-    ms: number;
-    event: unknown;
-  }[],
-): StepRow[] {
+export function stepRows(rows: (StepRecordLike & { agent: string })[]): StepRow[] {
   return rows.map((r) => {
-    const event = r.event as RunEvent;
+    const event = streamEvent(r);
+    const { data } = event;
     return {
       agent: r.agent,
       model: r.model,
-      tier: (event.data.tier as StepRow["tier"]) ?? null,
+      tier: (data.tier as StepRow["tier"]) ?? null,
       tokensIn: r.tokensIn,
       tokensOut: r.tokensOut,
       costUsd: Number(r.costUsd),
       ms: r.ms,
       type: event.type,
-      ok: event.data.ok !== false,
+      ok: data.ok !== false,
+      ...(typeof data.attempt === "number" ? { attempt: data.attempt } : {}),
+      ...(typeof data.error === "string" && data.error ? { error: data.error } : {}),
+      ...(event.output ? { output: event.output } : {}),
     };
   });
 }
@@ -52,7 +47,7 @@ export async function loadRunResult(database: Db, runId: string): Promise<Result
     status: run.status as ResultData["status"],
     audit,
     ...(run.status === "failed"
-      ? { error: (run.report as { error?: string } | null)?.error ?? "the audit failed" }
+      ? { error: redact((run.report as { error?: string } | null)?.error ?? "the audit failed") }
       : {}),
     steps: stepRows(steps),
     costUsd: Number(run.costUsd),

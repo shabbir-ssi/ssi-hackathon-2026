@@ -9,7 +9,8 @@ import { answerQuestion } from "@/server/workflows/ask-context";
  * the stored answer at no cost; otherwise the question passes code screening, then quota and budget, then
  * the two-key flow.
  */
-export const maxDuration = 60;
+// Each agent call may take up to 300 s (owner, 2026-11-28), so allow Vercel's 300 s ceiling for the whole request.
+export const maxDuration = 300;
 
 const bodySchema = z
   .strictObject({

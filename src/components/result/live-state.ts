@@ -1,3 +1,4 @@
+import type { OutputPreview } from "@/server/stream/output-preview";
 import { NODES, type GraphNode } from "@/server/workflows/graph";
 import { shortLabel } from "./flow-data";
 
@@ -21,6 +22,8 @@ export interface LiveEvent {
   timestamp: string;
   data: Record<string, unknown>;
   usage?: LiveUsage;
+  /** A model call's validated output, capped by the server (step-event.ts). */
+  output?: OutputPreview;
 }
 
 /** "skipped": an agent the run did not need; "bypassed": an agent that gave up and the run went on without it. */

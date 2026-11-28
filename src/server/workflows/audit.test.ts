@@ -13,7 +13,7 @@ import { listCubes, listFindings } from "../db/queries/results";
 import { createRun, getRun } from "../db/queries/runs";
 import { insertUpload } from "../db/queries/uploads";
 import { resetTables, testDb } from "../db/test-db";
-import { executeAudit, type AuditResult } from "./audit";
+import { attemptCounter, executeAudit, type AuditResult } from "./audit";
 
 let database: Db;
 beforeAll(async () => {
@@ -55,6 +55,11 @@ describe("audit workflow on recorded agents", () => {
     const steps = await listSteps(database, runId);
     const calls = steps.filter((s) => s.model);
     expect(calls.length).toBe(models.turns.length);
+    // Each successful call keeps the agent's validated output, and is numbered as a first attempt.
+    expect(calls.every((s) => s.output !== null)).toBe(true);
+    expect(calls.map((s) => (s.event as { data: { attempt?: number } }).data.attempt)).toEqual(
+      calls.map(() => 1),
+    );
     expect(Number(run.costUsd)).toBeCloseTo(
       calls.reduce((n, s) => n + Number(s.costUsd), 0),
       6,
@@ -82,6 +87,29 @@ describe("audit workflow on recorded agents", () => {
     const types = (await listSteps(database, runId)).map((s) => (s.event as { type: string }).type);
     expect(types).toContain("semantics.skipped");
     expect(types.at(-1)).toBe("run.finished");
+    const typer = (await listSteps(database, runId)).filter((s) => s.agent === "semantic_typer" && s.model);
+    const data = typer.map((s) => (s.event as { data: { attempt: number; error: string } }).data);
+    expect(data.map((d) => d.attempt)).toEqual([1, 2, 3]);
+    expect(data.every((d) => d.error.endsWith("(finish: length)"))).toBe(true);
+    expect(typer.every((s) => s.output === null && s.tokensOut > 0)).toBe(true);
+  });
+
+  it("finishes without column meanings when the semantic typer times out (seen on production)", async () => {
+    const uploadId = await upload("invoices.csv");
+    await reserve(database, CAPS.audit);
+    const runId = await createRun(database, uploadId, CAPS.audit);
+    const replies = auditReplies({ pack: "payables", cube: PAYABLES_CUBE });
+    const models = recordedModels((turn) => {
+      if (turn.system.includes("For every column listed"))
+        throw new Error("The operation was aborted due to timeout");
+      return replies(turn);
+    });
+    await executeAudit(database, runId, models);
+
+    expect((await getRun(database, runId)).status).toBe("done");
+    const steps = await listSteps(database, runId);
+    const skipped = steps.find((s) => (s.event as { type: string }).type === "semantics.skipped");
+    expect((skipped?.event as { data?: { reason?: string } }).data?.reason).toMatch(/timeout/);
   });
 
   it("marks the run failed, keeps its events and still settles when an agent breaks", async () => {
@@ -94,5 +122,16 @@ describe("audit workflow on recorded agents", () => {
     await expect(executeAudit(database, runId, models)).rejects.toThrow("gateway down");
     expect((await getRun(database, runId)).status).toBe("failed");
     expect((await budgetState(database)).reserved).toBe(0);
+  });
+});
+
+describe("attempt numbers", () => {
+  it("counts retries per role and starts again after a valid reply", () => {
+    const attempt = attemptCounter();
+    expect([attempt("skeptic", false), attempt("skeptic", false), attempt("skeptic", true)]).toEqual([
+      1, 2, 3,
+    ]);
+    expect(attempt("reporter", true)).toBe(1);
+    expect(attempt("skeptic", true)).toBe(1);
   });
 });

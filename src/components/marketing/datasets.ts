@@ -2,8 +2,9 @@
  * Free public business datasets that download with no signup, grouped by the domain pack they suit
  * (links checked 2026-11-27). Portal datasets link a 10,000-row slice, a demo-sized file that audits quickly;
  * larger files say to trim to 10k. Real public data or fictional samples only; licences are on each source's page.
+ * CSV only, because only CSV files can be uploaded (spec §9 #36).
  */
-export type FileType = "CSV" | "XLSX" | "ZIP";
+export type FileType = "CSV";
 
 /** Anchor id of the datasets section, so the upload card can jump to it. */
 export const DATASETS_ID = "datasets";
@@ -36,11 +37,6 @@ export const DATASETS: DatasetGroup[] = [
         name: "Connecticut expenditures ledger, 10k rows",
         type: "CSV",
         url: slice("data.ct.gov", "ajdm-rvz7"),
-      },
-      {
-        name: "Power BI financial sample",
-        type: "XLSX",
-        url: "https://go.microsoft.com/fwlink/?LinkID=521962",
       },
     ],
   },
@@ -79,11 +75,6 @@ export const DATASETS: DatasetGroup[] = [
         url: slice("data.act.gov.au", "kzmf-7uhp"),
       },
       { name: "San Francisco spending, 10k rows", type: "CSV", url: slice("data.sf.gov", "n9pm-xkyq") },
-      {
-        name: "USAspending EPA contracts FY2025 (trim to 10k)",
-        type: "ZIP",
-        url: "https://files.usaspending.gov/award_data_archive/FY2025_068_Contracts_Full_20261106.zip",
-      },
     ],
   },
   {
@@ -106,24 +97,14 @@ export const DATASETS: DatasetGroup[] = [
     domain: "Sales orders",
     items: [
       {
-        name: "UCI Online Retail II (1M rows: trim to 10k)",
-        type: "ZIP",
-        url: "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip",
-      },
-      {
-        name: "UCI Online Retail (540k rows: trim to 10k)",
-        type: "ZIP",
-        url: "https://archive.ics.uci.edu/static/public/352/online+retail.zip",
-      },
-      {
         name: "Tableau Superstore",
         type: "CSV",
         url: "https://raw.githubusercontent.com/leonism/sample-superstore/master/data/superstore.csv",
       },
       {
-        name: "AdventureWorks sales (trim to 10k)",
-        type: "XLSX",
-        url: "https://raw.githubusercontent.com/microsoft/powerbi-desktop-samples/main/AdventureWorks%20Sales%20Sample/AdventureWorks%20Sales.xlsx",
+        name: "Northwind order lines",
+        type: "CSV",
+        url: "https://raw.githubusercontent.com/neo4j-contrib/northwind-neo4j/master/data/order-details.csv",
       },
     ],
   },

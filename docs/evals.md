@@ -29,8 +29,10 @@ needs more than double precision. OLS uses column-scaled Householder QR with one
 ## Planted-defect detectors (AC-6)
 
 `evals/detectors.eval.test.ts` runs every §5.9.2 detector on 40 seeded files with planted defects and on
-each file's clean twin (same seed, no defect). Files are real CSV or XLSX (written by SheetJS) and go through
-the app's own parser. A detector passes with recall ≥ 0.95, precision ≥ 0.90 and zero hits on clean twins.
+each file's clean twin (same seed, no defect). Files are real CSV and go through the app's own parser. Uploads
+are CSV only (spec §9 #36) and a CSV carries no formulas, so the three formula detectors
+(`hardcoded_constant`, `inconsistent_formula`, `range_omits_adjacent`) are scored on one-sheet datasets with
+formulas built in code instead; on an uploaded CSV they report "not applicable". A detector passes with recall ≥ 0.95, precision ≥ 0.90 and zero hits on clean twins.
 Generators live in `evals/generators/` (one per detector). Limit: the defects are synthetic, so this proves
 each rule does what it says; it does not measure precision on messy real-world files.
 
