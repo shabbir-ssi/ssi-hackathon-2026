@@ -12,6 +12,9 @@ const col = z.string().min(1);
 const op = z.enum(["<", "<=", ">", ">=", "==", "!="]);
 const scalar = z.union([z.string(), z.number(), z.boolean()]);
 
+const condition = z.strictObject({ column: col, op, value: z.union([z.number(), z.string()]) });
+type Condition = z.infer<typeof condition>;
+
 export const ruleSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("compare"), left: col, op, right: col }),
   z.strictObject({ kind: z.literal("compare_value"), column: col, op, value: z.number() }),
@@ -37,6 +40,8 @@ export const ruleSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("period_end"), column: col, days: z.int().min(1).max(10) }),
   /** Amounts that are an exact multiple of `multiple` (round-number entries). */
   z.strictObject({ kind: z.literal("round"), column: col, multiple: z.number().positive() }),
+  /** When `if` holds on a row, `then` must hold too (education level ≥ 3 implies age ≥ 21). */
+  z.strictObject({ kind: z.literal("implies"), if: condition, then: condition }),
 ]);
 export type Rule = z.infer<typeof ruleSchema>;
 
@@ -51,6 +56,12 @@ const COMPARE: Record<z.infer<typeof op>, (a: number | string, b: number | strin
 
 const comparable = (v: Cell): v is number | string =>
   typeof v === "number" || (typeof v === "string" && v !== "");
+
+/** Whether a cell meets a condition; null when it cannot be compared (empty, or a different type). */
+function meets(v: Cell, c: Condition): boolean | null {
+  return comparable(v) && typeof v === typeof c.value ? COMPARE[c.op](v, c.value) : null;
+}
+const said = (c: Condition) => `${c.column} ${c.op} ${c.value}`;
 
 function rows(table: Table): number[] {
   return Array.from({ length: table.rows }, (_, r) => r);
@@ -165,6 +176,15 @@ const CHECKS: { [K in Rule["kind"]]: (table: Table, rule: Extract<Rule, { kind: 
         : [],
     );
   },
+  implies(table, rule) {
+    const when = findColumn(table, rule.if.column);
+    const then = findColumn(table, rule.then.column);
+    return rows(table).flatMap((r) =>
+      meets(when.values[r] ?? null, rule.if) === true && meets(then.values[r] ?? null, rule.then) === false
+        ? [hitAt(then, r, `${said(rule.if)} but ${rule.then.column} is ${String(then.values[r])}`)]
+        : [],
+    );
+  },
 };
 
 export function checkRule(table: Table, rule: Rule): Hit[] {
@@ -176,7 +196,7 @@ const ruleArgs = tableArg.extend({ rule: ruleSchema });
 export const crossFieldRule: Tool<z.infer<typeof ruleArgs>> = {
   name: "cross_field_rule",
   family: "integrity",
-  rule: "a pack rule broken: compare, required-if, group balance, group total cap or working days",
+  rule: "a rule broken: compare, required-if, implies (when A holds, B must hold), group balance, group total cap or working days",
   args: ruleArgs,
   run(dataset, { table, rule }) {
     return output(checkRule(findTable(dataset, table), rule), { rule: rule.kind });

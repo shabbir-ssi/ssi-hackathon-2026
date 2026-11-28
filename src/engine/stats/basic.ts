@@ -36,17 +36,21 @@ export function sd(values: readonly number[]): number {
   return Math.sqrt(variance(values));
 }
 
-const ascending = (values: readonly number[]) => [...values].sort((a, b) => a - b);
+/** Ascending copy; a typed array sorts numbers natively, far faster than a comparator on a long column. */
+const ascending = (values: readonly number[]) => Float64Array.from(values).sort();
 
-/** Quantile by linear interpolation (R type 7, the common default). */
-export function quantile(values: readonly number[], q: number): number {
-  if (values.length === 0) return Number.NaN;
-  const sorted = ascending(values);
+/** Quantile of values already sorted ascending, by linear interpolation (R type 7, the common default). */
+export function quantileSorted(sorted: ArrayLike<number>, q: number): number {
+  if (sorted.length === 0) return Number.NaN;
   const position = (sorted.length - 1) * q;
   const lower = Math.floor(position);
   const upper = Math.ceil(position);
   const low = sorted[lower] ?? Number.NaN;
   return low + ((sorted[upper] ?? low) - low) * (position - lower);
+}
+
+export function quantile(values: readonly number[], q: number): number {
+  return quantileSorted(ascending(values), q);
 }
 
 export function median(values: readonly number[]): number {

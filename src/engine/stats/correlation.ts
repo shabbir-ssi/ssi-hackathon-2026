@@ -33,3 +33,17 @@ export function benjaminiHochberg(pValues: readonly number[], q = 0.05): boolean
   for (let rank = 0; rank <= cutoff; rank += 1) keep[order[rank]?.[1] ?? 0] = true;
   return keep;
 }
+
+/** Benjamini–Hochberg adjusted p-values (q-values): p·m ÷ rank, made monotone from the largest down. */
+export function bhAdjust(pValues: readonly number[]): number[] {
+  const m = pValues.length;
+  const order = pValues.map((p, i) => [p, i] as const).sort((a, b) => a[0] - b[0]);
+  const adjusted = new Array<number>(m).fill(1);
+  let running = 1;
+  for (let rank = m - 1; rank >= 0; rank -= 1) {
+    const [p, index] = order[rank] ?? [1, 0];
+    running = Math.min(running, (p * m) / (rank + 1));
+    adjusted[index] = running;
+  }
+  return adjusted;
+}

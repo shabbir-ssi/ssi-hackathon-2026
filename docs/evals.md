@@ -36,6 +36,17 @@ formulas built in code instead; on an uploaded CSV they report "not applicable".
 Generators live in `evals/generators/` (one per detector). Limit: the defects are synthetic, so this proves
 each rule does what it says; it does not measure precision on messy real-world files.
 
+The same suite holds the Amendment A1 tools (spec §10.5) to the same bars. Structure defects (AC-35:
+`constant_column`, `hidden_nulls`, `duplicate_ignoring_id`, `id_gaps`) and relationship defects (AC-36:
+`threshold_dependency`, `functional_dependency`, `conditional_constant`, `noise_column`, `collinear_pair`)
+are scored on every call the audit plans for the tool (`auditCalls`), so a hit on any other column or pair
+counts against precision. The noise generator spreads its values evenly by construction (one draw per equal
+slice of the range): a KS test rejects 5% of honest uniform samples by design, and the eval measures the
+detector, not that 5%. Two more cases: shape-based `outliers` flags nothing on a skewed measure, does not
+run on a 15-value scale or a two-value rating, and flags one planted extreme (AC-37); and every planned
+check on 100,000 rows × 60 columns finishes within 30 seconds (AC-45). `bun evals/profile-checks.ts` prints
+the time per tool on that file.
+
 ## Domain packs (AC-7)
 
 `evals/domains.eval.test.ts` runs each MVP pack on one labelled file in `evals/fixtures/domains/<pack>/`.
@@ -44,6 +55,13 @@ Every check in the pack must run and fire on its planted rows, and every metric 
 from the formulas in spec §5.9.4 and never calls the engine; regenerate with
 `python3 -I evals/fixtures/domains/build_fixtures.py`. Values match to 1e-9 relative (summation order can
 change the last bits of a float).
+
+The suite also runs every code check on the fictional HR snapshot in
+`evals/fixtures/domains/hr-snapshot/` (spec §10.9): 1,500 invented people, 34 columns, no date column. Its
+defects are planted and counted by `evals/generators/hr-snapshot.ts`, never by a tool, and each result code
+finds on its own must fire with the planted count while nothing else fires. Regenerate with
+`bun evals/build-hr-snapshot.ts`; the eval fails if the committed CSV differs from the generator's output.
+`bun evals/explore-hr-snapshot.ts` lists what is flagged and not run on it.
 
 ## Adding a case
 

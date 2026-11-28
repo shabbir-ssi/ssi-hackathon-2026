@@ -1,4 +1,4 @@
-/** Distribution functions for p-values (normal, Student t, hypergeometric). */
+/** Distribution functions for p-values (normal, Student t, hypergeometric, chi-square). */
 
 const LANCZOS = [
   676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905,
@@ -89,4 +89,47 @@ const logChoose = (n: number, k: number) => logGamma(n + 1) - logGamma(k + 1) - 
 /** P(X = k) for a hypergeometric draw of n items from N with K successes. */
 export function hypergeometric(k: number, N: number, K: number, n: number): number {
   return Math.exp(logChoose(K, k) + logChoose(N - K, n - k) - logChoose(N, n));
+}
+
+/** Series for the regularized lower incomplete gamma P(a, x); converges quickly for x < a + 1. */
+function gammaSeries(a: number, x: number): number {
+  let term = 1 / a;
+  let total = term;
+  for (let n = 1; n <= 500; n += 1) {
+    term *= x / (a + n);
+    total += term;
+    if (Math.abs(term) < Math.abs(total) * 1e-16) break;
+  }
+  return total * Math.exp(-x + a * Math.log(x) - logGamma(a));
+}
+
+/** Continued fraction for the regularized upper incomplete gamma Q(a, x) (modified Lentz), for x ≥ a + 1. */
+function gammaFraction(a: number, x: number): number {
+  const tiny = 1e-300;
+  let b = x + 1 - a;
+  let c = 1 / tiny;
+  let d = 1 / b;
+  let h = d;
+  for (let i = 1; i <= 500; i += 1) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b;
+    d = 1 / (Math.abs(d) < tiny ? tiny : d);
+    c = b + an / c;
+    c = Math.abs(c) < tiny ? tiny : c;
+    h *= d * c;
+    if (Math.abs(d * c - 1) < 1e-16) break;
+  }
+  return h * Math.exp(-x + a * Math.log(x) - logGamma(a));
+}
+
+/** Regularized upper incomplete gamma Q(a, x) = Γ(a, x) / Γ(a). */
+export function gammaQ(a: number, x: number): number {
+  if (x <= 0) return 1;
+  return x < a + 1 ? 1 - gammaSeries(a, x) : gammaFraction(a, x);
+}
+
+/** Upper-tail p-value of a chi-square statistic with `df` degrees of freedom. */
+export function chiSquareUpper(statistic: number, df: number): number {
+  return gammaQ(df / 2, statistic / 2);
 }

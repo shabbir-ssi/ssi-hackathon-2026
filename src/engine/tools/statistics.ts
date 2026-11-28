@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { Cell, Table } from "../dataset/types";
 import { benford as benfordTest } from "../stats/benford";
-import { benjaminiHochberg, spearman } from "../stats/correlation";
+import { benjaminiHochberg } from "../stats/correlation";
 import { fisherExact } from "../stats/fisher";
-import { modifiedZ as modifiedZTest, tukeyFences as tukeyTest } from "../stats/outliers";
+import { modifiedZ as modifiedZTest, shapeOutliers, tukeyFences as tukeyTest } from "../stats/outliers";
 import { ols as olsFit } from "../stats/regression";
 import { mannKendall as mkTest, pettitt as pettittTest, theilSen as theilSenFit } from "../stats/trend";
 import {
@@ -13,10 +13,12 @@ import {
   findTable,
   hitAt,
   numericRows,
+  pairHit,
   tableArg,
   type ColumnRef,
 } from "./table";
 import { notApplicable, output, type Tool, type ToolOutput } from "./types";
+import { pairSpearman } from "./views";
 
 /**
  * Statistical tools (spec §5.9.3): thin, argument-checked wrappers over src/engine/stats. Each states when
@@ -163,7 +165,7 @@ export const ols: Tool<z.infer<typeof olsArgs>> = {
   },
 };
 
-const spearmanArgs = tableArg.extend({ columns: z.array(z.string().min(1)).min(2).max(8) });
+const spearmanArgs = tableArg.extend({ columns: z.array(z.string().min(1)).min(2).max(60) });
 
 export const spearmanBh: Tool<z.infer<typeof spearmanArgs>> = {
   name: "spearman_bh",
@@ -174,30 +176,32 @@ export const spearmanBh: Tool<z.infer<typeof spearmanArgs>> = {
     const t = findTable(dataset, args.table);
     const refs = args.columns.map((c) => findColumn(t, c));
     const pairs = refs.flatMap((a, i) => refs.slice(i + 1).map((b) => [a, b] as const));
-    const tests = pairs.map(([a, b]) => {
-      const rows = numericRows(a.values).filter((p) => typeof b.values[p.row] === "number");
-      return {
-        a,
-        b,
-        ...spearman(
-          rows.map((p) => p.value),
-          rows.map((p) => Number(b.values[p.row])),
-        ),
-      };
-    });
-    const keep = benjaminiHochberg(tests.map((x) => x.p));
-    const hits = tests.flatMap((x, i) =>
-      keep[i]
-        ? [
-            {
-              table: t.id,
-              where: `${t.id}.${x.a.column.header} ~ ${x.b.column.header}`,
-              detail: `ρ = ${x.rho.toFixed(3)}`,
-            },
-          ]
-        : [],
-    );
+    const tests = pairs.map(([a, b]) => ({ a, b, ...pairSpearman(a.values, b.values) }));
+    // A column with one value has no correlation to test: it is never significant.
+    const keep = benjaminiHochberg(tests.map((x) => (Number.isNaN(x.p) ? 1 : x.p)));
+    const hits = tests.flatMap((x, i) => (keep[i] ? [pairHit(x.a, x.b, `ρ = ${x.rho.toFixed(3)}`)] : []));
     return output(hits, Object.fromEntries(tests.map((x) => [`${x.a.column.id}~${x.b.column.id}`, x.rho])));
+  },
+};
+
+const EXTREME_SHOWN = 10;
+
+export const outliers: Tool<z.infer<typeof columnArg>> = {
+  name: "outliers",
+  family: "statistics",
+  rule: "method picked from the column's shape: |skewness| ≤ 1 → fences on x; skewed and all > 0 → on log(x); skewed with zeros → on log(1 + x); otherwise the modified z-score. Fences are far-out: Q1 − 3·IQR, Q3 + 3·IQR. The 10 most extreme rows are shown (n ≥ 10, ≥ 20 distinct values)",
+  args: columnArg,
+  run(dataset, args) {
+    const ref = column(dataset, args);
+    const points = numericRows(ref.values);
+    const result = shapeOutliers(points.map((p) => p.value));
+    if (!result.applicable) return notApplicable(result.reason);
+    const score = (i: number) => Math.abs(result.scores?.[i] ?? 0);
+    const extreme = [...result.flagged].sort((a, b) => score(b) - score(a) || a - b).slice(0, EXTREME_SHOWN);
+    const hits = extreme.map((i) =>
+      hitAt(ref, points[i]?.row ?? 0, `outlier by ${result.method}: ${result.threshold}`),
+    );
+    return output(hits, { hits: result.flagged.length, n: points.length, method: result.method });
   },
 };
 

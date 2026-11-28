@@ -139,9 +139,15 @@ export const categoryVariants: Tool<z.infer<typeof variantArgs>> = {
   args: variantArgs,
   run(dataset, args) {
     const ref = column(dataset, args);
+    // Normalising is the costly step; a column has far fewer spellings than rows, so each is done once.
+    const known = new Map<Cell, string>();
     const canon = (v: Cell) => {
+      const cached = known.get(v);
+      if (cached !== undefined) return cached;
       const n = normalise(v);
-      return args.entity ? n.replace(LEGAL, "").replace(/\s+/g, " ").trim() : n;
+      const result = args.entity ? n.replace(LEGAL, "").replace(/\s+/g, " ").trim() : n;
+      known.set(v, result);
+      return result;
     };
     const spellings = new Map<string, Map<string, number>>();
     for (const v of ref.values) {

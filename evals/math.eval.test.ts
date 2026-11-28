@@ -1,6 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { autocorrelation1, mean, sd } from "@/engine/stats/basic";
+import { chiSquareUpper } from "@/engine/stats/distributions";
+import { chiSquare, kolmogorovQ, ksUniform, wilson } from "@/engine/stats/inference";
 import { ols, polynomialDesign } from "@/engine/stats/regression";
+import { skewness } from "@/engine/stats/shape";
 import { lre, readRegression, readUnivariate } from "./nist";
 import { writeResult, type SuiteResult } from "./record";
 
@@ -121,12 +124,76 @@ describe("NIST StRD linear regression", () => {
   });
 });
 
+/**
+ * Amendment A1 (§10.5): the statistics behind the discovery tools, against answers worked out away from
+ * the engine: the spreadsheet SKEW documentation example, tabled chi-square and Kolmogorov critical values,
+ * and closed forms (a 2-degree-of-freedom chi-square tail is exp(−x/2); a 1-degree one is erfc(√(x/2))).
+ */
+const need = <T extends { applicable: boolean }>(result: T): Extract<T, { applicable: true }> => {
+  if (!result.applicable) throw new Error("the statistic did not apply");
+  return result as Extract<T, { applicable: true }>;
+};
+
+describe("known answers for the A1 statistics", () => {
+  it("skewness", () => {
+    check("skewness", [
+      ["SKEW(3,4,5,2,3,4,5,6,4,7)", skewness([3, 4, 5, 2, 3, 4, 5, 6, 4, 7]), 0.3595430714067973],
+    ]);
+  });
+
+  it("chi-square for a table", () => {
+    const two = need(
+      chiSquare([
+        [10, 20],
+        [30, 40],
+      ]),
+    );
+    const three = need(
+      chiSquare([
+        [12, 18, 30],
+        [28, 22, 10],
+      ]),
+    );
+    check("chi-square", [
+      ["2×2 statistic", two.statistic, 50 / 63],
+      ["2×2 p", two.p, 0.3729984836134872],
+      ["2×3 statistic", three.statistic, 16.8],
+      ["2×3 p", three.p, Math.exp(-8.4)],
+      ["critical 3.8415 (1 df)", chiSquareUpper(3.841458820694124, 1), 0.05],
+      ["critical 9.4877 (4 df)", chiSquareUpper(9.487729036781154, 4), 0.05],
+      ["critical 23.2093 (10 df)", chiSquareUpper(23.209251158954356, 10), 0.01],
+    ]);
+  });
+
+  it("Kolmogorov–Smirnov against a uniform spread", () => {
+    const hand = need(ksUniform([0, 1, 2, 3, 10]));
+    const grid = need(ksUniform([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+    check("KS uniform", [
+      ["D of 0,1,2,3,10", hand.d, 0.5],
+      ["p of 0,1,2,3,10", hand.p, 0.11084033741322809],
+      ["D of 0..9", grid.d, 0.1],
+      ["Q(1.3581)", kolmogorovQ(1.3581), 0.0499996304316674],
+      ["Q(1.0)", kolmogorovQ(1), 0.26999967167735456],
+    ]);
+  });
+
+  it("Wilson 95% interval", () => {
+    check("Wilson interval", [
+      ["5/10 low", wilson(5, 10).low, 0.236593090512564],
+      ["5/10 high", wilson(5, 10).high, 0.763406909487436],
+      ["0/10 high", wilson(0, 10).high, 0.2775327998628892],
+      ["81/263 low", wilson(81, 263).low, 0.2552885198782742],
+      ["81/263 high", wilson(81, 263).high, 0.36620957698280004],
+    ]);
+  });
+});
+
 afterAll(() => {
   const passed = cases.every((c) => c.passed);
   writeResult({
     suite: "math",
     passed,
-    summary: `${cases.filter((c) => c.passed).length}/${cases.length} NIST datasets at ≥ ${MIN_DIGITS} significant digits (data-limited floors in docs/evals.md)`,
+    summary: `${cases.filter((c) => c.passed).length}/${cases.length} NIST datasets and known answers at ≥ ${MIN_DIGITS} significant digits (data-limited floors in docs/evals.md)`,
     cases,
   });
 });
