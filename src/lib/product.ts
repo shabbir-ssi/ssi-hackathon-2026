@@ -42,7 +42,7 @@ export const NAV_LINKS: readonly NavLink[] = [
   { label: "Scoring", href: "/scoring", external: false },
   { label: "Why trust this", href: "/trust", external: false },
   // The design write-ups, hosted by the app (public/artifacts) because the claude.ai originals are private.
-  { label: "Research Artifact", href: "/artifacts/research.html", external: true },
+  { label: "Design Artifact", href: "/artifacts/design.html", external: true },
   { label: "Technical Artifact", href: "/artifacts/technical.html", external: true },
   { label: "Spec File", href: "/spec", external: true },
 ];

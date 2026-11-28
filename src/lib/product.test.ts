@@ -27,7 +27,7 @@ describe("main navigation", () => {
       "Features",
       "Scoring",
       "Why trust this",
-      "Research Artifact",
+      "Design Artifact",
       "Technical Artifact",
       "Spec File",
     ]);
@@ -36,7 +36,7 @@ describe("main navigation", () => {
   it("opens only the documents (spec and artifacts) in a new tab", () => {
     for (const link of NAV_LINKS) expect(link.external).toBe(opensInNewTab(link.href));
     expect(NAV_LINKS.filter((l) => l.external).map((l) => l.label)).toEqual([
-      "Research Artifact",
+      "Design Artifact",
       "Technical Artifact",
       "Spec File",
     ]);

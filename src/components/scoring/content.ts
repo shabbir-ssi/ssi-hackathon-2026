@@ -165,8 +165,8 @@ export const FILTER: FilterCheck[] = [
         link: page("/artifacts/technical.html", "Technical Artifact"),
       },
       {
-        text: "The research behind the design.",
-        link: page("/artifacts/research.html", "Research Artifact"),
+        text: "The business design: problem, domains, agents and judging criteria.",
+        link: page("/artifacts/design.html", "Design Artifact"),
       },
     ],
   },
