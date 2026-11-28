@@ -36,17 +36,27 @@ function useAsk(target: AskTarget) {
   return { entries, busy, error, ask };
 }
 
+/** The Reporter's three questions about this file, then the pack's standing ones (spec §5.6). */
+export interface SuggestionSets {
+  reporter: string[];
+  pack: string[];
+}
+
 function Suggestions({
+  label,
   items,
   disabled,
   onPick,
 }: {
+  label: string;
   items: string[];
   disabled: boolean;
   onPick: (q: string) => void;
 }) {
+  if (items.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted">{label}</span>
       {items.map((s) => (
         <button
           key={s}
@@ -62,7 +72,7 @@ function Suggestions({
   );
 }
 
-export function AskPanel({ target, suggestions }: { target: AskTarget; suggestions: string[] }) {
+export function AskPanel({ target, suggestions }: { target: AskTarget; suggestions: SuggestionSets }) {
   const [question, setQuestion] = useState("");
   const { entries, busy, error, ask } = useAsk(target);
 
@@ -89,7 +99,18 @@ export function AskPanel({ target, suggestions }: { target: AskTarget; suggestio
           {busy ? "Working…" : "Ask"}
         </Button>
       </form>
-      <Suggestions items={suggestions} disabled={busy} onPick={(q) => void ask(q)} />
+      <Suggestions
+        label="Reporter (AI) suggests:"
+        items={suggestions.reporter}
+        disabled={busy}
+        onPick={(q) => void ask(q)}
+      />
+      <Suggestions
+        label="Standard questions:"
+        items={suggestions.pack}
+        disabled={busy}
+        onPick={(q) => void ask(q)}
+      />
       <Toast message={error} tone="bad" />
       <div className="space-y-3">
         {entries.map((e) => (
