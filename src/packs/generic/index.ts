@@ -3,7 +3,7 @@ import type { Pack } from "../types";
 /** Generic: any table. Quality dimensions and spreadsheet integrity only (spec §5.9.4 "5.9.1 and 5.9.2 only"). */
 export const generic: Pack = {
   id: "generic",
-  label: "Generic",
+  label: "Other data: basic checks",
   rowType: "detected",
   roles: [],
   checks: [

@@ -4,7 +4,7 @@ import type { Cell, Dataset } from "@/engine/dataset/types";
 import { auditCalls } from "@/engine/tools/candidates";
 import { fill, random } from "@/engine/tools/fixtures";
 import { WITHHELD } from "@/engine/verify/notes";
-import { auditReplies, dataBlock, PAYABLES_CUBE, REPORT_REPLY } from "../../../evals/harness/audit-replies";
+import { auditReplies, dataBlock, SALES_CUBE, REPORT_REPLY } from "../../../evals/harness/audit-replies";
 import {
   auditRecorded,
   loadSnapshot,
@@ -35,7 +35,7 @@ function wideDataset(): Dataset {
 }
 
 const WIDE_CUBE = {
-  ...PAYABLES_CUBE,
+  ...SALES_CUBE,
   table: "wide",
   grain: "row_id",
   factType: "entity" as const,

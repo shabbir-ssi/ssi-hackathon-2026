@@ -65,21 +65,28 @@ export function parseCallError(raw: string): DetailError {
   return { message, ...(finish ? { finish } : {}), ...(reply ? { reply } : {}) };
 }
 
+const STRONG_PLAN: Tier[] = ["strong", "strong"];
+
 /** The tiers a role tries, in order (provider.ts): its own twice, then the strong model for fast roles. */
 export function attemptPlan(agent: string): Tier[] {
   const tier = STAGES.find((s) => s.id === agent)?.tier ?? "fast";
-  return tier === "fast" ? ["fast", "fast", "strong"] : ["strong", "strong"];
+  return tier === "fast" ? ["fast", "fast", "strong"] : STRONG_PLAN;
 }
+
+/** Roles whose last failure costs an answer, not the run (`semantic_typer` on runs stored before System 1). */
+const GOES_ON: Record<string, string> = {
+  semantic_typer: "No retries left — the audit goes on without column meanings",
+  typed_judge: "No retries left — the unanswered typed questions are handed to the next reader",
+};
 
 /** What happens after a failed attempt, from the role's retry plan. */
 export function nextStep(call: Pick<CallInput, "agent" | "tier" | "attempt">, finish?: string): string {
   if (call.attempt === undefined) return "Retrying";
-  const plan = attemptPlan(call.agent);
+  const role = attemptPlan(call.agent);
+  // A Sonnet redo or tie-break of a Haiku role runs on the strong plan from its first attempt.
+  const plan = call.tier === "strong" && role[call.attempt - 1] === "fast" ? STRONG_PLAN : role;
   const next = plan[call.attempt];
-  if (!next)
-    return call.agent === "semantic_typer"
-      ? "No retries left — the audit goes on without column meanings"
-      : "No retries left — the audit stops";
+  if (!next) return GOES_ON[call.agent] ?? "No retries left — the audit stops";
   const failed = call.tier ?? plan[call.attempt - 1];
   const longer = finish === "length" ? " with a longer reply limit" : "";
   const verb = next === failed ? "Retrying on" : "Escalating to";

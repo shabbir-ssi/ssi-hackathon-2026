@@ -1,6 +1,6 @@
 /**
  * Builds samples/<id>/result.json by running the real audit pipeline on each fictional source file
- * (spec step 12). Uses the LiteLLM gateway (needs LITELLM_* and MODEL_* in the environment).
+ * (spec §6 step 10). Uses the LiteLLM gateway (needs LITELLM_* and MODEL_* in the environment).
  *
  *   bun --conditions=react-server evals/build-samples.ts                 # all samples, real models
  *   bun --conditions=react-server evals/build-samples.ts --recorded --out <dir>   # layout preview only
@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Duplex } from "node:stream";
 import { createGunzip, createGzip } from "node:zlib";
 import { join, resolve } from "node:path";
+import { system1Facts } from "@/components/result/badges";
 import type { StepRow } from "@/components/result/types";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
@@ -19,7 +20,7 @@ import { createCaller, gatewayModels, type CallRecord, type ModelSource } from "
 import { CAPS, RunBudget } from "@/server/budget/run-budget";
 import type { Sample, SampleId } from "@/server/cache/samples";
 import { auditPipeline } from "@/server/workflows/audit";
-import { auditReplies, PAYABLES_CUBE } from "./harness/audit-replies";
+import { auditReplies, SALES_CUBE } from "./harness/audit-replies";
 import { recordedModels } from "./harness/recorded";
 
 const SAMPLES: { id: SampleId; file: string; title: string; description: string }[] = [
@@ -37,17 +38,11 @@ const SAMPLES: { id: SampleId; file: string; title: string; description: string 
     description: "A year of journal lines with an unbalanced entry, a post-closing entry and unusual users.",
   },
   {
-    id: "ap-invoices",
-    file: "ap-invoices.csv",
-    title: "Supplier invoices",
-    description: "480 supplier invoices with a duplicate payment and a vendor spelt two ways.",
-  },
-  {
-    id: "timesheets",
-    file: "timesheets.csv",
-    title: "Consulting timesheets",
+    id: "sales-orders",
+    file: "sales-orders.csv",
+    title: "Sales order lines",
     description:
-      "Three months of time entries: utilization, realization, an over-24-hour day and weekend work.",
+      "A year of order lines with a negative quantity, a price and a discount far off the norm, weekend orders and a line entered twice.",
   },
 ];
 const LICENCE = "Fictional data generated for Two-Key";
@@ -68,29 +63,53 @@ function bridgeCompressionStreams(): void {
   Object.assign(globalThis, { CompressionStream: make(createGzip), DecompressionStream: make(createGunzip) });
 }
 
-function stepsOf(calls: CallRecord[]): StepRow[] {
-  return calls.map((c) => ({
-    agent: c.role,
-    model: c.model,
-    tier: c.tier,
-    tokensIn: c.tokensIn,
-    tokensOut: c.tokensOut,
-    costUsd: c.costUsd,
-    ms: c.ms,
-    type: "run.step.finished",
-    ok: c.ok,
-  }));
-}
+const callStep = (c: CallRecord): StepRow => ({
+  agent: c.role,
+  model: c.model,
+  tier: c.tier,
+  tokensIn: c.tokensIn,
+  tokensOut: c.tokensOut,
+  costUsd: c.costUsd,
+  ms: c.ms,
+  type: "run.step.finished",
+  ok: c.ok,
+});
+
+/** A System 1 request as the Agents panel shows it: its band and who answered (no Jev call here, so no cost). */
+const system1Step = (agent: string, data: Record<string, unknown>): StepRow => ({
+  agent,
+  model: null,
+  tier: null,
+  tokensIn: 0,
+  tokensOut: 0,
+  costUsd: 0,
+  ms: 0,
+  type: "system1.judged",
+  ok: true,
+  ...system1Facts(data),
+});
 
 async function build(spec: (typeof SAMPLES)[number], models: ModelSource): Promise<Sample> {
   const bytes = readFileSync(join(process.cwd(), "samples", "sources", spec.file));
   const dataset = await parseFile(new Uint8Array(bytes), spec.file);
-  const calls: CallRecord[] = [];
+  // Model calls and System 1 requests in the order they finished, as a live run's steps rows are.
+  const steps: StepRow[] = [];
   const budget = new RunBudget(CAPS.audit);
-  const call = createCaller({ models, budget, onCall: (r) => void calls.push(r) });
   const started = Date.now();
+  // The timeline goes to stdout so a build is also a timing measurement: when each call finished and how long it took.
+  const onCall = (r: CallRecord) => {
+    steps.push(callStep(r));
+    const at = ((Date.now() - started) / 1000).toFixed(1);
+    process.stdout.write(
+      `  +${at}s ${r.role} ${r.tier} ${(r.ms / 1000).toFixed(1)}s ${r.ok ? "ok" : "failed"}\n`,
+    );
+  };
+  const call = createCaller({ models, budget, onCall });
+  const emit = async (type: string, by: string, data: Record<string, unknown> = {}) => {
+    if (type === "system1.judged") steps.push(system1Step(by, data));
+  };
   const { result, cells, derived } = await auditPipeline(
-    { call, emit: async () => undefined, asOf: new Date().toISOString().slice(0, 10) },
+    { call, emit, asOf: new Date().toISOString().slice(0, 10) },
     dataset,
   );
   const cubes = [
@@ -106,7 +125,7 @@ async function build(spec: (typeof SAMPLES)[number], models: ModelSource): Promi
     datasetGz: (await encodeDataset(dataset)).base64,
     audit: result,
     cubes,
-    steps: stepsOf(calls),
+    steps,
     costUsd: budget.spentUsd,
     elapsedMs: Date.now() - started,
   };
@@ -121,7 +140,7 @@ async function main(): Promise<void> {
   if (recorded && out.startsWith(resolve(process.cwd(), "samples")))
     throw new Error("--recorded output may not be written into samples/; pass --out <scratch dir>");
   const models = recorded
-    ? recordedModels(auditReplies({ pack: "payables", confidence: 0.5, cube: PAYABLES_CUBE }))
+    ? recordedModels(auditReplies({ pack: "sales-orders", confidence: 0.5, cube: SALES_CUBE }))
     : gatewayModels();
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : undefined;
   for (const spec of SAMPLES.filter((x) => !only || x.id === only)) {
@@ -135,7 +154,7 @@ async function main(): Promise<void> {
     mkdirSync(join(out, spec.id), { recursive: true });
     writeFileSync(join(out, spec.id, "result.json"), `${JSON.stringify(sample)}\n`);
     process.stdout.write(
-      `${spec.id}: ${sample.audit.findings.filter((f) => f.status === "proven").length} findings, $${sample.costUsd.toFixed(4)}\n`,
+      `${spec.id}: ${sample.audit.findings.filter((f) => f.status === "proven").length} findings, $${sample.costUsd.toFixed(4)}, ${sample.steps.filter((s) => s.model).length} calls, ${(sample.elapsedMs / 1000).toFixed(1)} s, domain ${sample.audit.domain.pack}\n`,
     );
   }
 }

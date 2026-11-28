@@ -6,6 +6,7 @@ import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
 import { CSV_ONLY_MESSAGE, isCsvFileName } from "@/engine/safety/signature";
 import { Toast } from "@/components/ui/Toast";
+import { DISCLOSURE } from "@/lib/product";
 
 /**
  * Upload: only CSV files are accepted (spec §9 #36). The file is parsed, checked and compressed in this
@@ -95,6 +96,9 @@ export function UploadPanel() {
   return (
     <div className="space-y-3">
       <DropZone busy={stage !== "idle"} label={LABEL[stage]} onFile={(file) => void send(file)} />
+      <p className="text-xs text-muted" data-testid="disclosure">
+        {DISCLOSURE}
+      </p>
       <Toast message={error} tone="bad" />
     </div>
   );

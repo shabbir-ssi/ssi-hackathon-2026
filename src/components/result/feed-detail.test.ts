@@ -38,13 +38,13 @@ describe("parseCallError", () => {
 describe("what happens after a failed attempt", () => {
   it("follows the role's plan: retry, escalate, then stop", () => {
     expect(attemptPlan("semantic_typer")).toEqual(["fast", "fast", "strong"]);
-    expect(attemptPlan("cube_architect")).toEqual(["strong", "strong"]);
+    expect(attemptPlan("ai_analyst")).toEqual(["strong", "strong"]);
     expect(nextStep({ agent: "skeptic", tier: "fast", attempt: 1 })).toBe("Retrying on Claude Haiku");
     expect(nextStep({ agent: "skeptic", tier: "fast", attempt: 2 })).toBe("Escalating to Claude Sonnet");
     expect(nextStep({ agent: "skeptic", tier: "strong", attempt: 3 })).toBe(
       "No retries left — the audit stops",
     );
-    expect(nextStep({ agent: "cube_architect", tier: "strong", attempt: 1 }, "length")).toBe(
+    expect(nextStep({ agent: "ai_analyst", tier: "strong", attempt: 1 }, "length")).toBe(
       "Retrying on Claude Sonnet with a longer reply limit",
     );
     expect(nextStep({ agent: "semantic_typer", tier: "strong", attempt: 3 })).toBe(
@@ -195,13 +195,12 @@ describe("activity rows for other events", () => {
       ev("domain.classified", "domain_classifier", {
         pack: "ap",
         confidence: 0.95,
-        askUser: false,
         reasons: ["has vendor and invoice columns"],
         missing: [],
       }),
       { ap: "Accounts payable" },
     );
-    expect(domain?.facts[0]).toEqual(["Domain", "Accounts payable"]);
+    expect(domain?.facts[0]).toEqual(["First pick", "Accounts payable"]);
     expect(domain?.lists).toEqual([{ label: "Why", items: ["has vendor and invoice columns"] }]);
     const skipped = eventDetail(
       ev("semantics.skipped", "semantic_typer", { reason: "The operation was aborted due to timeout" }),
@@ -212,43 +211,8 @@ describe("activity rows for other events", () => {
     });
   });
 
-  it("opens a paused run's line to the guess, its reasons and every domain ranked by column match", () => {
-    const detail = eventDetail(
-      ev("domain.needs_choice", "workflow", {
-        suggested: "projects",
-        suggestedLabel: "Projects & timesheets",
-        confidence: 0.55,
-        reasons: ["has hours"],
-        missing: [],
-        options: [
-          { id: "projects", label: "Projects & timesheets", signal: 0.62, missing: [], runnable: true },
-          { id: "hr", label: "HR", signal: 0.2, missing: ["Employee ID", "Hire date"], runnable: false },
-          { id: "generic", label: "Generic", signal: 0, missing: [], runnable: true },
-        ],
-        spentUsd: 0.0051,
-      }),
-    );
-    expect(detail?.facts).toEqual([
-      ["Best guess", "Projects & timesheets"],
-      ["Confidence", "55%"],
-      ["Spent so far", "$0.0051"],
-    ]);
-    expect(detail?.lists).toEqual([
-      { label: "Why", items: ["has hours"] },
-      {
-        label: "Domains by column match",
-        items: [
-          "Projects & timesheets — 62% column match",
-          "HR — 20% column match · needs Employee ID, Hire date",
-          "Generic — fits any table",
-        ],
-      },
-    ]);
-    expect(eventDetail(ev("domain.needs_choice", "workflow", {}))).toBeNull();
-  });
-
   it("has no detail for events whose line says it all", () => {
-    expect(eventDetail(ev("domain.overridden", "user", { pack: "hr" }))).toBeNull();
+    expect(eventDetail(ev("domain.needs_choice", "workflow", { suggested: "hr" }))).toBeNull();
     expect(eventDetail(ev("made.up", "x"))).toBeNull();
   });
 });

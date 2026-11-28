@@ -5,11 +5,11 @@ export const PRODUCT = {
   /** Uploads and everything made from them are deleted after this long (daily cron). */
   retentionHours: 72,
   tagline:
-    "Audit any business CSV file and ask it questions. Every number is computed twice and shown with its working.",
+    "Audit a business CSV file and ask it questions. AI reads the file; code computes and checks every number.",
   description: [
-    "Two-Key Data Auditor checks any business CSV file — a ledger, invoice list, sales export, HR list or timesheet — for errors and risks, then answers your questions about it.",
-    "AI agents plan the work, but every number is computed by code, and every answer is worked out two independent ways and compared before you see it.",
-    "Each finding is re-checked before it is shown, with the method, the exact cells and the proof alongside.",
+    "Two-Key Data Auditor audits a general ledger journal, a sales order export or an employee list saved as CSV, says what is wrong with it with the proof beside each finding, and answers your questions about it.",
+    "AI agents read the file and explain it; tested code computes every number, runs every check on every column, and marks each AI claim as verified, unsupported or not checkable.",
+    "Every answer is worked out two independent ways and compared before you see it.",
     "Personal data is masked, files are parsed in your browser, and everything is deleted after 72 hours.",
     "The result is an audit you can trust and explain, not a confident guess.",
   ],
@@ -17,9 +17,12 @@ export const PRODUCT = {
 
 export const retentionText = `${PRODUCT.retentionHours} hours`;
 
+/** The disclosure line beside the upload box, worded as spec §5.6 gives it (AC-60). */
+export const DISCLOSURE = `To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for ${retentionText}, so do not upload confidential files.`;
+
 /** The home page's key points, under the upload card: one claim each, at most 8 words, all true in the code. */
 export const KEY_POINTS = [
-  { icon: "agents", text: "12 orchestrated AI agents on Vercel AI SDK" },
+  { icon: "agents", text: "11 AI agents on Vercel AI SDK" },
   { icon: "standards", text: "Industry standards: Kimball, NIST, ISO 30414, OWASP" },
   { icon: "reasoning", text: "AI agents reason; tested code computes every figure" },
   { icon: "verify", text: "Four-eyes verification: answers independently cross-checked" },
@@ -38,11 +41,10 @@ export interface NavLink {
 /** Main navigation, in display order: the app's own pages first, then the published write-ups. */
 export const NAV_LINKS: readonly NavLink[] = [
   { label: "Audit a file", href: "/", external: false },
-  { label: "Features", href: "/features", external: false },
   { label: "Scoring", href: "/scoring", external: false },
   { label: "Why trust this", href: "/trust", external: false },
   // The design write-ups, hosted by the app (public/artifacts) because the claude.ai originals are private.
-  { label: "Research Artifact", href: "/artifacts/research.html", external: true },
+  { label: "Design Artifact", href: "/artifacts/design.html", external: true },
   { label: "Technical Artifact", href: "/artifacts/technical.html", external: true },
   { label: "Spec File", href: "/spec", external: true },
 ];

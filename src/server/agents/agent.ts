@@ -1,6 +1,6 @@
 import "server-only";
 import type { z } from "zod";
-import type { AgentRole } from "../ai/models";
+import type { AgentRole, Tier } from "../ai/models";
 import type { Caller, CallResult } from "../ai/provider";
 
 /**
@@ -32,6 +32,13 @@ export function data(name: string, value: unknown): string {
 
 export const system = (task: string) => `${BASE_RULES}\n\nYour task:\n${task}`;
 
-export function ask<I, O>(call: Caller, agent: Agent<I, O>, input: I): Promise<CallResult<O>> {
-  return call({ role: agent.role, system: agent.system, prompt: agent.prompt(input), schema: agent.schema });
+/** `tier` runs this one call on another tier than the role's: a Sonnet redo or tie-break of a Haiku role. */
+export function ask<I, O>(call: Caller, agent: Agent<I, O>, input: I, tier?: Tier): Promise<CallResult<O>> {
+  const request = {
+    role: agent.role,
+    system: agent.system,
+    prompt: agent.prompt(input),
+    schema: agent.schema,
+  };
+  return call(tier ? { ...request, tier } : request);
 }

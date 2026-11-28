@@ -3,6 +3,7 @@
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import type { FlowNode } from "./flow-data";
+import { KIND_FILL, KIND_SHAPE } from "./kind-look";
 
 /** One node of the audit flow: shape and colour say who did the work (agent ● model, code ■ accent). */
 export const STEP_SECONDS = 0.09;
@@ -17,9 +18,9 @@ interface StepProps {
 }
 
 function markerClass(node: FlowNode) {
-  const shape = node.kind === "agent" ? "rounded-full" : "rounded-[3px]";
+  const shape = KIND_SHAPE[node.kind];
   if (node.state === "skipped") return `${shape} border border-line bg-surface`;
-  const fill = node.kind === "agent" ? "bg-model" : "bg-accent";
+  const fill = KIND_FILL[node.kind];
   const flag = {
     ok: "",
     retried: "outline-2 outline-offset-1 outline-warn",

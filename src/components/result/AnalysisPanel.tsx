@@ -1,0 +1,130 @@
+import { RangeChart } from "@/components/charts/RangeChart";
+import { Card } from "@/components/ui/Card";
+import { Stat } from "@/components/ui/Stat";
+import { Table } from "@/components/ui/Table";
+import { display } from "@/engine/grounding/grounding";
+import type { Analysis } from "@/engine/profile/analysis";
+import type { AuditResult } from "@/server/workflows/audit";
+import { CubePanel } from "./CubePanel";
+
+/**
+ * The Analysis panel (spec §5.6): built by code. The overview, one line per column, the strongest relationships,
+ * the outcome breakdown as rates with intervals ("associations, not causes"), and the data cube.
+ */
+const num = (v: number | undefined) => (v === undefined ? "—" : display(v));
+
+function Overview({ a }: { a: Analysis }) {
+  const types = Object.entries(a.overview.byType)
+    .map(([t, n]) => `${n} ${t}`)
+    .join(" · ");
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <Stat label="Rows" value={a.overview.rows.toLocaleString("en-US")} />
+      <Stat label="Columns" value={a.overview.columns} hint={types} />
+      <Stat label="Empty cells" value={a.overview.emptyCells.toLocaleString("en-US")} />
+      <Stat label="Related pairs" value={a.relationships.length} hint="strongest shown" />
+    </div>
+  );
+}
+
+function Columns({ a }: { a: Analysis }) {
+  const rows = a.columns.map((c) => ({
+    column: c.id,
+    type: c.type,
+    distinct: c.distinct,
+    range: c.min === undefined ? "—" : `${num(c.min)} – ${num(c.max)}`,
+    median: num(c.median),
+    top: (c.top ?? [])
+      .slice(0, 3)
+      .map((t) => `${t.value} (${display(Math.round(t.share * 1000) / 10)}%)`)
+      .join(", "),
+  }));
+  return (
+    <Table
+      caption="Columns"
+      columns={[
+        { key: "column", label: "Column" },
+        { key: "type", label: "Type" },
+        { key: "distinct", label: "Distinct", numeric: true },
+        { key: "range", label: "Range" },
+        { key: "median", label: "Median", numeric: true },
+        { key: "top", label: "Most common" },
+      ]}
+      rows={rows}
+    />
+  );
+}
+
+function Relationships({ a }: { a: Analysis }) {
+  if (a.relationships.length === 0)
+    return <p className="text-sm text-muted">No strong rank relationships between numeric columns.</p>;
+  return (
+    <Table
+      caption="Strongest relationships (Spearman ρ)"
+      columns={[
+        { key: "pair", label: "Columns" },
+        { key: "rho", label: "ρ", numeric: true },
+      ]}
+      rows={a.relationships.map((r) => ({ pair: `${r.a} · ${r.b}`, rho: display(r.rho) }))}
+    />
+  );
+}
+
+function Outcome({ outcome }: { outcome: NonNullable<Analysis["outcome"]> }) {
+  return (
+    <Card title={`Outcome: ${outcome.column}`}>
+      <p className="text-sm text-muted">
+        Rate of the outcome by group, with 95% intervals. These are associations, not causes; groups under 5
+        people are hidden.
+      </p>
+      <div className="mt-3 space-y-4">
+        {outcome.breakdowns.map((b) => (
+          <div key={b.by}>
+            <h4 className="text-sm font-medium">
+              By {b.by}
+              {b.q === null ? "" : ` · q ${display(b.q)}`}
+            </h4>
+            <RangeChart
+              label={`Outcome rate by ${b.by}`}
+              data={b.groups.map((g) => ({
+                label: g.value,
+                value: g.rate,
+                low: g.low,
+                high: g.high,
+                n: g.n,
+              }))}
+            />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+export function AnalysisPanel({ audit }: { audit: AuditResult }) {
+  const a = audit.analysis;
+  return (
+    <div className="space-y-4">
+      {a ? (
+        <>
+          <Overview a={a} />
+          <Card title="Columns">
+            <Columns a={a} />
+          </Card>
+          <Card title="Relationships">
+            <Relationships a={a} />
+          </Card>
+          {a.outcome ? <Outcome outcome={a.outcome} /> : null}
+        </>
+      ) : (
+        <p className="text-sm text-muted">This result was stored before the analysis block existed.</p>
+      )}
+      <section aria-labelledby="cube-title" className="space-y-2">
+        <h3 id="cube-title" className="font-heading text-base font-semibold">
+          Data cube
+        </h3>
+        <CubePanel cube={audit.cube} />
+      </section>
+    </div>
+  );
+}

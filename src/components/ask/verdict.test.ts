@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verdictLabel } from "./verdict";
+import { routeLabel, verdictLabel } from "./verdict";
 
 describe("verdictLabel", () => {
   it("names the key a one-path answer came from", () => {
@@ -25,5 +25,35 @@ describe("verdictLabel", () => {
   it("adds nothing to the other verdicts", () => {
     expect(verdictLabel({ verifiedBy: "two_keys", interpretation: {} })).toBe("Verified by two keys");
     expect(verdictLabel({ verifiedBy: "refused", interpretation: {} })).toBe("Refused");
+  });
+});
+
+describe("route chip (step 7)", () => {
+  const judged = (answer: string, band: "act" | "review" | "hand_off", source: "jev" | "claude") => ({
+    route: [
+      {
+        job: "route" as const,
+        subject: "question",
+        answer,
+        probability: 0.9,
+        band,
+        source,
+        model: "m",
+        ms: 1,
+      },
+    ],
+  });
+
+  it("says where the router sent the question and who answered", () => {
+    expect(routeLabel(judged("go", "act", "claude"))).toBe(
+      "Router: go, straight to the two keys · by Claude",
+    );
+    expect(routeLabel(judged("no_go", "act", "jev"))).toBe(
+      "Router: no go, checked by the question guard · by Jev",
+    );
+    expect(routeLabel(judged("go", "hand_off", "claude"))).toBe(
+      "Router: unsure, checked by the question guard · by Claude",
+    );
+    expect(routeLabel({})).toBeNull();
   });
 });

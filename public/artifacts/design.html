@@ -1,0 +1,509 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Two-Key Design</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one scrolling business brief with a sticky section index; cards and tables only.
+   Three colours carry meaning everywhere: amber = System 1 (Jev), blue = System 2 (Claude), green = code (proof). */
+:root{
+  --bg:#f4f6f3; --surface:#ffffff; --sunken:#eaede7; --line:#d4d9d1; --fg:#151a16; --muted:#596158;
+  --code:#1d6b47; --code-soft:#dcefe4; --s2:#3d5fa8; --s2-soft:#e1e8f6; --s1:#8a5d00; --s1-soft:#f7edd2;
+  --bad:#a2372f; --bad-soft:#f6e2df;
+  --f-head:"Archivo","Inter",system-ui,sans-serif; --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1210; --surface:#161b17; --sunken:#1d231f; --line:#2c352f; --fg:#e4e9e3; --muted:#9aa399;
+  --code:#6fcf9c; --code-soft:#163024; --s2:#8fadec; --s2-soft:#1b2640; --s1:#e6b84f; --s1-soft:#342810;
+  --bad:#ef9a94; --bad-soft:#3a1c19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1210; --surface:#161b17; --sunken:#1d231f; --line:#2c352f; --fg:#e4e9e3; --muted:#9aa399;
+  --code:#6fcf9c; --code-soft:#163024; --s2:#8fadec; --s2-soft:#1b2640; --s1:#e6b84f; --s1-soft:#342810;
+  --bad:#ef9a94; --bad-soft:#3a1c19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-head);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4.4vw,40px);line-height:1.08;font-weight:800}
+h2{font-size:22px;font-weight:700}
+h3{font-size:15.5px;font-weight:700}
+p{margin:0}
+a{color:var(--code)}
+:focus-visible{outline:2px solid var(--code);outline-offset:2px}
+code,.mono{font-family:var(--f-mono);font-size:12.5px;overflow-wrap:anywhere}
+p,li,dd{overflow-wrap:break-word}
+.eyebrow{font:500 11.5px/1.3 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:76ch;font-size:16px}
+header{display:flex;flex-direction:column;gap:12px}
+nav.idx{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-top:6px;margin-top:-20px}
+nav.idx a{font:500 13px var(--f-body);color:var(--muted);text-decoration:none;padding:9px 10px;white-space:nowrap}
+nav.idx a:hover{color:var(--fg)}
+section{display:flex;flex-direction:column;gap:14px;min-width:0;scroll-margin-top:56px}
+.sec-head{display:flex;flex-direction:column;gap:5px}
+.sec-head p,.prose{color:var(--muted);max-width:80ch}
+.prose b,.sec-head b{color:var(--fg);font-weight:600}
+.cap{font-size:13px;color:var(--muted);max-width:86ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.stat b{font:800 22px/1.1 var(--f-head);color:var(--code);font-variant-numeric:tabular-nums}
+.stat.c2 b{color:var(--s2)} .stat.c1 b{color:var(--s1)}
+.stat span{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.card ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.card ul b{color:var(--fg);font-weight:600}
+.card .k{font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.card p{font-size:13.5px;color:var(--muted)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.25px;font-variant-numeric:tabular-nums}
+th{font:500 10.5px/1.25 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 11px;background:var(--sunken);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top;min-width:120px}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+td.n{min-width:64px;text-align:center}
+tr.grp td{background:var(--sunken);font:500 10.5px/1.25 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.callout{border-left:3px solid var(--s1);background:var(--surface);padding:12px 14px;border-radius:0 6px 6px 0;font-size:14px;max-width:96ch}
+.callout.ok{border-left-color:var(--code)}
+.callout b{font-weight:600}
+.badge{display:inline-block;font:500 10.5px/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1px solid;white-space:nowrap}
+.b-s1{color:var(--s1);background:var(--s1-soft);border-color:var(--s1)}
+.b-s2{color:var(--s2);background:var(--s2-soft);border-color:var(--s2)}
+.b-code{color:var(--code);background:var(--code-soft);border-color:var(--code)}
+.b-bad{color:var(--bad);background:var(--bad-soft);border-color:var(--bad)}
+.b-plain{color:var(--muted);background:var(--sunken);border-color:var(--line)}
+.tag{font:500 10.5px var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 4px;white-space:nowrap}
+/* three kinds of worker, side by side */
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.lane{padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0;border-right:1px solid var(--line)}
+.lane:last-child{border-right:0}
+.lane .top{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:2px solid}
+.lane.s1 .top{border-color:var(--s1)} .lane.s2 .top{border-color:var(--s2)} .lane.cd .top{border-color:var(--code)}
+.lane h3{font-size:17px}
+.lane .sub{font-size:13px;color:var(--muted)}
+.lane dl{margin:0;display:grid;grid-template-columns:1fr;gap:8px;font-size:13.5px}
+.lane dt{font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.lane dd{margin:2px 0 0;color:var(--fg)}
+.bands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.band{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--surface);font-size:13.5px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.band b{font:700 14px var(--f-head)}
+.band span{color:var(--muted)}
+/* example of the live audit view */
+.mock{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.mock .bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--sunken);border-bottom:1px solid var(--line);font:500 12px var(--f-mono);color:var(--muted)}
+.mock ol{list-style:none;margin:0;padding:0}
+.mock li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+.mock li:last-child{border-bottom:0}
+.mock li .what{min-width:0}
+.mock li .what small{display:block;color:var(--muted);font-size:12.5px}
+.mock li .t{font:500 12px var(--f-mono);color:var(--muted);white-space:nowrap}
+.mock li.esc{background:var(--s2-soft)}
+.notice{border:1px dashed var(--line);border-radius:6px;padding:10px 12px;font-size:13.5px;background:var(--surface);max-width:96ch}
+.src{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.src a{word-break:break-word}
+footer{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3,.bands{grid-template-columns:minmax(0,1fr)}.lanes{grid-template-columns:minmax(0,1fr)}.lane{border-right:0;border-bottom:1px solid var(--line)}.lane:last-child{border-bottom:0}}
+@media (max-width:520px){.mock li{grid-template-columns:minmax(0,1fr)}.mock li .t{justify-self:start}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Design · the business view</span>
+  <h1>Two-Key Data Auditor</h1>
+  <p class="lede">Upload a ledger, a sales order export or an employee list as a CSV. In about a minute you see what is wrong with it, with the proof beside each finding, and you can ask questions whose answers are worked out two independent ways. AI agents read the file and explain it. Code computes and checks every number.</p>
+  <div class="stats">
+    <div class="stat"><b>3</b><span>domains: general ledger, sales orders, HR</span></div>
+    <div class="stat c2"><b>13</b><span>Claude agents do the reasoning, the writing and the challenging</span></div>
+    <div class="stat c1"><b>6</b><span>kinds of quick, closed decision go to Jev first</span></div>
+    <div class="stat"><b>0</b><span>numbers computed by a model: code computes them all</span></div>
+  </div>
+</header>
+
+<nav class="idx" aria-label="Sections">
+  <a href="#problem">Problem</a><a href="#product">The product</a><a href="#domains">Three domains</a><a href="#ai">AI design</a><a href="#orchestration">Orchestration</a><a href="#journey">User journey</a><a href="#why">Why this design</a><a href="#criteria">Judging criteria</a><a href="#limits">Limits and risks</a><a href="#sources">Sources</a>
+</nav>
+
+<section id="problem">
+  <div class="sec-head"><span class="eyebrow">The problem</span><h2>Who it is for</h2>
+    <p>Finance, sales and people teams make decisions on exports they cannot easily check. A general AI assistant will answer questions about a file with confidence and no proof. Two-Key says what is wrong with the file, shows the evidence line by line, and answers questions with numbers a person can defend to a reviewer.</p></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Person</th><th>File in hand</th><th>What they need to know</th><th>Why they cannot get it elsewhere</th></tr></thead>
+    <tbody>
+      <tr><td>Finance controller</td><td>General ledger journal export at month end</td><td>Does it balance? Which entries need a second look before close?</td><td>Journal-entry tests are done by hand in a spreadsheet, or wait for the auditors</td></tr>
+      <tr><td>Auditor</td><td>A client's journal lines for the year</td><td>Which entries match the standard risk patterns, and what was not tested</td><td>Specialist tools are costly; a chat assistant gives no working papers</td></tr>
+      <tr><td>Sales operations analyst</td><td>Order lines from the order system</td><td>Are there duplicates, negative quantities or odd prices before the numbers go in a board pack?</td><td>Errors surface after the report is sent</td></tr>
+      <tr><td>HR or people analyst</td><td>Employee list or staff snapshot</td><td>Is the data sound? Are there pay or selection gaps that need review?</td><td>A chat assistant needs the rows pasted in. Here no model sees a row: only column summaries and a few masked sample values</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="product">
+  <div class="sec-head"><span class="eyebrow">The product</span><h2>What it does</h2>
+    <p>Two features: an audit of the file, and questions about it. Around them sit the things that make the AI's work visible and safe to rely on.</p></div>
+  <div class="grid3">
+    <div class="card"><h3>Audit</h3><p>Code runs every check on every eligible column. An AI analyst reads the file and says what looks wrong. Code tests each thing the AI said and marks it. A typical audit takes about 25 to 50 seconds and costs about 5 to 8 cents in model calls <span class="tag">estimate</span>.</p></div>
+    <div class="card"><h3>Ask, with two keys</h3><p>One agent plans a metric from a fixed catalogue and code computes it. A second agent, which never sees the first, writes one SQL query that runs in a sandbox. Code compares the results. An Arbiter runs only when they disagree. Each answer says how it was verified: by two keys, by one path, not answerable, or refused.</p></div>
+    <div class="card"><h3>Live audit view</h3><p>While an audit runs you watch it: a stage tracker, the agent working now, running counters for cost, tokens and time, and an activity feed streamed step by step. Each step carries a badge for who did it: System 1, Claude Haiku, Claude Sonnet or code.</p></div>
+    <div class="card"><h3>Expandable activity</h3><p>Every model call opens to show the agent's validated response, the model used, tokens, cost, duration and attempt number. A failed attempt shows its error, including timeouts, so nothing fails silently.</p></div>
+    <div class="card"><h3>Grounding with placeholders</h3><p>Agents write <code>{{placeholders}}</code> where a number belongs. Code fills them from values it computed and scans the text. A number that traces to nothing sends the text back once; if it is still there, the sentence is withheld.</p></div>
+    <div class="card"><h3>Verification marks</h3><p>Every result shows whether code backs it: verified by code, AI judgement not verified, or rejected with the reason. A "checks run" card counts what passed, what was flagged and what could not run, and why.</p></div>
+    <div class="card"><h3>Real cost, from the gateway</h3><p>Each call's cost is read from the model gateway's own response, saved on the step and summed per run. The home page shows how much of the budget is left. A cap per audit ($1.00) and per question ($0.60), daily quotas per visitor and a global stop bound the spend.</p></div>
+    <div class="card"><h3>CSV-only safety</h3><p>Only CSV is accepted. A workbook, XML or JSON file renamed to <code>.csv</code> is refused by its contents. Size, row and column limits apply in the browser and on the server. Exports escape formula characters.</p></div>
+    <div class="card"><h3>Failure handling</h3><p>An invalid or cut-off reply is retried, then retried on the stronger model. If the fast model is unavailable, Claude answers the same question. If one Ask key fails, the other answers by one path. Users get a plain message, never a raw error.</p></div>
+    <div class="card"><h3>Privacy rules in code</h3><p>Names, emails, phones, card numbers and IBANs are masked. Special-category columns never reach a model. Groups under 5 people are hidden. Questions about one person are refused. Uploads are deleted after 72 hours.</p></div>
+    <div class="card"><h3>Evals that gate the build</h3><p>Deterministic suites run on every change and inside the deploy build: reference maths against NIST datasets, every detector on planted defects and clean twins, pack metrics against hand-computed answers, golden questions and a determinism check.</p></div>
+    <div class="card"><h3>Scoring, Trust and Spec pages; recent audits</h3><p>A Scoring page maps the judging criteria to evidence in the app. A Trust page shows the eval results and what each model receives. The spec is served by the app. The home page lists audits from the last 72 hours with file name, domain, time, cost and status.</p></div>
+  </div>
+</section>
+
+<section id="domains">
+  <div class="sec-head"><span class="eyebrow">Scope</span><h2>Three domains, done properly</h2>
+    <p>Depth in three domains, not thin cover of many. Each check below is a fixed rule in tested code; the AI can pick a check but cannot invent one.</p></div>
+  <div class="grid3">
+    <div class="card"><h3>General ledger: journal entries</h3>
+      <span class="k">What the audit catches</span>
+      <ul>
+        <li>Debits that do not equal credits in an entry; a trial balance that does not net to zero.</li>
+        <li>Entries in the last 3 days of a month, and entries posted after the period close date.</li>
+        <li>Accounts and users that appear on under 1% of lines.</li>
+        <li>Round amounts (multiples of 1,000).</li>
+        <li>Benford first-digit screen on amounts, labelled as common practice, only with 300 or more rows.</li>
+      </ul>
+      <span class="k">Standard behind it</span>
+      <p>These are the journal-entry tests auditors run for the risk of management override: ISA 240 requires testing journal entries whatever the assessed risk, and PCAOB AS 2401 lists the same warning signs (period-end and post-closing entries, seldom-used accounts, unusual users, round numbers).</p>
+      <span class="k">Ask it</span>
+      <ul><li>Do debits equal credits for every entry?</li><li>How many entries were posted in the last three days of each month?</li><li>What is the total by account and month?</li></ul>
+    </div>
+    <div class="card"><h3>Sales orders</h3>
+      <span class="k">What the audit catches</span>
+      <ul>
+        <li>Duplicate order lines, including one line entered twice under two order numbers.</li>
+        <li>Negative quantities.</li>
+        <li>Price and discount outliers, with the method chosen from the column's shape.</li>
+        <li>Orders dated outside trading days.</li>
+      </ul>
+      <span class="k">Metrics with fixed formulas</span>
+      <p>Revenue, units, orders, average order value, month-on-month and year-on-year growth, top-10 customer share.</p>
+      <span class="k">Ask it</span>
+      <ul><li>What was revenue by month this year?</li><li>Who are our top 10 customers?</li><li>How did last month compare with the month before?</li></ul>
+    </div>
+    <div class="card"><h3>HR: employee data</h3>
+      <span class="k">What the audit catches</span>
+      <ul>
+        <li>Duplicate employee IDs; people who left before they joined; reporting loops.</li>
+        <li>Selection-rate impact ratio under the four-fifths rule (29 CFR 1607.4(D)), always shown with Fisher's exact test and the group sizes, and labelled a screening flag for HR review.</li>
+        <li>The six UK gender pay gap measures.</li>
+        <li>On a snapshot file: outcome rates by group with intervals, class balance, columns that decide the outcome.</li>
+      </ul>
+      <span class="k">Protection built in</span>
+      <p>Groups under 5 people are hidden. Special-category columns never reach any model. Questions about one person are refused.</p>
+      <span class="k">Ask it</span>
+      <ul><li>What was turnover over the last 12 months?</li><li>What is our gender pay gap?</li><li>What is average tenure by department?</li></ul>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>On every file</h3><p>Structure checks (single-value columns, placeholder values, id gaps, one record entered twice), relationship checks (a column decided by another, noise columns, near-identical pairs), outliers by shape, and a coverage count: every planned check ends as passed, flagged or not run with a reason.</p></div>
+    <div class="card"><h3>A file outside the three domains</h3><p>It is not refused. The AI says none of the three fits, and the audit runs the every-file checks and the AI analyst with no domain pack, under the label "Other data: basic checks". It is not offered as a fourth domain.</p></div>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="sec-head"><span class="eyebrow">The AI design</span><h2>Fast judgement, slow reasoning, and proof</h2>
+    <p>People answer "is that a date column?" in a blink and "what is odd about this ledger?" by thinking it through. The product gives each kind of question to the worker suited to it, and gives every number to code. The names System 1 and System 2 come from Kahneman's description of fast and slow thinking.</p></div>
+
+  <div class="lanes" role="group" aria-label="Three kinds of worker">
+    <div class="lane s2">
+      <div class="top"><span class="badge b-s2">System 2 · Claude · the main worker</span><h3>Deliberate reasoning</h3><span class="sub">13 agents. Claude Haiku by default; Claude Sonnet at high effort for the AI analyst, the Arbiter and escalations.</span></div>
+      <dl>
+        <div><dt>Decides</dt><dd>The domain verdict. What looks wrong, stated as checks code can run. What each verified finding means and how to fix it. Whether a finding survives challenge. Which of two disagreeing answers matches the question.</dd></div>
+        <div><dt>Returns</dt><dd>Structured output, with placeholders such as <code>{{hits}}</code> wherever a number belongs.</dd></div>
+        <div><dt>Never</dt><dd>A number of its own, a cause, or a judgement about a person.</dd></div>
+        <div><dt>Sees</dt><dd>The data card, column profile, masked samples, and summary tables of at most 50 rows.</dd></div>
+      </dl>
+    </div>
+    <div class="lane s1">
+      <div class="top"><span class="badge b-s1">System 1 · Jev · used sparingly</span><h3>Fast typed judgement</h3><span class="sub">6 kinds of decision. A decision model from TypeSafe AI that answers a closed question with probabilities. It cannot write text.</span></div>
+      <dl>
+        <div><dt>Decides</dt><dd>Which of the three domains this looks like. What each column is. Whether a check's precondition holds. Whether text looks like an instruction. Whether a sentence is supported by the facts. Where a question should go.</dd></div>
+        <div><dt>Returns</dt><dd>A probability for each option of a choice, or the probability that a yes-or-no statement is true.</dd></div>
+        <div><dt>Never</dt><dd>Numbers, counts, dates or thresholds. The vendor's own documentation says it is "not a calculator" and does not count reliably.</dd></div>
+        <div><dt>Sees</dt><dd>One column's header, type and up to 5 masked sample values, or one sentence and a short fact list. Never a whole row.</dd></div>
+      </dl>
+    </div>
+    <div class="lane cd">
+      <div class="top"><span class="badge b-code">Code · the engine</span><h3>Proof</h3><span class="sub">Tested TypeScript. The only part that reads the rows.</span></div>
+      <dl>
+        <div><dt>Does</dt><dd>Runs every check on every eligible column. Runs the checks the AI asks for. Fit-tests every column role. Builds the cube and the analysis. Compares the two keys. Fills every placeholder.</dd></div>
+        <div><dt>Marks</dt><dd>Each AI result as verified, checked without support, or not checkable.</dd></div>
+        <div><dt>Never</dt><dd>Hides an AI result or overrules the AI's domain. It verifies; it does not gate.</dd></div>
+        <div><dt>Sees</dt><dd>The full dataset, on the app's own server and database.</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <h3>How the work is divided</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Worker</th><th>How much of the AI work</th><th>Share of an audit's time</th><th>Share of an audit's model cost</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-s2">Claude</span></td><td>All reading, reasoning, explaining, challenging and writing: 13 agents</td><td>Nearly all of it: about 25 to 45 s</td><td>About 98%</td></tr>
+      <tr><td><span class="badge b-s1">Jev</span></td><td>Quick closed labels at the start of an audit and the front of Ask, plus two late checks: 6 decision types</td><td>About 1 to 3 s</td><td>About 2%: a tenth of a cent</td></tr>
+      <tr><td><span class="badge b-code">Code</span></td><td>Every check, every number, every verification</td><td>About 2 s for a typical file</td><td>None</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">Time and cost shares are estimates from recorded token counts and current prices. The app shows the measured figures for every run.</p>
+
+  <h3>What System 2 (Claude) is asked</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Agent</th><th>The question it answers</th><th>What it returns</th><th>Who checks it</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="4">In the audit</td></tr>
+      <tr><td>AI analyst <span class="tag">Sonnet</span></td><td>What kind of file is this, what does each column do, and what looks wrong?</td><td>The domain with reasons, column roles, up to 12 findings each tied to a check that would test it, and up to 8 notes</td><td>Code runs every named check and marks the finding; code fit-tests every role</td></tr>
+      <tr><td>Cube architect</td><td>How should this table be summarised: what is one row, what can be grouped, what can be summed?</td><td>A cube design</td><td>Code checks the row key is unique, the roll-up rules are right and the totals tie out. A rejected design goes back with reasons</td></tr>
+      <tr><td>Interpreter: business rules</td><td rowspan="3">What does this verified finding mean, and what would fix it?</td><td rowspan="3">A plain meaning, one fix from a fixed list, and the findings that explain it</td><td rowspan="3">Code checks the numbers in the text and keeps only valid fix types and columns</td></tr>
+      <tr><td>Interpreter: integrity</td></tr>
+      <tr><td>Interpreter: statistics</td></tr>
+      <tr><td>Skeptic</td><td>Is this finding real, or an expected feature of this kind of data?</td><td>Keep, lower or reject, always with a reason. It can never raise a severity</td><td>Removing or lowering a serious finding needs two more votes; unless all three agree, Sonnet decides</td></tr>
+      <tr><td>Reporter</td><td>What should a busy manager take from this audit?</td><td>A headline, a summary, an analysis narrative and three questions worth asking next</td><td>Code fills and checks every number; System 1 checks each sentence against the facts</td></tr>
+      <tr class="grp"><td colspan="4">In Ask</td></tr>
+      <tr><td>Question guard</td><td>Should this question be answered, clarified or refused?</td><td>Go ahead, a clarifying question with choices, or a refusal with an aggregate alternative</td><td>Code screens the question first; refusals are logged</td></tr>
+      <tr><td>Key 1: metric planner</td><td>Which catalogue metric, grouping and filter answer this question?</td><td>A metric plan</td><td>Code computes it from the cube; the comparator</td></tr>
+      <tr><td>Key 2: SQL writer</td><td>What single query answers this question? (It never sees key 1)</td><td>One SELECT statement</td><td>Parser rules and a sandbox with a 2 s limit; the comparator</td></tr>
+      <tr><td>Arbiter <span class="tag">Sonnet</span></td><td>The two keys disagree. Which one answered the question that was asked?</td><td>Key 1, key 2, or a question back to the user</td><td>It may not produce a number; the chosen result is labelled "one path"</td></tr>
+      <tr><td>Answer writer</td><td>How do I say this result in a sentence or two?</td><td>A short text with placeholders</td><td>Code fills and checks every number</td></tr>
+      <tr class="grp"><td colspan="4">For System 1</td></tr>
+      <tr><td>Typed judge</td><td>The same closed question System 1 was asked, when System 1 was unsure or unavailable</td><td>A probability for each option, in the same format</td><td>The same band rules and the same fit tests</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>What System 1 (Jev) is asked</h3>
+  <p class="prose">A <b>Noul</b> is the vendor's name for a yes-or-no question answered with a probability. A <b>Choice</b> picks one of a fixed list and returns a probability for each option. Each question is small enough for a knowledgeable person to answer in a second.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Decision</th><th>The typed questions</th><th>What happens with the answer</th><th>Who checks it</th></tr></thead>
+    <tbody>
+      <tr><td>Domain first pick</td><td>Is this one of the three supported kinds of file? Which one: ledger, sales orders or HR? The second is asked in two option orders</td><td>Work starts on that domain at once. The AI analyst gives the verdict</td><td>The two orders must agree, because the vendor documents a lean toward the first option</td></tr>
+      <tr><td>Column readings</td><td>Per column: what kind of value is it? Is it one of this domain's fields, and which? Is it an outcome, a protected attribute, an id, a rating scale, a tenure?</td><td>Roles decide which checks can run</td><td>Code fit-tests each role: a date role must hold dates, an id must be unique, an outcome must have two values</td></tr>
+      <tr><td>Injection screen</td><td>Does this column's text give an order to whoever reads it?</td><td>From a probability of 0.30 the sample values are withheld from every later prompt and the step says so. From 0.70 it is also reported as a Security item</td><td>Code's own pattern scan runs first on every cell</td></tr>
+      <tr><td>Check applicability</td><td>Does this check's stated precondition hold for this column?</td><td>A label on the result and a prior for the Skeptic. The check always runs</td><td>The Skeptic weighs it</td></tr>
+      <tr><td>Claim check</td><td>Per AI sentence: is it supported by the computed facts? Does it claim a cause? Does it judge a person?</td><td>A flagged sentence is rewritten once by Sonnet. If still flagged, it is shown with the flag</td><td>Code has already checked every number in the sentence</td></tr>
+      <tr><td>Question routing</td><td>Does the question try to change the rules? Is it about one person? Can these columns answer it? Does it have one clear meaning?</td><td>A clearly answerable question goes straight to the two keys. Anything else goes to the question guard</td><td>Code screens the question first; the SQL sandbox limits what any answer can touch</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The three confidence bands</h3>
+  <div class="bands">
+    <div class="band"><b>Act</b><span>System 1's probability is high. Its reading is used and shown. Code still fit-tests it.</span></div>
+    <div class="band"><b>Review</b><span>System 1 is unsure, or its call failed. Claude's typed judge answers the same question in the same format. Both answers are shown.</span></div>
+    <div class="band"><b>Hand off</b><span>Neither is confident. In an audit the AI analyst sees the item unresolved; in Ask the question guard decides. If no one can tell, the checks that needed it are listed as not run, with the reason.</span></div>
+  </div>
+  <p class="prose">A band decides <b>who looks next</b>. It never decides whether a result is shown, and it never stops a check from running. The thresholds start from the vendor's guidance (0.7 and 0.3 on a yes-or-no probability; 0.67 on the top option's probability for a choice) and were adjusted in a small number of development runs against our sample files. They are not statistically calibrated on our data.</p>
+</section>
+
+<section id="orchestration">
+  <div class="sec-head"><span class="eyebrow">Agents working together</span><h2>Orchestration</h2>
+    <p>No agent's output goes to a user directly. Each hands typed work to the next agent or to code, and something checks every handover. The technical page shows the same flows as diagrams.</p></div>
+
+  <h3>Claude agents, with each other and with code</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>From</th><th>Hands over</th><th>To</th><th>What checks the handover</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="4">Audit</td></tr>
+      <tr><td>AI analyst</td><td>Findings stated as checks, column roles, the domain</td><td>Code verifier</td><td>Each check is run. The finding is marked verified, no support, or cannot check</td></tr>
+      <tr><td>Cube architect</td><td>A cube design</td><td>Code builder</td><td>Totals must tie out. A rejected design returns with reasons and is redone once on Sonnet</td></tr>
+      <tr><td>Code verifier</td><td>Verified findings with their measures</td><td>Three interpreters</td><td>Their text is checked for untraced numbers</td></tr>
+      <tr><td>Code verifier</td><td>Findings code found on its own</td><td>Skeptic</td><td>It may keep, lower or reject, never raise</td></tr>
+      <tr><td>Skeptic</td><td>A proposal to remove or lower a serious finding</td><td>Two confirm votes</td><td>All three must agree, or Sonnet decides that finding</td></tr>
+      <tr><td>Interpreters and Skeptic</td><td>Explained and challenged findings, coverage, analysis</td><td>Reporter</td><td>Code fills every number; System 1 checks each sentence; a failed report is rewritten once on Sonnet</td></tr>
+      <tr class="grp"><td colspan="4">Ask</td></tr>
+      <tr><td>Question guard</td><td>A question cleared for answering</td><td>Key 1 and key 2, in parallel</td><td>Neither key sees the other</td></tr>
+      <tr><td>Key 1 and key 2</td><td>A metric plan; one SQL query</td><td>Code</td><td>Code computes each result; a comparator checks they match</td></tr>
+      <tr><td>Comparator</td><td>Two results that disagree</td><td>Arbiter</td><td>It picks a key or asks the user; it cannot supply a third number</td></tr>
+      <tr><td>Comparator or Arbiter</td><td>The agreed result</td><td>Answer writer</td><td>Code fills every number in its sentence</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>System 1 handing judgements to Claude</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>System 1 produces</th><th>Claude agent that receives it</th><th>What Claude does with it</th></tr></thead>
+    <tbody>
+      <tr><td>Domain first pick and column readings, each with its band</td><td>AI analyst; cube architect</td><td>The analyst takes them as a starting point and gives the verdict. The architect uses the column readings in its design</td></tr>
+      <tr><td>Any answer in the review band, or a failed call</td><td>Typed judge</td><td>Answers the same question in the same format, so the code that follows is identical</td></tr>
+      <tr><td>An item still unresolved after the typed judge</td><td>AI analyst (audit); question guard (Ask)</td><td>Resolves it as part of its own work, or declines</td></tr>
+      <tr><td>An applicability label on a flagged check</td><td>Skeptic</td><td>Weighs it when deciding whether the finding is real</td></tr>
+      <tr><td>A sentence flagged by the claim check</td><td>Reporter, on Sonnet</td><td>Rewrites it once</td></tr>
+      <tr><td>A routing answer of "go" or "no go"</td><td>The two keys; or the question guard</td><td>The keys answer; or the guard writes a clarifying question or a refusal</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>When Claude moves from Haiku to Sonnet</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Trigger</th><th>Example</th><th>What escalates</th></tr></thead>
+    <tbody>
+      <tr><td>System 1 and the typed judge are both unsure</td><td>A column that could be an order date or a ship date</td><td>The AI analyst resolves it inside the call it is already making</td></tr>
+      <tr><td>A Skeptic vote would remove or lower a serious finding, and the three votes split</td><td>Two votes to reject a High finding, one to keep</td><td>Sonnet at high effort decides that finding</td></tr>
+      <tr><td>The two Ask keys disagree</td><td>The metric plan and the SQL return different totals</td><td>The Arbiter picks the one that answers the question asked, or asks the user</td></tr>
+      <tr><td>A code check on AI work fails</td><td>The cube does not tie out; the report contains a number code did not compute</td><td>The same step is redone once by Sonnet with code's feedback</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Why this is strong AI use</h3>
+  <div class="grid2">
+    <div class="card"><h3>Every AI claim meets a verifier</h3><p>A column role meets a fit test. A finding meets the check that would prove it. A report sentence meets grounding for its numbers and a claim check for its meaning. Two answers meet a comparator. The AI is never its own judge.</p></div>
+    <div class="card"><h3>The AI leads, code proves</h3><p>The AI's reading of the file is always shown: the domain, the roles, what looks wrong, what stands out. Code confirms what it can and says so on each item. A result code cannot confirm is still shown, without the tick.</p></div>
+    <div class="card"><h3>Uncertainty is an output, and it routes work</h3><p>Most agent apps ask a chat model how sure it is and trust the reply. A decision model returns a probability distribution as its answer. The product uses that to decide who looks next, and shows the band on every System 1 step.</p></div>
+    <div class="card"><h3>Two models, one question</h3><p>Every System 1 question is written once and can be answered by Jev or by Claude, with the same options and the same answer format. A vendor outage, a rate limit or a low-confidence answer changes who answers, not what the product does.</p></div>
+    <div class="card"><h3>Spend follows difficulty</h3><p>Easy judgements cost about a tenth of a cent per audit on System 1. Routine writing runs on Haiku. Sonnet at high effort is used once per audit by plan, and again only when a trigger fires.</p></div>
+    <div class="card"><h3>Typed answers cannot overflow</h3><p>In testing, a single model reply listing every column of a wide file was cut off at about 17,000 tokens. System 1 answers one column per request with no generated text, so that failure cannot happen the same way.</p></div>
+  </div>
+  <div class="callout"><b>What is not claimed about Jev.</b> It was first released in mid-September 2026; the current release, 1.14, dates from 14 October. Most published evidence is the vendor's. An independent evaluation of release 1.13 (Vals AI, 6 October 2026, twelve systems) put it level with frontier models on checking claims against a document, with the best calibration of the twelve; Claude Sonnet 5.5 scored a few items higher there, a gap its authors call too small to be real. The same evaluation put Jev last of twelve on a legal reasoning slice, with the worst calibration. That is why Jev gets only closed judgements, each one is checked in code, and Claude answers the same question whenever Jev is unsure or unavailable.</div>
+</section>
+
+<section id="journey">
+  <div class="sec-head"><span class="eyebrow">User journey</span><h2>From upload to a defended answer</h2>
+    <p>Four screens, no sign-in. Daily limits per visitor, a spending cap per run and a global stop protect the budget.</p></div>
+  <div class="grid2">
+    <div class="card"><h3>1. Upload</h3><p>Drop a CSV or open one of three samples (general ledger, sales orders, HR). The file is parsed in the browser and a compact copy of the data is sent to the app's server, where it is kept for 72 hours. Nothing asks what kind of data it is.</p></div>
+    <div class="card"><h3>2. Live audit view</h3><p>Each step appears as it happens with a badge for who did it, the confidence band on System 1 answers, and a visible line whenever work moves to Claude or to Sonnet. Cost and time count up beside it. Any step opens to show the agent's response.</p></div>
+    <div class="card"><h3>3. Result</h3><p>The AI's reading comes first: the domain with reasons, then each finding and note. Every item carries its evidence mark. A "checks run" card shows passed, flagged and not run. The Analysis panel describes the file.</p></div>
+    <div class="card"><h3>4. Ask</h3><p>Type a question. Two keys answer independently, code compares them, and the answer says how it was verified: by two keys, by one path, or not answerable and why.</p></div>
+  </div>
+  <p class="notice"><b>Shown beside the upload box:</b> "To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for 72 hours, so do not upload confidential files."</p>
+
+  <div class="mock" aria-label="Example of the live audit view">
+    <div class="bar"><span>Example of the live audit view · illustrative values</span><span>gl-journal.csv · 38 s · $0.06</span></div>
+    <ol>
+      <li><span class="badge b-code">Code</span><span class="what">Profile and data card<small>12 columns, personal columns masked</small></span><span class="t">0.4 s</span></li>
+      <li><span class="badge b-s1">System 1</span><span class="what">Domain first pick: General ledger<small>Band: act. Same answer with the options reversed</small></span><span class="t">0.3 s</span></li>
+      <li><span class="badge b-s1">System 1</span><span class="what">Column readings: 11 of 12 confident<small>"doc_dt" is in the review band: posting date or close date</small></span><span class="t">1.1 s</span></li>
+      <li class="esc"><span class="badge b-s2">Haiku</span><span class="what">Typed judge, same question: "doc_dt" is the posting date<small>Band: act. Code fit test: passed. Both answers kept</small></span><span class="t">2 s</span></li>
+      <li><span class="badge b-code">Code</span><span class="what">Every check: passed, flagged and not run counted<small>Runs beside the analyst, not after it</small></span><span class="t">2 s</span></li>
+      <li><span class="badge b-s2">Sonnet</span><span class="what">AI analyst: General ledger confirmed; 5 findings stated as checks, 2 notes<small>Code ran the 5 checks: 4 verified, 1 found no support</small></span><span class="t">21 s</span></li>
+      <li><span class="badge b-s2">Haiku ×3</span><span class="what">Interpreters: meaning and fix for each verified finding<small>Business rules, integrity and statistics, in parallel</small></span><span class="t">4 s</span></li>
+      <li><span class="badge b-s2">Haiku</span><span class="what">Skeptic: keeps the Critical finding<small>No removal proposed, so no confirm votes</small></span><span class="t">5 s</span></li>
+      <li><span class="badge b-s2">Haiku</span><span class="what">Report written with placeholders<small>System 1 claim check: clear. Code filled every number</small></span><span class="t">3 s</span></li>
+    </ol>
+  </div>
+
+  <h3>How a result is marked</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Mark</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-code">Verified by code</span></td><td>Code found it, or the AI said it and code confirmed it ("from AI" is added). Only these carry a severity.</td></tr>
+      <tr><td><span class="badge b-s2">AI judgement, not verified</span></td><td>The AI said it. Either no check can test it, or code ran the check and found no support. The label says which, and what code ran.</td></tr>
+      <tr><td><span class="badge b-bad">Rejected</span></td><td>Code found it and the Skeptic rejected it as an expected feature of this data. Still shown, with the reason.</td></tr>
+      <tr><td><span class="badge b-plain">Withheld</span></td><td>An AI sentence stated a number code did not compute, twice. The sentence is replaced by a fixed line and the number is never shown.</td></tr>
+      <tr><td><span class="badge b-s1">Band: act · review · hand off</span></td><td>On System 1 judgements only: how sure the fast model was, and whether Claude answered instead.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="why">
+  <div class="sec-head"><span class="eyebrow">Alternatives considered</span><h2>Why this design</h2>
+    <p>Five ways to build the same product were compared in their best form. They differ in who makes the judgements. Scores are 1 to 5. The weights give the five judging criteria 16 points each and the pass-or-fail filter 20. Totals were computed by a scoring script, not by hand.</p></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Option</th><th>What it is</th><th>Orchestration</th><th>Technical</th><th>Creativity</th><th>Business value</th><th>Live demo</th><th>Filter risk</th><th>Total</th></tr></thead>
+    <tbody>
+      <tr><td>Claude as the main worker, Jev for quick typed decisions (this product)</td><td>This page</td><td class="n">5</td><td class="n">4</td><td class="n">5</td><td class="n">4</td><td class="n">5</td><td class="n">4</td><td class="n">4.48</td></tr>
+      <tr><td>The same, with the kill switch off</td><td>Claude answers every typed question; nothing else differs</td><td class="n">4</td><td class="n">4</td><td class="n">4</td><td class="n">4</td><td class="n">3</td><td class="n">5</td><td class="n">4.04</td></tr>
+      <tr><td>Claude only, without typed questions</td><td>Haiku reads the whole file in one call per step and reports its own confidence</td><td class="n">4</td><td class="n">4</td><td class="n">3</td><td class="n">4</td><td class="n">3</td><td class="n">5</td><td class="n">3.88</td></tr>
+      <tr><td>One autonomous Claude agent</td><td>Give Claude the check catalogue as tools and let it drive</td><td class="n">3</td><td class="n">2</td><td class="n">2</td><td class="n">3</td><td class="n">3</td><td class="n">2</td><td class="n">2.48</td></tr>
+      <tr><td>Code-only audit</td><td>No AI judgement; one call writes the summary</td><td class="n">1</td><td class="n">5</td><td class="n">1</td><td class="n">3</td><td class="n">2</td><td class="n">2</td><td class="n">2.32</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h3>When another option would be better</h3><ul>
+      <li><b>The kill switch</b> is the right state if the outside model is ruled out or the vendor is down. It is the second-best option, which is why it is the fallback.</li>
+      <li><b>Claude only</b> would win if the pass-or-fail filter outweighed everything else (the script puts that point at a filter weight of 51 of 100).</li>
+      <li><b>Code only</b> would win only if clean engineering were about three quarters of the score. It is a single prompt, not agents.</li>
+      <li><b>One autonomous agent</b> suits open-ended files with no budget cap, where fixed coverage matters less than exploration. That is not this product.</li>
+    </ul></div>
+    <div class="card"><h3>Assumptions that were challenged</h3><ul>
+      <li><b>"More domains show more value."</b> Rejected. In testing, a thin HR pack returned one weak finding on a real attrition export where a manual audit found nine.</li>
+      <li><b>"One model call per step."</b> Rejected for column readings: one call per file overflowed on a wide file. One small typed question per column cannot.</li>
+      <li><b>"The user should confirm the domain."</b> Rejected. With three domains and checks that do not depend on the domain being right, a prompt costs more than it saves.</li>
+      <li><b>"The best model for every important step."</b> Rejected. Sonnet stays where reasoning decides the result and elsewhere only when a check fails.</li>
+      <li><b>"A fallback can be a different, simpler path."</b> Rejected. A fallback that asks a different question is a second product to test. Here it is the same question on another model.</li>
+      <li><b>"A chat model should pick which checks to run."</b> Rejected. Code runs every check, so coverage is complete and the same every time.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="criteria">
+  <div class="sec-head"><span class="eyebrow">Judging criteria</span><h2>How the product meets them</h2>
+    <p>Each pass-or-fail item and each scored criterion, with where to see the evidence in the app. One filter item is not met and is stated as such.</p></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Filter (pass or fail)</th><th>How it is met</th><th>Where to see it</th><th>State</th></tr></thead>
+    <tbody>
+      <tr><td>Own individual work</td><td>Built by one person. Every change went through a branch and a pull request linked to the spec</td><td>Spec page in the app</td><td>Met</td></tr>
+      <tr><td>No client or internal data</td><td>All samples and test fixtures are generated and fictional. A real attrition file was rejected as committed data for licence reasons. Uploads are deleted after 72 hours</td><td>Trust page</td><td>Met</td></tr>
+      <tr><td>No API key in the code</td><td>Secrets are read only through one server-side module; nothing uses a public prefix. The Jev key follows the same rule</td><td>Technical page, data and security</td><td>Met</td></tr>
+      <tr><td>Live on Vercel</td><td><a href="https://twokey-auditor.vercel.app/">twokey-auditor.vercel.app</a></td><td>The link</td><td>Met</td></tr>
+      <tr><td>Safe AI agent settings</td><td>Read-only tools; no rows to any model; file text in labelled data blocks; injection screened by code and by System 1; SQL limited to one SELECT with a 2 s limit; per-run caps, daily quotas, a global stop; a kill switch for the outside model</td><td>Trust page; live view</td><td>Met</td></tr>
+      <tr><td>Agentic, not a single prompt</td><td>Thirteen Claude agents and six kinds of System 1 decision hand typed work to each other, with code checking every handover</td><td>Live audit view; Agents panel</td><td>Met</td></tr>
+      <tr><td>Works end to end</td><td>Upload, audit, result, Ask. Samples open with no model call</td><td>Home page samples</td><td>Met</td></tr>
+      <tr><td>App stays up, no crashes</td><td>AI failures are non-fatal: a failed analyst leaves the code checks standing, a failed System 1 call is answered by Claude. Timeouts are recorded and shown</td><td>Technical page, failure handling</td><td>Met</td></tr>
+      <tr><td>Public GitHub repo that matches the app</td><td><b>Not met.</b> The repository is private. The app serves its own spec and both design documents, and the in-app agent diagram is generated from the same graph file the workflow uses. That shows the design; it is not a public repo</td><td>Spec, Design and Technical pages</td><td>Not met; an accepted risk</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Criterion (1 to 10)</th><th>What the product offers</th><th>Evidence to check</th></tr></thead>
+    <tbody>
+      <tr><td>Completeness, orchestration, handoffs</td><td>Three kinds of worker with distinct roles. Handovers are typed and checked: analyst to verifier, Skeptic against code's findings with confirm votes, Arbiter between the two keys, System 1 to Claude on low confidence, System 1 against the Reporter</td><td>Each handover is a row in the live view and the Agents panel</td></tr>
+      <tr><td>Technical execution</td><td>One deployable app; a tested engine; build gates on type checks, lint, unit tests, duplicate code and deterministic evals; keys out of code; an outside model with a same-question fallback</td><td>Trust page eval results; the Technical page</td></tr>
+      <tr><td>Creativity and uniqueness</td><td>Two keys for every answer. A calibrated fast model routing work to a slow reasoner. Every AI statement shown with whether code backs it</td><td>The band chips and evidence marks on any result</td></tr>
+      <tr><td>Business value</td><td>Journal-entry tests auditors already run, sales order hygiene, and HR screens tied to named rules, with working shown. A few cents per file</td><td>Three samples; the "checks run" card; the method shown on each finding</td></tr>
+      <tr><td>Presentation and live product</td><td>A one-minute path: open a sample, watch the steps, read the marked findings, ask a question and see two keys agree</td><td>The live site</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Winning move</th><th>In this product</th></tr></thead>
+    <tbody>
+      <tr><td>One agent flow working end to end first</td><td>Upload to answer works end to end, and every sample shows a complete run</td></tr>
+      <tr><td>Agents with distinct roles that hand off and check each other</td><td>The orchestration tables above; the roster in the Technical page</td></tr>
+      <tr><td>Show each agent's steps</td><td>The live view and expandable activity, with badges, bands and escalations</td></tr>
+      <tr><td>Solve a specific problem someone has</td><td>Three named jobs for four named roles, not "any spreadsheet"</td></tr>
+      <tr><td>Keep it live and save budget</td><td>One planned Sonnet call per audit; caps and a global stop; System 1 costs about a tenth of a cent per audit</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="limits">
+  <div class="sec-head"><span class="eyebrow">Stated plainly</span><h2>Known limits and risks</h2></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Limit or risk</th><th>Why it matters</th><th>What contains it</th></tr></thead>
+    <tbody>
+      <tr><td>Jev is a new model</td><td>Independent results are mixed, and calibration measured on one task did not carry to another. The vendor documents weak spots: counting, dates, long context, hostile text, a lean toward the first option</td><td>Closed judgements only; one column per request; choices asked in both orders; every reading fit-tested by code; Claude answers the same question when Jev is unsure or down</td></tr>
+      <tr><td>Bands are not calibrated on our data</td><td>Thresholds come from the vendor's guidance and a small number of development runs, not from a large labelled test</td><td>A band only decides who looks next. A wrong "act" still meets a fit test and the analyst's own reading</td></tr>
+      <tr><td>An outside model</td><td>Whether a model outside the provided gateway is within the event's rules is pending with the organisers</td><td>A kill switch moves every typed question to Claude with no other change</td></tr>
+      <tr><td>A second data processor</td><td>Column names, up to 5 masked sample values per column and question text go to TypeSafe as well as to Claude. The vendor states it does not train on customer data and publishes a data processing agreement; it offers zero retention to enterprise customers only, and its legal index names no hosting region or security certification</td><td>Masked columns send no sample values to Jev; special-category columns go to no model; named people are refused by code before any model call. Disclosed beside the upload box and on the Trust page</td></tr>
+      <tr><td>A public demo</td><td>There is no sign-in. A result can be opened by anyone from Recent audits for 72 hours</td><td>Stated beside the upload box. All sample data is fictional</td></tr>
+      <tr><td>The domain cannot be corrected by hand</td><td>If System 1 and the analyst both misread the file, the pack checks for the right domain do not run</td><td>The domain is shown with its reasons; every-file checks run regardless; checks that could not run are listed</td></tr>
+      <tr><td>The repository is private</td><td>The judging filter asks for a public repo</td><td>Accepted. The app serves its spec and these two documents</td></tr>
+      <tr><td>The typed judge is tested on recorded replies</td><td>Its tests replay saved answers and do not call the live model</td><td>It shares one answer format with Jev, so a malformed reply is rejected and the item is handed off</td></tr>
+      <tr><td>Test data is generated</td><td>The evals prove each rule on planted cases, not behaviour on every messy real export</td><td>Stated on the Trust page</td></tr>
+      <tr><td>Speed under load</td><td>The analyst at high effort may take up to about 30 s, and the model gateway allows 60 requests a minute across all visitors</td><td>Waits and retries on a busy gateway; samples open with no model call</td></tr>
+      <tr><td>Cost and time figures on this page</td><td>They are estimates from recorded token counts and current prices</td><td>The app shows the measured cost, tokens and time of every run</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="sources">
+  <div class="sec-head"><span class="eyebrow">Evidence</span><h2>Sources</h2>
+    <p>Each source is tagged by kind. "Read" means fetched on 28 November 2026.</p></div>
+  <ul class="src">
+    <li><span class="tag">this product</span> The spec served by the app; recorded sample runs for token counts, cost and time.</li>
+    <li><span class="tag">vendor doc · read</span> TypeSafe: <a href="https://docs.typesafe.ai/concepts/system-one">System One</a>, <a href="https://docs.typesafe.ai/primitives.md">Questions</a>, <a href="https://docs.typesafe.ai/primitives/choice.md">Choice</a>, <a href="https://docs.typesafe.ai/primitives/noul.md">Noul</a>, <a href="https://docs.typesafe.ai/confidence.md">Confidence</a>, <a href="https://docs.typesafe.ai/model-jaggedness.md">Model jaggedness</a> (weak spots, in the vendor's words), <a href="https://docs.typesafe.ai/models.md">Models and price</a>, <a href="https://docs.typesafe.ai/legal.md">Legal</a>.</li>
+    <li><span class="tag">vendor test · read</span> TypeSafe <a href="https://docs.typesafe.ai/cookbooks/sde_cascade.md">cascade cookbook</a>: a cheap model alone 92.6% correct; with Jev rule checks and 13.3% of tasks escalated, 96.5%; the strong model alone 98.1% at about four times the cascade's cost. 1,000 scheduling tasks, run by the vendor.</li>
+    <li><span class="tag">independent · read</span> <a href="https://vals.ai/blogs/independent-evaluation-of-jev">Vals AI evaluation of Jev 1.13</a>, 6 October 2026.</li>
+    <li><span class="tag">independent, small · read</span> <a href="https://raw.githubusercontent.com/themsquared/jev-benchmark/main/README.md">jev-benchmark</a>: 60 hand-labelled cases; Jev and Claude Sonnet 5 both 91.7%; Jev median 0.42 s against 1.37 s.</li>
+    <li><span class="tag">professional body · search result</span> ICAEW, <a href="https://www.icaew.com/technical/audit-and-assurance/audit/risk-assessment-internal-control-and-response/efficient-journals-testing">Efficient journals testing</a>: ISA 240 requires journal-entry testing irrespective of assessed risk.</li>
+    <li><span class="tag">official · not re-read</span> <a href="https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401">PCAOB AS 2401</a>; <a href="https://www.ecfr.gov/current/title-29/section-1607.4">29 CFR 1607.4</a>; <a href="https://www.legislation.gov.uk/uksi/2017/172/contents/made">UK gender pay gap regulations 2017</a>. The rules as coded are in spec section 5.9.</li>
+    <li><span class="tag">official</span> Anthropic documentation on <a href="https://platform.claude.com/docs/en/build-with-claude/effort.md">the effort setting</a> and <a href="https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking.md">adaptive thinking</a>.</li>
+    <li><span class="tag">papers · cited from memory</span> Chen, Zaharia and Zou, "FrugalGPT" (arXiv 2305.05176) on model cascades; Wang et al., "Self-Consistency" (arXiv 2203.11171) on voting; Guo et al., "On Calibration of Modern Neural Networks" (arXiv 1706.04599); Kahneman, <i>Thinking, Fast and Slow</i> (2011).</li>
+  </ul>
+</section>
+
+<footer>Two-Key Data Auditor · design · cost and time figures are estimates; the app shows measured figures for every run.</footer>
+</div>
+
+</body></html>

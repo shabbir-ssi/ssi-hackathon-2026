@@ -50,6 +50,13 @@ describe("runSql", () => {
     await expect(runSql(dataset, "SELECT contact_email FROM spend")).rejects.toThrow(/no such column/);
   });
 
+  it("returns a refused query as a rejected promise, never a throw, so Ask can fall back to one path", async () => {
+    // Seen in the live suite on 2026-11-28: a query the rules refuse escaped `.catch` and ended the question.
+    const pending = runSql(dataset, "WITH RECURSIVE n(x) AS (SELECT 1) SELECT x FROM n");
+    expect(pending).toBeInstanceOf(Promise);
+    await expect(pending).rejects.toBeInstanceOf(RefusedError);
+  });
+
   it("kills a query that runs too long", async () => {
     const slow =
       "SELECT COUNT(*) FROM spend a, spend b, spend c, spend d, spend e, spend f, spend g, spend h, spend i, spend j, spend k, spend l, spend m, spend n, spend o, spend p, spend q, spend r, spend s, spend t";

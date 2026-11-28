@@ -9,9 +9,6 @@ export const QUALITY_TOOLS = ["completeness", "validity", "uniqueness", "consist
 
 export const INTEGRITY_TOOLS = [
   "format_limit_truncation",
-  "range_omits_adjacent",
-  "inconsistent_formula",
-  "hardcoded_constant",
   "error_values",
   "id_mangled_to_date",
   "totals_tie_out",
@@ -38,7 +35,7 @@ export const STATISTICS_TOOLS = [
 
 export const HR_TOOLS = ["impact_ratio", "pay_gap"] as const;
 
-/** Amendment A1 (spec §10.5): structure, relationship, outlier, outcome and time checks run on every file. */
+/** Spec §5.9.8: structure, relationship, outlier, outcome and time checks run on every file. */
 export const STRUCTURE_TOOLS = [
   "constant_column",
   "hidden_nulls",

@@ -18,7 +18,7 @@ import type { ConfirmedRoles } from "@/packs/role-readings";
 import type { AuditDeps, Prepared } from "./audit-prepare";
 
 /**
- * The code checks of an audit (spec §10.2, §10.8). Code plans every call and runs every call: no model picks
+ * The code checks of an audit (spec §5.3, §5.9.8). Code plans every call and runs every call: no model picks
  * one. The every-file checks start in stage 3 beside the AI analyst and the cube design; the pack's checks
  * and the outcome checks join in stage 4, once the domain and the roles are known. Every planned call ends
  * passed, flagged or not run with a reason (AC-38).

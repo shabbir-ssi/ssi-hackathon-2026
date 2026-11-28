@@ -70,13 +70,14 @@ def build(dataset, table, cube, measures, dims, metric, file):
     return {"dataset": dataset, "file": file, "table": table, "cube": cube, "cases": cases}
 
 
-PAYABLES_CUBE = {
-    "table": "invoices", "grain": "invoice_no", "factType": "transaction",
-    "dimensions": [{"name": "vendor", "column": "vendor"}, {"name": "category", "column": "category"}],
-    "measures": [{"name": "spend", "column": "amount", "agg": "sum", "additivity": "additive"},
-                 {"name": "invoices", "column": "invoice_no", "agg": "count", "additivity": "additive"}],
-    "metrics": [{"name": "avg_invoice", "formula": "spend / invoices", "parts": ["spend", "invoices"]}],
-    "groupingSets": [[], ["vendor"], ["category"]],
+LEDGER_CUBE = {
+    "table": "journal", "grain": "entry, account", "factType": "transaction",
+    "dimensions": [{"name": "account", "column": "account"}, {"name": "user", "column": "posted_by"}],
+    "measures": [{"name": "debits", "column": "debit", "agg": "sum", "additivity": "additive"},
+                 {"name": "credits", "column": "credit", "agg": "sum", "additivity": "additive"},
+                 {"name": "lines", "column": "entry", "agg": "count", "additivity": "additive"}],
+    "metrics": [{"name": "avg_debit", "formula": "debits / lines", "parts": ["debits", "lines"]}],
+    "groupingSets": [[], ["account"], ["user"]],
 }
 ORDERS_CUBE = {
     "table": "orders", "grain": "order_no, quantity", "factType": "transaction",
@@ -89,8 +90,8 @@ ORDERS_CUBE = {
 }
 
 sets = [
-    build("payables", "invoices", PAYABLES_CUBE, {"spend": ("amount", "sum"), "invoices": ("invoice_no", "count")},
-          {"vendor": "vendor", "category": "category"}, ("avg_invoice", "spend", "invoices"), "invoices.csv"),
+    build("ledger", "journal", LEDGER_CUBE, {"debits": ("debit", "sum"), "credits": ("credit", "sum"), "lines": ("entry", "count")},
+          {"account": "account", "user": "posted_by"}, ("avg_debit", "debits", "lines"), "journal.csv"),
     build("sales-orders", "orders", ORDERS_CUBE, {"revenue": ("revenue", "sum"), "units": ("quantity", "sum"), "lines": ("order_no", "count")},
           {"customer": "customer"}, ("avg_line", "revenue", "lines"), "orders.csv"),
 ]

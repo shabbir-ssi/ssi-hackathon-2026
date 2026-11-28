@@ -17,7 +17,7 @@ import { writeResult, type SuiteResult } from "./record";
  * planted defect, and every metric must equal the answer computed independently in
  * fixtures/domains/build_fixtures.py (plain arithmetic, never the engine).
  */
-const PACKS = ["ledger", "payables", "receivables", "sales-orders", "sales-pipeline", "hr", "projects"];
+const PACKS = ["ledger", "sales-orders", "hr"];
 const DIR = join(import.meta.dirname, "fixtures", "domains");
 const cases: SuiteResult["cases"] = [];
 
@@ -92,13 +92,13 @@ describe("domain packs on labelled files", () => {
 });
 
 /**
- * Amendment A1 (§10.9, AC-44, code side): the fictional HR snapshot with its planted defects. Each result
+ * Spec §5.9.11 (AC-25, code side): the fictional HR snapshot with its planted defects. Each result
  * code finds on its own must fire with the count the generator planted, and nothing else may fire.
  */
 const SNAPSHOT_DIR = join(DIR, "hr-snapshot");
 const SNAPSHOT_CASES = 12;
 
-describe("HR snapshot fixture: the code-found results of §10.9", async () => {
+describe("HR snapshot fixture: the code-found results of §5.9.11", async () => {
   const file = `${HR_SNAPSHOT.table}.csv`;
   const bytes = new Uint8Array(readFileSync(join(SNAPSHOT_DIR, file)));
   const expected = JSON.parse(
@@ -127,7 +127,7 @@ describe("HR snapshot fixture: the code-found results of §10.9", async () => {
     if (!out || rest.length > 0) throw new Error(`expected exactly one flagged ${tool} call`);
     return out;
   };
-  /** Runs the assertions and records the case, so the results file shows each §10.9 result by name. */
+  /** Runs the assertions and records the case, so the results file shows each §5.9.11 result by name. */
   const result = (name: string, detail: string, assertions: () => void) =>
     it(name, () => {
       let passed = false;
@@ -252,13 +252,13 @@ const QUIET: ToolName[] = [
 ];
 
 /**
- * Amendment A1 end to end (§10.9; AC-44, AC-43, AC-47): the same fixture through the whole audit with
+ * End to end (§5.9.11; AC-25, AC-24, AC-27): the same fixture through the whole audit with
  * recorded agents. All nine results appear with the stated mark, the domain is the AI's, and the analysis
  * block equals answers computed here from the raw file with plain arithmetic.
  */
 const AUDIT_CASES = 7;
 
-describe("HR snapshot audited end to end with recorded agents (§10.9)", async () => {
+describe("HR snapshot audited end to end with recorded agents (§5.9.11)", async () => {
   const { dataset, expected } = await loadSnapshot();
   const { result } = await auditSnapshot(dataset, expected);
   const want = expected.results;
@@ -277,7 +277,7 @@ describe("HR snapshot audited end to end with recorded agents (§10.9)", async (
     });
 
   audited(
-    "the domain shown is HR, by the AI's verdict (AC-47)",
+    "the domain shown is HR, by the AI's verdict (AC-27)",
     "first pick generic, corrected by the AI",
     () => {
       expect(result.domainVerdict).toMatchObject({
@@ -290,7 +290,6 @@ describe("HR snapshot audited end to end with recorded agents (§10.9)", async (
       expect(result.domain).toMatchObject({
         pack: "hr",
         label: "HR",
-        overridden: false,
         missing: ["Hire date"],
       });
       // The HR pack's date checks cannot run on a snapshot: each is listed, none stops the audit.
@@ -438,7 +437,7 @@ afterAll(() => {
   writeResult({
     suite: "domains",
     passed: cases.length === total && cases.every((c) => c.passed),
-    summary: `${cases.filter((c) => c.passed).length}/${total} cases: ${PACKS.length} packs where every check fires on its planted defect and every metric matches its independent answer; the HR snapshot's planted results found with the planted counts; the HR snapshot audited end to end with every result of §10.9 carrying its mark`,
+    summary: `${cases.filter((c) => c.passed).length}/${total} cases: ${PACKS.length} packs where every check fires on its planted defect and every metric matches its independent answer; the HR snapshot's planted results found with the planted counts; the HR snapshot audited end to end with every result of §5.9.11 carrying its mark`,
     cases,
   });
 });

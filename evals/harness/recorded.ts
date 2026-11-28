@@ -12,6 +12,8 @@ export interface Turn {
   system: string;
   prompt: string;
   maxOutputTokens?: number;
+  /** The reasoning effort the call sent (`reasoning_effort` on the gateway). */
+  effort?: string;
 }
 
 /** May return a promise, so a test can give an agent a fixed delay (AC-48). */
@@ -33,6 +35,12 @@ function textOf(messages: PromptPart[], role: string): string {
     .join("\n");
 }
 
+function effortOf(options: unknown): { effort?: string } {
+  const effort = (options as { openaiCompatible?: { reasoningEffort?: unknown } } | undefined)
+    ?.openaiCompatible?.reasoningEffort;
+  return typeof effort === "string" ? { effort } : {};
+}
+
 function mock(tier: Tier, respond: Responder, log: Turn[]): MockLanguageModelV4 {
   return new MockLanguageModelV4({
     doGenerate: async (options) => {
@@ -42,6 +50,7 @@ function mock(tier: Tier, respond: Responder, log: Turn[]): MockLanguageModelV4 
         system: textOf(messages, "system"),
         prompt: textOf(messages, "user"),
         ...(options.maxOutputTokens === undefined ? {} : { maxOutputTokens: options.maxOutputTokens }),
+        ...effortOf(options.providerOptions),
       };
       log.push(turn);
       const reply: unknown = await respond(turn);

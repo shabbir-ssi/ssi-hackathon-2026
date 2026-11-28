@@ -1,7 +1,7 @@
 import { chiSquareUpper } from "./distributions";
 import type { NotApplicable } from "./trend";
 
-/** Tests and intervals for the discovery tools (spec §10.5): KS against a uniform spread, chi-square, Wilson. */
+/** Tests and intervals for the discovery tools (spec §5.9.3): KS against a uniform spread, chi-square, Wilson. */
 
 /** Upper tail of the Kolmogorov distribution: Q(λ) = 2 Σ (−1)^(j−1) exp(−2 j² λ²). */
 export function kolmogorovQ(lambda: number): number {

@@ -1,4 +1,5 @@
 import { eventDetail } from "./event-detail";
+import { BAND_LABEL, escalated, stepOfEvent, system1Facts, whoOfEvent, type Who } from "./badges";
 import { failureText } from "./failure-text";
 import { failedShort, modelName, TIER_MODEL, type FeedDetail } from "./feed-detail";
 import { STAGES, type LiveEvent, type LiveState, type Stage } from "./live-state";
@@ -20,6 +21,8 @@ export interface FeedItem {
   icon: FeedIcon;
   tone: FeedTone;
   text: string;
+  /** Who did the step (AC-58): System 1, Haiku, Sonnet or code. */
+  who: Who;
   /** What the row shows when opened (null: the line says it all). */
   detail: FeedDetail | null;
 }
@@ -42,7 +45,7 @@ const stageLabel = (id: string) => STAGES.find((s) => s.id === id)?.label ?? hum
 const titleOf = (data: Record<string, unknown>) =>
   str(data.title) || humanize(str(data.tool) || str(data.kind));
 
-type Line = Omit<FeedItem, "seq" | "timestamp" | "detail">;
+type Line = Omit<FeedItem, "seq" | "timestamp" | "detail" | "who">;
 type Labels = Record<string, string>;
 const packName = (id: unknown, labels: Labels) => labels[str(id)] ?? humanize(str(id));
 
@@ -63,7 +66,27 @@ function callLine(e: LiveEvent): Line {
     return { icon: "flag", tone: "warn", text: `${parts} · ${failed}` };
   }
   if (!e.usage) return { icon: "call", tone: "model", text: `${who} replied` };
+  const step = stepOfEvent(e);
+  if (step && escalated(step)) return { icon: "call", tone: "warn", text: `${parts} · escalated to Sonnet` };
   return { icon: "call", tone: "model", text: parts };
+}
+
+/** A System 1 judgement: its job, band, and whether Claude answered the typed question instead of Jev. */
+function system1Line(e: LiveEvent): Line {
+  const job = humanize(str(e.data.job) || e.emittedBy.replace(/^system1:?/, "") || "typed question");
+  if (e.type === "system1.fallback")
+    return {
+      icon: "flag",
+      tone: "warn",
+      text: `System 1 · ${job} · answered by Claude${str(e.data.trigger) ? ` (${str(e.data.trigger)})` : ""}`,
+    };
+  const { band, byClaude } = system1Facts(e.data);
+  const bandText = band ? ` · ${BAND_LABEL[band] ?? band}` : "";
+  return {
+    icon: "data",
+    tone: "neutral",
+    text: `System 1 · ${job}${bandText}${byClaude ? " · answered by Claude" : ""}`,
+  };
 }
 
 function cubeLine(e: LiveEvent): Line {
@@ -128,6 +151,8 @@ function finishedLine(e: LiveEvent): Line {
 
 const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
   "run.step.finished": callLine,
+  "system1.judged": system1Line,
+  "system1.fallback": system1Line,
   "dataset.profiled": (e) => ({
     icon: "data",
     tone: "neutral",
@@ -138,26 +163,10 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
     tone: "warn",
     text: "Column meanings skipped — the audit continues on the column types",
   }),
-  "domain.classified": (e, labels) => {
-    const confidence = num(e.data.confidence).toFixed(2);
-    if (e.data.askUser !== true)
-      return {
-        icon: "data",
-        tone: "neutral",
-        text: `Domain: ${packName(e.data.pack, labels)} (${confidence})`,
-      };
-    const guess = packName(e.data.suggested ?? e.data.pack, labels);
-    return { icon: "data", tone: "neutral", text: `Domain unclear — best guess ${guess} (${confidence})` };
-  },
-  "domain.needs_choice": () => ({
-    icon: "pause",
-    tone: "warn",
-    text: "Paused: choose the kind of data to continue",
-  }),
-  "domain.overridden": (e, labels) => ({
+  "domain.classified": (e, labels) => ({
     icon: "data",
     tone: "neutral",
-    text: `Domain set by you: ${packName(e.data.pack, labels)}`,
+    text: `First pick: ${packName(e.data.pack, labels)} (${num(e.data.confidence).toFixed(2)}); the AI analyst decides`,
   }),
   "cube.built": cubeLine,
   "cube.rejected": cubeLine,
@@ -169,15 +178,13 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
   "run.finished": finishedLine,
 };
 
-/**
- * One feed line for an event, or null for a type the live view does not show. The end of a run that paused
- * for the user's choice adds nothing to the "Paused" line before it, so it has no line of its own.
- */
+/** One feed line for an event, or null for a type the live view does not show. */
 export function feedItem(event: LiveEvent, packLabels: Labels = {}): FeedItem | null {
   const line = LINES[event.type];
-  if (!line || event.data.needsDomain === true) return null;
+  if (!line) return null;
   const detail = eventDetail(event, packLabels);
-  return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), detail };
+  const who = whoOfEvent(event);
+  return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), who, detail };
 }
 
 const DOING: Record<string, string> = {
@@ -206,7 +213,6 @@ export function nowSentence(stage: Stage, state: LiveState): string {
 /** The one line screen readers hear: it changes only when the stage or the outcome changes. */
 export function liveSummary(state: LiveState, active: number): string {
   if (state.outcome.kind === "done") return "Audit complete. Opening the result.";
-  if (state.outcome.kind === "paused") return "Paused: choose the kind of data to continue.";
   if (state.outcome.kind === "failed") return `Audit stopped: ${failureText(state.outcome.message).summary}`;
   const stage = STAGES[active];
   if (!stage) return "All stages done. Saving the result.";

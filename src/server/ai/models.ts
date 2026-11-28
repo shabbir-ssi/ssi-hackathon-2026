@@ -7,12 +7,7 @@ import "server-only";
 export type Tier = "fast" | "strong";
 
 export const AGENT_ROLES = [
-  "table_finder",
-  "semantic_typer",
-  "domain_classifier",
   "cube_architect",
-  /** Retired from the audit by Amendment A1; kept so runs and samples stored before it still load. */
-  "orchestrator",
   "ai_analyst",
   "specialist",
   "skeptic",
@@ -22,13 +17,23 @@ export const AGENT_ROLES = [
   "sql_key",
   "arbiter",
   "answer_writer",
+  /** System 1's fallback answerer (spec §5.10.1): Haiku, low effort, the same request and schema as Jev. */
+  "typed_judge",
   /** Eval only: scores reports against the rubric in the live eval suite. */
   "judge",
 ] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
 
+/**
+ * Reasoning effort, sent to the gateway as `reasoning_effort` (spec §5.2, §9 #27: the gateway validates it,
+ * `low` … `max`, and forwards it). Classification and routing run at low, Haiku's other roles at medium, and
+ * every call on Sonnet at high, including an escalation or a redo of a Haiku role.
+ */
+export type Effort = "low" | "medium" | "high";
+
 export interface RoleConfig {
   tier: Tier;
+  effort: Effort;
   maxOutputTokens: number;
   temperature: number;
   timeoutMs: number;
@@ -40,33 +45,37 @@ export interface RoleConfig {
  */
 export const TOKEN_LIMIT = 20_000;
 
-const fast = (timeoutMs = 300_000): RoleConfig => ({
+const fast = (effort: Effort = "medium", timeoutMs = 300_000): RoleConfig => ({
   tier: "fast",
+  effort,
   maxOutputTokens: TOKEN_LIMIT,
   temperature: 0,
   timeoutMs,
 });
 const strong = (timeoutMs = 300_000): RoleConfig => ({
   tier: "strong",
+  effort: "high",
   maxOutputTokens: TOKEN_LIMIT,
   temperature: 0.1,
   timeoutMs,
 });
 
+/** Haiku first for the cube design and the report: one Sonnet redo follows code's feedback (AC-17, AC-31). */
 export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
-  table_finder: fast(),
-  semantic_typer: fast(),
-  domain_classifier: fast(),
-  cube_architect: strong(),
-  orchestrator: strong(),
+  cube_architect: fast(),
   ai_analyst: strong(),
   specialist: fast(),
   skeptic: fast(),
-  reporter: strong(),
-  question_guard: fast(),
-  plan_key: fast(),
+  reporter: fast(),
+  question_guard: fast("low"),
+  plan_key: fast("low"),
   sql_key: fast(),
   arbiter: strong(),
-  answer_writer: fast(),
+  answer_writer: fast("low"),
+  typed_judge: fast("low"),
   judge: strong(),
 };
+
+/** The effort of one attempt: the role's own on its tier, high on Sonnet. */
+export const effortOf = (role: AgentRole, tier: Tier): Effort =>
+  tier === "strong" ? "high" : ROLE_CONFIG[role].effort;

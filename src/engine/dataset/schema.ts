@@ -3,7 +3,7 @@ import { FORMATS, PHYSICAL_TYPES, SEMANTIC_TYPES, type Dataset } from "./types";
 
 /**
  * Server-side re-validation of a dataset built in the browser (never trust the client). Only what the CSV
- * parser produces is accepted: line provenance and no formulas (spec §9 #36).
+ * parser produces is accepted: line provenance only.
  */
 const cell = z.union([z.string().max(10_000), z.number(), z.boolean(), z.null()]);
 

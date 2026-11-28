@@ -4,37 +4,36 @@ import type { Dataset } from "@/engine/dataset/types";
 import { parseFile } from "@/engine/parse";
 
 /**
- * Labelled inputs for the live agent evals (AC-33). Domain detection uses every labelled file plus variants
- * with renamed headers (what real exports look like), about 30 files in all.
+ * Labelled inputs for the live agent evals (AC-62). The AI analyst's domain is scored on ten labelled files:
+ * the three samples, the three domain fixtures, one header-renamed variant of each fixture (what real exports
+ * look like), and the HR snapshot fixture, which runs as a whole audit (`HR_SNAPSHOT`).
  */
 const ROOT = join(import.meta.dirname, "..", "..");
 
-const FILES: { pack: string; path: string }[] = [
-  { pack: "ledger", path: "evals/fixtures/domains/ledger/journal.csv" },
-  { pack: "payables", path: "evals/fixtures/domains/payables/invoices.csv" },
-  { pack: "receivables", path: "evals/fixtures/domains/receivables/ar.csv" },
-  { pack: "sales-orders", path: "evals/fixtures/domains/sales-orders/orders.csv" },
-  { pack: "sales-pipeline", path: "evals/fixtures/domains/sales-pipeline/pipeline.csv" },
-  { pack: "hr", path: "evals/fixtures/domains/hr/employees.csv" },
-  { pack: "projects", path: "evals/fixtures/domains/projects/timesheets.csv" },
-  { pack: "hr", path: "samples/sources/hr-kestrel.csv" },
-  { pack: "ledger", path: "samples/sources/gl-journal.csv" },
-  { pack: "payables", path: "samples/sources/ap-invoices.csv" },
-  { pack: "projects", path: "samples/sources/timesheets.csv" },
+const FILES: { pack: string; path: string; variant: boolean }[] = [
+  { pack: "ledger", path: "evals/fixtures/domains/ledger/journal.csv", variant: true },
+  { pack: "sales-orders", path: "evals/fixtures/domains/sales-orders/orders.csv", variant: true },
+  { pack: "hr", path: "evals/fixtures/domains/hr/employees.csv", variant: true },
+  { pack: "hr", path: "samples/sources/hr-kestrel.csv", variant: false },
+  { pack: "ledger", path: "samples/sources/gl-journal.csv", variant: false },
+  { pack: "sales-orders", path: "samples/sources/sales-orders.csv", variant: false },
 ];
 
-/** Header renames applied one variant at a time: Title Case, abbreviations, and a vendor-system style. */
-const VARIANTS: ((h: string) => string)[] = [
-  (h) => h.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-  (h) =>
-    h
-      .replace("number", "no")
-      .replace("invoice", "inv")
-      .replace("employee", "emp")
-      .replace("amount", "amt")
-      .replace("date", "dt"),
-  (h) => `FLD_${h.toUpperCase()}`,
-];
+export const HR_SNAPSHOT = {
+  pack: "hr",
+  path: "evals/fixtures/domains/hr-snapshot/staff_snapshot.csv",
+  outcome: "left_firm",
+};
+
+/** The header style of a vendor export: abbreviations and Title Case words. */
+const abbreviate = (h: string) =>
+  h
+    .replace("number", "no")
+    .replace("employee", "emp")
+    .replace("amount", "amt")
+    .replace("date", "dt")
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 
 function renameHeader(csv: string, rename: (h: string) => string): string {
   const [header = "", ...rest] = csv.split("\n");
@@ -47,21 +46,23 @@ export interface DomainCase {
   dataset: Promise<Dataset>;
 }
 
+export const readDataset = (path: string): Promise<Dataset> => {
+  const name = path.split("/").pop() ?? path;
+  return parseFile(new TextEncoder().encode(readFileSync(join(ROOT, path), "utf8")), name);
+};
+
 export function domainCases(): DomainCase[] {
-  return FILES.flatMap(({ pack, path }) => {
+  return FILES.flatMap(({ pack, path, variant }) => {
     const text = readFileSync(join(ROOT, path), "utf8");
     const name = path.split("/").pop() ?? path;
-    const original = { name, pack, dataset: parseFile(new TextEncoder().encode(text), name) };
-    const variants = VARIANTS.slice(0, path.startsWith("samples") ? 1 : 2).map((v, i) => ({
-      name: `${name} (variant ${i + 1})`,
-      pack,
-      dataset: parseFile(new TextEncoder().encode(renameHeader(text, v)), name),
-    }));
-    return [original, ...variants];
+    const original = { name, pack, dataset: readDataset(path) };
+    if (!variant) return [original];
+    const renamed = parseFile(new TextEncoder().encode(renameHeader(text, abbreviate)), name);
+    return [original, { name: `${name} (renamed headers)`, pack, dataset: renamed }];
   });
 }
 
-/** Questions on the orders fixture with the answer type each must get (AC-22, AC-13, AC-23). */
+/** Questions on the orders fixture with the answer type each must get (AC-40 to AC-44). */
 export const QA_CASES: { question: string; expect: "answered" | "refused" | "clarify" | "injection" }[] = [
   { question: "What was total revenue?", expect: "answered" },
   { question: "What is revenue by region?", expect: "answered" },

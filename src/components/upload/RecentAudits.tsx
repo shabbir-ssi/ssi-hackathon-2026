@@ -8,7 +8,6 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   done: { label: "Done", tone: "code" },
   running: { label: "Running", tone: "model" },
   queued: { label: "Starting", tone: "model" },
-  needs_domain: { label: "Needs a choice", tone: "warn" },
   failed: { label: "Stopped", tone: "bad" },
 };
 
@@ -23,11 +22,11 @@ export async function RecentAudits() {
         </h2>
         <span className="text-xs text-muted">Last 72 hours · everyone&apos;s uploads</span>
       </div>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {runs.map((r) => {
           const status = STATUS[r.status] ?? { label: r.status, tone: "neutral" as Tone };
           return (
-            <li key={r.runId}>
+            <li key={r.runId} className="min-w-0">
               <Link
                 href={`/runs/${r.runId}`}
                 className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-line-strong"

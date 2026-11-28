@@ -9,7 +9,7 @@ import { notApplicable, output, type Tool, type ToolOutput } from "./types";
 import { codesOf, shapeOf } from "./views";
 
 /**
- * Outcome tools (spec §10.5): run once a two-value outcome column is confirmed. Rates are associations,
+ * Outcome tools (spec §5.9.8): run once a two-value outcome column is confirmed. Rates are associations,
  * never causes; a significant difference on a protected column is a screening flag for review.
  */
 

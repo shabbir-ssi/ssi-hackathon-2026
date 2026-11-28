@@ -60,7 +60,7 @@ function farFences(values: readonly number[], method: string): OutlierResult {
 }
 
 /**
- * Outliers with the method picked from the column's shape (spec §10.5): |skewness| ≤ 1 → far-out fences on
+ * Outliers with the method picked from the column's shape (spec §5.9.3): |skewness| ≤ 1 → far-out fences on
  * x; skewed and all values > 0 → on log(x); skewed with zeros → on log(1 + x); otherwise the modified
  * z-score. Not run under 10 values or under 20 distinct values.
  */

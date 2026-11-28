@@ -2,6 +2,7 @@
 
 import type { FlowNode } from "./flow-data";
 import { seconds, usd } from "./types";
+import { KIND_NAME } from "./kind-look";
 
 /** The detail card for one flow node: model, time, tokens and cost for agents; the code fact for both. */
 const WIDTH = 248;
@@ -36,7 +37,14 @@ export function AuditFlowPopover({ id, node, rect }: { id: string; node: FlowNod
   const rows: [string, string][] = [
     ...(node.kind === "agent"
       ? agentRows(node)
-      : [["Runs", "Tested code, no model call"] as [string, string]]),
+      : [
+          [
+            "Runs",
+            node.kind === "system1"
+              ? "Typed questions: Jev first, the typed judge when unsure"
+              : "Tested code, no model call",
+          ] as [string, string],
+        ]),
     ["Result", node.detail],
   ];
   const note =
@@ -49,7 +57,7 @@ export function AuditFlowPopover({ id, node, rect }: { id: string; node: FlowNod
       className="pointer-events-none z-50 rounded-md border border-line bg-surface p-3 text-xs shadow-lg"
     >
       <p className="font-medium text-fg">{node.fullLabel}</p>
-      <p className="text-muted">{node.kind === "agent" ? "AI agent" : "Tested code"}</p>
+      <p className="text-muted">{KIND_NAME[node.kind]}</p>
       <dl className="tabular mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">

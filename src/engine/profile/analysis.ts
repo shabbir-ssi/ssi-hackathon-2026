@@ -8,7 +8,7 @@ import { codesOf, numbersOf, numericView, pairSpearman, shapeOf } from "../tools
 import { topValues } from "./column";
 
 /**
- * The analysis block (spec §10.8, AC-43): a plain description of the file, built by code. An overview, one
+ * The analysis block (spec §5.3, AC-24): a plain description of the file, built by code. An overview, one
  * line per column, the strongest relationships, and (once an outcome column is confirmed) the outcome rate
  * for every group of every category column. Masked and special-category columns are left out, and groups
  * under 5 rows are hidden. Rates and correlations are associations, never causes.

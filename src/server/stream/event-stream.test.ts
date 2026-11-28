@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventStream, TIMING, type StreamEvent, type StreamTiming } from "./event-stream";
+import { eventStream, inOrder, TIMING, type StreamEvent, type StreamTiming } from "./event-stream";
 
 /** A fake clock: each sleep moves time forward, so a 50 s stream reads in microseconds. */
 function fakeTiming(over: Partial<StreamTiming> = {}): StreamTiming & { sleeps: () => number } {
@@ -101,6 +101,41 @@ describe("eventStream", () => {
       ),
     );
     expect(text).not.toContain(": ping");
+  });
+
+  it("holds back an event written before an earlier one until the gap fills, then sends both in order", async () => {
+    const reads = [[event(1), event(3)], [event(2), event(3)], []];
+    const asked: number[] = [];
+    const text = await readAll(
+      eventStream(
+        {
+          after: async (after) => (asked.push(after), reads.shift() ?? []),
+          finished: async () => reads.length === 0,
+          signal: new AbortController().signal,
+        },
+        -1,
+        fakeTiming(),
+      ),
+    );
+    expect(asked).toEqual([-1, 1, 3]);
+    expect([...text.matchAll(/^id: (\d+)$/gm)].map((m) => Number(m[1]))).toEqual([1, 2, 3]);
+  });
+
+  it("sends what is left past a gap once the run has finished", async () => {
+    expect(inOrder([event(5), event(7)], 4).map((e) => e.seq)).toEqual([5]);
+    let sent = false;
+    const text = await readAll(
+      eventStream(
+        {
+          after: async () => (sent ? [] : ((sent = true), [event(1), event(3)])),
+          finished: async () => true,
+          signal: new AbortController().signal,
+        },
+        -1,
+        fakeTiming(),
+      ),
+    );
+    expect([...text.matchAll(/^id: (\d+)$/gm)].map((m) => Number(m[1]))).toEqual([1, 3]);
   });
 
   it("stops when the request is aborted", async () => {
