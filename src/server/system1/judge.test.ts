@@ -194,7 +194,8 @@ describe("fallback triggers (AC-34)", () => {
     // Eight run at once, each waiting once; the two queued behind them skip Jev.
     expect(env.fetchMock).toHaveBeenCalledTimes(16);
     expect(triggers(env.rows).filter((t) => t === "rate_limited")).toHaveLength(10);
-    expect(env.models.turns).toHaveLength(1);
+    // The stage's ten items go to the typed judge in four calls side by side (§9 #72), not one per item.
+    expect(env.models.turns).toHaveLength(4);
   });
 
   it("an answer in the review band: the typed judge answers and Jev's answer is kept beside it", async () => {
@@ -301,6 +302,18 @@ describe("the ladder after the typed judge (AC-34, AC-35)", () => {
     );
     expect(env.models.turns).toHaveLength(1);
     expect(itemsOf(env.models.turns[0] as Turn).map((i) => i.id)).toEqual(["s-1", "s-2"]);
+  });
+
+  it("a larger stage is split into up to four typed-judge calls of about equal size, every item once", async () => {
+    const env = setup({ config: { disabled: "kill_switch" } });
+    const items = Array.from({ length: 14 }, (_, i) => ({ id: `s-${i + 1}`, sentence: "x", facts: [] }));
+    const js = await checkClaims(env.s1, items);
+    const sizes = env.models.turns.map((t) => itemsOf(t as Turn).length);
+    expect(sizes).toEqual([4, 4, 4, 2]);
+    expect(env.models.turns.flatMap((t) => itemsOf(t as Turn).map((i) => i.id))).toEqual(
+      items.map((i) => i.id),
+    );
+    expect(js.every((j) => j.band === "act" && j.source === "claude")).toBe(true);
   });
 
   it("the run's spending cap still stops the run", async () => {

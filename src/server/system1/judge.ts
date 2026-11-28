@@ -17,8 +17,9 @@ import type { Band, S1Answers, S1Item, S1Judgement, S1Request } from "./types";
  * The judge (spec §5.10.1, §5.10.5): Jev first, then the typed judge on the same request. For each reading,
  * Jev's answer in the act band is used; in the review band, or with no answer, the typed judge's answer goes
  * through the same band function, and if that is still unsure or fails the schema the reading is `hand_off`.
- * All the items of a stage that need the typed judge go in one Claude call (split only to stay under the
- * per-call token limit). Only the run's spending cap stops a stage; every other failure costs an answer.
+ * The items of a stage that need the typed judge go in at most four Claude calls side by side (one for a small
+ * stage, more only to stay under the per-call token limit). Only the run's spending cap stops a stage; every
+ * other failure costs an answer.
  */
 export interface System1Options {
   /** The run's Claude caller (budget hold, gateway limiter, `onCall` step records). */
@@ -93,13 +94,24 @@ async function askJevInSlot(s1: System1, item: S1Item, stage: Stage): Promise<Je
 
 /** Typed-judge batches stay well under the 20,000-token limit per Claude call. */
 const BATCH_CHARS = 36_000;
+/** A stage's typed-judge calls run side by side, up to the gateway's 4 calls at once per run (§5.7). */
+const PARALLEL = 4;
+/** Two items share a call at least, so a small stage stays one call. */
+const MIN_PER_CALL = 2;
 
+/**
+ * Splits a stage's items into up to four calls of about equal size (spec §9 #72): the reply's length sets a
+ * call's time, and one call answering seven columns took about 15 s where four side by side take about 5 s.
+ */
 function batches(items: S1Item[]): S1Item[][] {
+  const calls = Math.max(1, Math.min(PARALLEL, Math.ceil(items.length / MIN_PER_CALL)));
+  const perCall = Math.ceil(items.length / calls);
   const out: S1Item[][] = [];
   let size = 0;
   for (const item of items) {
     const chars = JSON.stringify(item.request).length;
-    if (out.length === 0 || size + chars > BATCH_CHARS) {
+    const last = out.at(-1);
+    if (!last || last.length >= perCall || size + chars > BATCH_CHARS) {
       out.push([]);
       size = 0;
     }
@@ -225,7 +237,7 @@ async function record(
   await sink(judgedRow(job, item.id, attempt, outcome.judgements));
 }
 
-/** Judges one stage's requests of one kind: Jev for each (≤ 8 at once), then one typed-judge call for the rest. */
+/** Judges one stage's requests of one kind: Jev for each (≤ 8 at once), then the typed judge for the rest. */
 export async function judgeStage(s1: System1, kind: RequestKind, items: S1Item[]): Promise<S1Judgement[]> {
   const stage: Stage = { rateLimited: false };
   const jev = await Promise.all(items.map((item) => askJevOnce(s1, item, stage)));

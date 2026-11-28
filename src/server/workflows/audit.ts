@@ -9,21 +9,15 @@ import type { Note } from "@/engine/verify/notes";
 import { getPack } from "@/packs";
 import { confirmedRoles, readRoles, type RoleClaim, type RoleReading } from "@/packs/role-readings";
 import type { MetricResult, PackRun } from "@/packs/run";
-import {
-  gatewayModels,
-  createCaller,
-  type CallRecord,
-  type CallResult,
-  type ModelSource,
-} from "../ai/provider";
+import { gatewayModels, createCaller, type ModelSource } from "../ai/provider";
 import { settle } from "../budget/budget";
 import { CAPS, RunBudget } from "../budget/run-budget";
 import { db, type Db } from "../db/client";
-import { insertStep, type EventType, type RunEvent } from "../db/queries/events";
 import { saveCube, saveFindings } from "../db/queries/results";
 import { getRun, updateRun } from "../db/queries/runs";
 import { loadDataset, setUploadDetails } from "../db/queries/uploads";
 import { askAnalyst, settleReading } from "./audit-ai";
+import { recorder, type Recorder } from "./audit-recorder";
 import {
   everyCheck,
   finishChecks,
@@ -54,9 +48,10 @@ import {
 } from "./audit-system1";
 import { aiVerdict, decisionOf, type DomainDecision, type DomainVerdict } from "./domain";
 import { createSystem1 } from "../system1/judge";
-import type { S1StepRow } from "../system1/records";
 import { dbGate } from "../system1/run-state";
 import type { S1Judgement } from "../system1/types";
+
+export { attemptCounter } from "./audit-recorder";
 
 /**
  * The audit (spec §5.3, staged by §10.8): a pure pipeline over injected dependencies, wrapped in a durable
@@ -209,73 +204,6 @@ async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<Pip
   return { result, cells: cube.cells, derived: cube.derived };
 }
 
-/**
- * Numbers each model call within its role: 1 for a first try, 2+ for retries after an invalid reply; a valid
- * reply resets the count. Parallel calls of one role (the specialists) share a counter, so theirs is a guide.
- */
-export function attemptCounter() {
-  const failures = new Map<string, number>();
-  return (role: string, ok: boolean): number => {
-    const attempt = (failures.get(role) ?? 0) + 1;
-    if (ok) failures.delete(role);
-    else failures.set(role, attempt);
-    return attempt;
-  };
-}
-
-/** Writes step rows: one per event and one per model call, with ids `<runId>:<seq>` so retries are no-ops. */
-export function recorder(database: Db, runId: string) {
-  let seq = 0;
-  const event = (type: EventType, emittedBy: string, data: Record<string, unknown> = {}): RunEvent => {
-    seq += 1;
-    return {
-      id: `${runId}:${seq}`,
-      seq,
-      type,
-      emittedBy,
-      causationId: seq > 1 ? `${runId}:${seq - 1}` : null,
-      correlationId: runId,
-      timestamp: new Date().toISOString(),
-      version: 1,
-      data,
-    };
-  };
-  const records: CallRecord[] = [];
-  const attempt = attemptCounter();
-  return {
-    records,
-    emit: async (type: EventType, by: string, data?: Record<string, unknown>) =>
-      insertStep(database, runId, { agent: by, event: event(type, by, data) }),
-    // A successful call arrives with its validated output (CallResult); it is kept in `steps.output` so the
-    // activity feed and the Agents tab can show what the agent answered. Failed attempts carry `error`.
-    // System 1's rows (spec §5.10.6): `system1.judged` and `system1.fallback`, with Jev's model, tokens and cost.
-    s1Sink: async (row: S1StepRow) =>
-      insertStep(database, runId, {
-        agent: row.agent,
-        model: row.model,
-        tokensIn: row.tokensIn,
-        costUsd: row.costUsd,
-        ms: row.ms,
-        output: row.output ?? undefined,
-        event: event(row.type, row.agent, row.data),
-      }),
-    onCall: async (r: CallRecord | CallResult<unknown>) => {
-      records.push(r);
-      const data = { ok: r.ok, error: r.error ?? null, tier: r.tier, attempt: attempt(r.role, r.ok) };
-      await insertStep(database, runId, {
-        agent: r.role,
-        model: r.model,
-        tokensIn: r.tokensIn,
-        tokensOut: r.tokensOut,
-        costUsd: r.costUsd,
-        ms: r.ms,
-        output: "output" in r ? r.output : undefined,
-        event: event("run.step.finished", r.role, data),
-      });
-    },
-  };
-}
-
 /** What `findings.evidence` keeps: the proof, and the A1 fields that have no column of their own. */
 function evidenceOf(f: Finding) {
   return {
@@ -322,8 +250,6 @@ async function persist(
   });
 }
 
-type Recorder = ReturnType<typeof recorder>;
-
 interface RunRef {
   runId: string;
   uploadId: string;
@@ -340,6 +266,7 @@ async function complete(database: Db, { runId, uploadId, costUsd }: RunRef, rec:
     domain: out.result.domain.pack,
   });
   await rec.emit("run.finished", "workflow", { ok: true });
+  await rec.flush();
 }
 
 /** Runs one audit end to end and settles its reservation, whatever happens. */
@@ -359,6 +286,8 @@ export async function executeAudit(database: Db, runId: string, models: ModelSou
       s1: createSystem1({ call, budget, gate: dbGate(database), sink: rec.s1Sink }),
     };
     const out = await auditPipeline(deps, dataset);
+    // Every step row is in before the run reads as done, so the live view never closes on a missing event.
+    await rec.flush();
     await complete(database, { runId, uploadId: run.uploadId, costUsd: budget.spentUsd }, rec, out);
   } catch (error) {
     const message = error instanceof Error ? error.message : "the audit failed";
@@ -369,6 +298,7 @@ export async function executeAudit(database: Db, runId: string, models: ModelSou
       reservedUsd: 0,
     });
     await rec.emit("run.finished", "workflow", { ok: false, error: message });
+    await rec.flush();
     throw error;
   } finally {
     await settle(database, reserved, budget.spentUsd);
