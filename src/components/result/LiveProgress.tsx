@@ -1,9 +1,7 @@
 "use client";
 
-import type { DomainQuestion } from "@/server/workflows/domain";
-import { DomainChooser } from "./DomainChooser";
 import { clock, liveSummary } from "./live-feed";
-import { activeIndex, STAGES, stageStatuses, withFailure, withPause, type LiveState } from "./live-state";
+import { activeIndex, STAGES, stageStatuses, withFailure, type LiveState } from "./live-state";
 import { LiveCounters } from "./LiveCounters";
 import { LiveFeed } from "./LiveFeed";
 import { LiveNow } from "./LiveNow";
@@ -17,24 +15,20 @@ import { useNow, useRunStream } from "./use-run-stream";
  */
 interface Props {
   runId: string;
-  uploadId: string;
   startedAt?: string;
   packLabels: Record<string, string>;
   /** Set when the server already shows the run as failed (its stored error). */
   failedError?: string;
-  /** Set when the server already shows the run as paused for the user's choice of domain (§9 #38). */
-  question?: DomainQuestion;
 }
 
 const TITLE: Record<LiveState["outcome"]["kind"], string> = {
   running: "Auditing your file",
   done: "Audit complete",
-  paused: "Paused — your choice needed",
   failed: "Audit stopped",
 };
 
 function StatusDot({ kind, reduce }: { kind: LiveState["outcome"]["kind"]; reduce: boolean }) {
-  const tone = { running: "bg-model", done: "bg-accent", paused: "bg-warn", failed: "bg-bad" }[kind];
+  const tone = { running: "bg-model", done: "bg-accent", failed: "bg-bad" }[kind];
   return (
     <span aria-hidden className="relative flex size-2">
       {kind === "running" && !reduce ? (
@@ -56,28 +50,21 @@ function useClocks(state: LiveState, startedAt: string | undefined) {
   return { startMs, totalMs: end - startMs, stageMs: Math.max(0, now - stageStart) };
 }
 
-/** The stage to keep in view: the running one, else where the run stopped or paused, else the last. */
+/** The stage to keep in view: the running one, else where the run stopped, else the last. */
 function focusOf(state: LiveState, active: number): number {
   if (active >= 0) return active;
-  if (state.failedAt !== null) return state.failedAt;
-  return state.outcome.kind === "paused" ? state.cursor : STAGES.length - 1;
+  return state.failedAt ?? STAGES.length - 1;
 }
 
-/** What a paused run asks: from its stream, else from the server's copy. */
-function questionOf(state: LiveState, fromServer: DomainQuestion | undefined) {
-  return state.outcome.kind === "paused" ? (state.question ?? fromServer) : undefined;
-}
-
-export function LiveProgress({ runId, uploadId, startedAt, packLabels, failedError, question }: Props) {
+export function LiveProgress({ runId, startedAt, packLabels, failedError }: Props) {
   const reduce = useReduceMotion();
-  const live = useRunStream(runId, packLabels, failedError !== undefined || question !== undefined);
+  const live = useRunStream(runId, packLabels, failedError !== undefined);
   const feed = live.feed;
   const end = feed.at(-1)?.timestamp ?? startedAt ?? new Date(0).toISOString();
-  const state = withPause(withFailure(live.state, failedError, end), question, end);
+  const state = withFailure(live.state, failedError, end);
   const clocks = useClocks(state, startedAt ?? feed[0]?.timestamp);
   const active = activeIndex(state);
   const statuses = stageStatuses(state);
-  const asking = questionOf(state, question);
   return (
     <section
       aria-labelledby="live-title"
@@ -98,11 +85,7 @@ export function LiveProgress({ runId, uploadId, startedAt, packLabels, failedErr
           </span>
         </p>
       </header>
-      {asking ? (
-        <DomainChooser question={asking} uploadId={uploadId} reduce={reduce} />
-      ) : (
-        <LiveNow state={state} active={active} stageMs={clocks.stageMs} />
-      )}
+      <LiveNow state={state} active={active} stageMs={clocks.stageMs} />
       <LiveTracker state={state} statuses={statuses} focus={focusOf(state, active)} reduce={reduce} />
       <div className="grid gap-6 border-t border-line pt-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <LiveCounters counters={state.counters} />

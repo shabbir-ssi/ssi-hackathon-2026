@@ -6,7 +6,7 @@ import type { Analysis } from "@/engine/profile/analysis";
 import type { Coverage } from "@/engine/tools/candidates";
 import type { Finding } from "@/engine/verify/findings";
 import type { Note } from "@/engine/verify/notes";
-import { getPack, type PackId } from "@/packs";
+import { getPack } from "@/packs";
 import { confirmedRoles, readRoles, type RoleReading } from "@/packs/role-readings";
 import type { MetricResult, PackRun } from "@/packs/run";
 import {
@@ -43,16 +43,7 @@ import {
   type Start,
 } from "./audit-prepare";
 import { writeReport, type GroundedReport } from "./audit-review";
-import {
-  aiVerdict,
-  decisionOf,
-  domainQuestion,
-  needsChoice,
-  userVerdict,
-  type DomainDecision,
-  type DomainQuestion,
-  type DomainVerdict,
-} from "./domain";
+import { aiVerdict, decisionOf, type DomainDecision, type DomainVerdict } from "./domain";
 
 /**
  * The audit (spec §5.3, staged by §10.8): a pure pipeline over injected dependencies, wrapped in a durable
@@ -109,47 +100,25 @@ function cubeView(cube: CubeResult): AuditResult["cube"] {
 type PipelineOut = { result: AuditResult; cells: CubeCell[]; derived?: CubeResult["derived"] };
 
 /**
- * The whole audit, never pausing: an unsure or Generic first pick goes to the AI analyst like any other.
- * Used offline by the sample builder and the evals; live runs use `stagedAudit`, which stops to ask.
+ * The whole audit (spec §5.3): it never pauses and never asks for the domain. Live runs, the sample builder and
+ * the evals all use it. Stages 1–2: profile, then the first pick.
  */
-export async function auditPipeline(deps: AuditDeps, raw: Dataset, override?: PackId): Promise<PipelineOut> {
-  // Stages 1–2: profile, then the Semantic typer and the Domain classifier's first pick.
-  return finishAudit(deps, await prepare(deps, raw, override), override);
+export async function auditPipeline(deps: AuditDeps, raw: Dataset): Promise<PipelineOut> {
+  return finishAudit(deps, await prepare(deps, raw));
 }
 
-export type StagedOutcome = { kind: "paused"; question: DomainQuestion } | { kind: "done"; out: PipelineOut };
-
-/**
- * A live audit (§9 #38, #40): when the Domain classifier's first pick is unsure or Generic and the user chose
- * no domain, it stops right after stage 2, before the cube architect, the AI analyst and every later (paid)
- * stage, with what it would ask. The pack the user then picks arrives as `override` on a new run and runs as
- * theirs. `spent` reads the run's spend so far.
- */
-export async function stagedAudit(
-  deps: AuditDeps,
-  raw: Dataset,
-  override: PackId | undefined,
-  spent: () => number,
-): Promise<StagedOutcome> {
-  const start = await prepare(deps, raw, override, true);
-  if (start.first && needsChoice(start.first))
-    return { kind: "paused", question: domainQuestion(start.first, start.ctx.table, spent()) };
-  return { kind: "done", out: await finishAudit(deps, start, override) };
-}
-
-/** Stages 3–6 (spec §10.8), once the first pick stands or the user chose the domain. */
-async function finishAudit(deps: AuditDeps, { ctx, first }: Start, override?: PackId): Promise<PipelineOut> {
-  const startRun = packRunFor(ctx, override ?? first?.pack ?? "generic", deps.asOf);
+/** Stages 3–6: the first pick starts the work; the AI analyst's verdict decides the domain (AC-27). */
+async function finishAudit(deps: AuditDeps, { ctx, first }: Start): Promise<PipelineOut> {
+  const startRun = packRunFor(ctx, first.pack, deps.asOf);
   // Stage 3: every code check, the AI analyst and the cube design start together.
   const [checked, asked, startCube] = await together([
     everyCheck(deps, ctx),
-    askAnalyst(deps, ctx, { pack: startRun.pack, reasons: first?.reasons ?? [] }),
+    askAnalyst(deps, ctx, { pack: startRun.pack, reasons: first.reasons }),
     designAndBuild(deps, ctx, startRun),
   ]);
   const { reading, unavailable } = asked;
   // Stage 4: code verifies the AI's roles and findings; the verdict's pack and the outcome checks run.
-  // A domain the user chose is theirs: the analyst's own pick never replaces it.
-  const verdict = first && !override ? aiVerdict(first, reading.domain) : userVerdict(startRun.pack);
+  const verdict = aiVerdict(first, reading.domain);
   const roles = readRoles(ctx.table, reading.roles);
   const confirmed = confirmedRoles(ctx.table, roles);
   const run = verdict.pack === startRun.pack ? startRun : packRunFor(ctx, verdict.pack, deps.asOf);
@@ -295,21 +264,6 @@ async function persist(
 
 type Recorder = ReturnType<typeof recorder>;
 
-/**
- * Ends a run that stopped to ask which domain it is: status `needs_domain`, the question as its report, the cost
- * so far. The events go first because the live stream closes once the run is finished and no events are left.
- */
-async function pauseForDomain(database: Db, runId: string, rec: Recorder, question: DomainQuestion) {
-  await rec.emit("domain.needs_choice", "workflow", { ...question });
-  await rec.emit("run.finished", "workflow", { ok: true, needsDomain: true });
-  await updateRun(database, runId, {
-    status: "needs_domain",
-    report: { needsDomain: true, ...question },
-    costUsd: question.spentUsd,
-    reservedUsd: 0,
-  });
-}
-
 interface RunRef {
   runId: string;
   uploadId: string;
@@ -328,13 +282,8 @@ async function complete(database: Db, { runId, uploadId, costUsd }: RunRef, rec:
   await rec.emit("run.finished", "workflow", { ok: true });
 }
 
-/** Runs one audit end to end (or until it must ask for the domain) and settles its reservation, whatever happens. */
-export async function executeAudit(
-  database: Db,
-  runId: string,
-  models: ModelSource,
-  override?: PackId,
-): Promise<void> {
+/** Runs one audit end to end and settles its reservation, whatever happens. */
+export async function executeAudit(database: Db, runId: string, models: ModelSource): Promise<void> {
   const run = await getRun(database, runId);
   const reserved = Number(run.reservedUsd);
   const budget = new RunBudget(CAPS.audit);
@@ -347,10 +296,8 @@ export async function executeAudit(
       emit: rec.emit,
       asOf: new Date().toISOString().slice(0, 10),
     };
-    const outcome = await stagedAudit(deps, dataset, override, () => budget.spentUsd);
-    if (outcome.kind === "paused") await pauseForDomain(database, runId, rec, outcome.question);
-    else
-      await complete(database, { runId, uploadId: run.uploadId, costUsd: budget.spentUsd }, rec, outcome.out);
+    const out = await auditPipeline(deps, dataset);
+    await complete(database, { runId, uploadId: run.uploadId, costUsd: budget.spentUsd }, rec, out);
   } catch (error) {
     const message = error instanceof Error ? error.message : "the audit failed";
     await updateRun(database, runId, {
@@ -366,17 +313,17 @@ export async function executeAudit(
   }
 }
 
-async function runAuditStep(runId: string, override?: PackId): Promise<void> {
+async function runAuditStep(runId: string): Promise<void> {
   "use step";
   try {
-    await executeAudit(db(), runId, gatewayModels(), override);
+    await executeAudit(db(), runId, gatewayModels());
   } catch (error) {
     // Never retried: a retry would pay for the same model calls twice. The run is already marked failed.
     throw new FatalError(error instanceof Error ? error.message : "the audit failed");
   }
 }
 
-export async function auditWorkflow(runId: string, override?: PackId): Promise<void> {
+export async function auditWorkflow(runId: string): Promise<void> {
   "use workflow";
-  await runAuditStep(runId, override);
+  await runAuditStep(runId);
 }

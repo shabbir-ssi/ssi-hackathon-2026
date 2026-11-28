@@ -4,7 +4,6 @@ import type { CubeDefinition } from "@/engine/cube/definition";
 import type { Dataset } from "@/engine/dataset/types";
 import { parseFile } from "@/engine/parse";
 import type { ToolName } from "@/engine/tools/types";
-import type { PackId } from "@/packs";
 import { createCaller } from "@/server/ai/provider";
 import { RunBudget } from "@/server/budget/run-budget";
 import { auditPipeline } from "@/server/workflows/audit";
@@ -113,12 +112,12 @@ export const snapshotScript = (
 export async function auditRecorded(
   dataset: Dataset,
   respond: Responder,
-  options: { emit?: AuditDeps["emit"]; override?: PackId } = {},
+  options: { emit?: AuditDeps["emit"] } = {},
 ) {
   const models = recordedModels(respond);
   const call = createCaller({ models, budget: new RunBudget(0.5) });
   const emit = options.emit ?? (async () => undefined);
-  const out = await auditPipeline({ call, emit, asOf: "2026-11-28" }, dataset, options.override);
+  const out = await auditPipeline({ call, emit, asOf: "2026-11-28" }, dataset);
   return { ...out, turns: models.turns };
 }
 

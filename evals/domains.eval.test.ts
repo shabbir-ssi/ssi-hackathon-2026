@@ -277,7 +277,7 @@ describe("HR snapshot audited end to end with recorded agents (§10.9)", async (
     });
 
   audited(
-    "the domain shown is HR, by the AI's verdict (AC-47)",
+    "the domain shown is HR, by the AI's verdict (AC-27)",
     "first pick generic, corrected by the AI",
     () => {
       expect(result.domainVerdict).toMatchObject({
@@ -290,7 +290,6 @@ describe("HR snapshot audited end to end with recorded agents (§10.9)", async (
       expect(result.domain).toMatchObject({
         pack: "hr",
         label: "HR",
-        overridden: false,
         missing: ["Hire date"],
       });
       // The HR pack's date checks cannot run on a snapshot: each is listed, none stops the audit.

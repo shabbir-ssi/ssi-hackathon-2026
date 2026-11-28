@@ -2,7 +2,6 @@ import "server-only";
 import type { ResultData, StepRow } from "@/components/result/types";
 import { getPack, type PackId } from "@/packs";
 import type { AuditResult } from "../../workflows/audit";
-import type { DomainQuestion } from "../../workflows/domain";
 import { budgetState } from "../../budget/budget";
 import { loadEvalSuites } from "../../cache/evals";
 import type { Db } from "../client";
@@ -33,6 +32,22 @@ export function stepRows(rows: (StepRecordLike & { agent: string })[]): StepRow[
   });
 }
 
+/**
+ * A run stored before the domain prompt was removed (AC-27) may still say `needs_domain` for up to 72 hours:
+ * it is shown as a run that did not finish, with a plain way forward.
+ */
+export const LEGACY_PAUSE =
+  "This audit stopped to ask which kind of data the file holds, which the app no longer does. Upload the file again to run a full audit.";
+
+function statusOf(status: string): ResultData["status"] {
+  return status === "needs_domain" ? "failed" : (status as ResultData["status"]);
+}
+
+function failureOf(status: string, report: unknown): string {
+  if (status === "needs_domain") return LEGACY_PAUSE;
+  return redact((report as { error?: string } | null)?.error ?? "the audit failed");
+}
+
 export async function loadRunResult(database: Db, runId: string): Promise<ResultData> {
   const run = await getRun(database, runId);
   const [steps, cubes, budget, evals] = await Promise.all([
@@ -43,14 +58,12 @@ export async function loadRunResult(database: Db, runId: string): Promise<Result
   ]);
   const audit = run.status === "done" ? (run.report as AuditResult) : null;
   const last = steps.at(-1)?.event as RunEvent | undefined;
+  const status = statusOf(run.status);
   return {
     source: { kind: "run", runId, uploadId: run.uploadId },
-    status: run.status as ResultData["status"],
+    status,
     audit,
-    ...(run.status === "failed"
-      ? { error: redact((run.report as { error?: string } | null)?.error ?? "the audit failed") }
-      : {}),
-    ...(run.status === "needs_domain" ? { domainQuestion: run.report as DomainQuestion } : {}),
+    ...(status === "failed" ? { error: failureOf(run.status, run.report) } : {}),
     steps: stepRows(steps),
     costUsd: Number(run.costUsd),
     startedAt: run.createdAt.toISOString(),

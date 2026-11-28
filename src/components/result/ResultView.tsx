@@ -58,24 +58,19 @@ function NotFinished({ error, spentUsd }: { error?: string; spentUsd: number }) 
   );
 }
 
-/**
- * While a run is queued or running, after it failed, and while it waits for the user's choice of domain: the
- * live view (it shows where a failure stopped, or the "Which kind of data is this?" chooser, §9 #38).
- */
+/** While a run is queued or running, and after it failed: the live view (it shows where a failure stopped). */
 function liveView(data: ResultData, run: Run) {
   const pending = data.status === "queued" || data.status === "running";
-  const ended = data.status === "failed" || data.status === "needs_domain";
+  const ended = data.status === "failed";
   if (!pending && !ended) return undefined;
   if (!run) return pending ? null : undefined;
   const failedError = data.status === "failed" ? (data.error ?? "the audit failed") : undefined;
   return (
     <LiveProgress
       runId={run.runId}
-      uploadId={run.uploadId}
       startedAt={data.startedAt}
       packLabels={Object.fromEntries([...PACKS.values()].map((p) => [p.id, p.label]))}
       failedError={failedError}
-      question={data.status === "needs_domain" ? data.domainQuestion : undefined}
     />
   );
 }
@@ -93,10 +88,9 @@ export function ResultView({ data }: { data: ResultData }) {
         chip={
           <DomainChip
             label={audit.domain.label}
-            confidence={audit.domain.confidence}
-            askUser={audit.domain.askUser}
-            uploadId={run?.uploadId ?? null}
-            packs={[...PACKS.values()].map((p) => ({ id: p.id, label: p.label }))}
+            verdict={audit.domainVerdict}
+            roles={audit.roles}
+            firstPickLabel={PACKS.get(audit.domain.suggested)?.label}
           />
         }
         headline={audit.report.headline}

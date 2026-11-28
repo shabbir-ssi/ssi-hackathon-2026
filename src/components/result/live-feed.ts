@@ -138,26 +138,10 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
     tone: "warn",
     text: "Column meanings skipped — the audit continues on the column types",
   }),
-  "domain.classified": (e, labels) => {
-    const confidence = num(e.data.confidence).toFixed(2);
-    if (e.data.askUser !== true)
-      return {
-        icon: "data",
-        tone: "neutral",
-        text: `Domain: ${packName(e.data.pack, labels)} (${confidence})`,
-      };
-    const guess = packName(e.data.suggested ?? e.data.pack, labels);
-    return { icon: "data", tone: "neutral", text: `Domain unclear — best guess ${guess} (${confidence})` };
-  },
-  "domain.needs_choice": () => ({
-    icon: "pause",
-    tone: "warn",
-    text: "Paused: choose the kind of data to continue",
-  }),
-  "domain.overridden": (e, labels) => ({
+  "domain.classified": (e, labels) => ({
     icon: "data",
     tone: "neutral",
-    text: `Domain set by you: ${packName(e.data.pack, labels)}`,
+    text: `First pick: ${packName(e.data.pack, labels)} (${num(e.data.confidence).toFixed(2)}); the AI analyst decides`,
   }),
   "cube.built": cubeLine,
   "cube.rejected": cubeLine,
@@ -169,13 +153,10 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
   "run.finished": finishedLine,
 };
 
-/**
- * One feed line for an event, or null for a type the live view does not show. The end of a run that paused
- * for the user's choice adds nothing to the "Paused" line before it, so it has no line of its own.
- */
+/** One feed line for an event, or null for a type the live view does not show. */
 export function feedItem(event: LiveEvent, packLabels: Labels = {}): FeedItem | null {
   const line = LINES[event.type];
-  if (!line || event.data.needsDomain === true) return null;
+  if (!line) return null;
   const detail = eventDetail(event, packLabels);
   return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), detail };
 }
@@ -206,7 +187,6 @@ export function nowSentence(stage: Stage, state: LiveState): string {
 /** The one line screen readers hear: it changes only when the stage or the outcome changes. */
 export function liveSummary(state: LiveState, active: number): string {
   if (state.outcome.kind === "done") return "Audit complete. Opening the result.";
-  if (state.outcome.kind === "paused") return "Paused: choose the kind of data to continue.";
   if (state.outcome.kind === "failed") return `Audit stopped: ${failureText(state.outcome.message).summary}`;
   const stage = STAGES[active];
   if (!stage) return "All stages done. Saving the result.";

@@ -195,13 +195,12 @@ describe("activity rows for other events", () => {
       ev("domain.classified", "domain_classifier", {
         pack: "ap",
         confidence: 0.95,
-        askUser: false,
         reasons: ["has vendor and invoice columns"],
         missing: [],
       }),
       { ap: "Accounts payable" },
     );
-    expect(domain?.facts[0]).toEqual(["Domain", "Accounts payable"]);
+    expect(domain?.facts[0]).toEqual(["First pick", "Accounts payable"]);
     expect(domain?.lists).toEqual([{ label: "Why", items: ["has vendor and invoice columns"] }]);
     const skipped = eventDetail(
       ev("semantics.skipped", "semantic_typer", { reason: "The operation was aborted due to timeout" }),
@@ -212,43 +211,8 @@ describe("activity rows for other events", () => {
     });
   });
 
-  it("opens a paused run's line to the guess, its reasons and every domain ranked by column match", () => {
-    const detail = eventDetail(
-      ev("domain.needs_choice", "workflow", {
-        suggested: "sales-orders",
-        suggestedLabel: "Sales orders",
-        confidence: 0.55,
-        reasons: ["has hours"],
-        missing: [],
-        options: [
-          { id: "sales-orders", label: "Sales orders", signal: 0.62, missing: [], runnable: true },
-          { id: "hr", label: "HR", signal: 0.2, missing: ["Employee ID", "Hire date"], runnable: false },
-          { id: "generic", label: "Generic", signal: 0, missing: [], runnable: true },
-        ],
-        spentUsd: 0.0051,
-      }),
-    );
-    expect(detail?.facts).toEqual([
-      ["Best guess", "Sales orders"],
-      ["Confidence", "55%"],
-      ["Spent so far", "$0.0051"],
-    ]);
-    expect(detail?.lists).toEqual([
-      { label: "Why", items: ["has hours"] },
-      {
-        label: "Domains by column match",
-        items: [
-          "Sales orders — 62% column match",
-          "HR — 20% column match · needs Employee ID, Hire date",
-          "Generic — fits any table",
-        ],
-      },
-    ]);
-    expect(eventDetail(ev("domain.needs_choice", "workflow", {}))).toBeNull();
-  });
-
   it("has no detail for events whose line says it all", () => {
-    expect(eventDetail(ev("domain.overridden", "user", { pack: "hr" }))).toBeNull();
+    expect(eventDetail(ev("domain.needs_choice", "workflow", { suggested: "hr" }))).toBeNull();
     expect(eventDetail(ev("made.up", "x"))).toBeNull();
   });
 });

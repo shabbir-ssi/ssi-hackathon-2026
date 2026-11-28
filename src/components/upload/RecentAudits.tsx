@@ -8,7 +8,6 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   done: { label: "Done", tone: "code" },
   running: { label: "Running", tone: "model" },
   queued: { label: "Starting", tone: "model" },
-  needs_domain: { label: "Needs a choice", tone: "warn" },
   failed: { label: "Stopped", tone: "bad" },
 };
 

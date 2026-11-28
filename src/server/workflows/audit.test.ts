@@ -4,7 +4,6 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
 import { BudgetError } from "@/lib/errors";
-import { PACK_IDS } from "@/packs";
 import { auditReplies, SALES_CUBE } from "../../../evals/harness/audit-replies";
 import { CutOff, recordedModels } from "../../../evals/harness/recorded";
 import { budgetState, reserve } from "../budget/budget";
@@ -17,7 +16,6 @@ import { insertUpload } from "../db/queries/uploads";
 import { resetTables, testDb } from "../db/test-db";
 import { attemptCounter, executeAudit, type AuditResult } from "./audit";
 import { ANALYST_UNAVAILABLE } from "./audit-ai";
-import type { DomainQuestion } from "./domain";
 
 let database: Db;
 beforeAll(async () => {
@@ -49,7 +47,7 @@ describe("audit workflow on recorded agents", () => {
     const run = await getRun(database, runId);
     const report = run.report as AuditResult;
     expect(run.status).toBe("done");
-    expect(report.domain).toMatchObject({ pack: "sales-orders", askUser: false });
+    expect(report.domain).toMatchObject({ pack: "sales-orders" });
     expect(report.cube.status).toBe("built");
     const negative = report.findings.find((f) => f.title.startsWith("Negative quantities"));
     expect(negative).toMatchObject({ status: "proven", mark: "verified", hits: 1 });
@@ -116,98 +114,29 @@ describe("audit workflow on recorded agents", () => {
     expect((skipped?.event as { data?: { reason?: string } }).data?.reason).toMatch(/timeout/);
   });
 
-  it("stops after the classifier when it is unsure, settles to what was spent and asks with every pack (§9 #38)", async () => {
+  it("never pauses: an unsure or Generic first pick runs every stage to the AI's verdict (AC-27)", async () => {
     const uploadId = await upload("sales-orders.csv");
-    await reserve(database, CAPS.audit);
-    const runId = await createRun(database, uploadId, CAPS.audit);
-    const models = recordedModels(auditReplies({ pack: "sales-orders", confidence: 0.4, cube: SALES_CUBE }));
-    await executeAudit(database, runId, models);
-
-    const run = await getRun(database, runId);
-    expect(run.status).toBe("needs_domain");
-    expect(Number(run.reservedUsd)).toBe(0);
-    const steps = await listSteps(database, runId);
-    const calls = steps.filter((s) => s.model);
-    // Only the semantic typer and the domain classifier ran: no cube architect, orchestrator or later agent.
-    expect(calls.map((s) => s.agent)).toEqual(["semantic_typer", "domain_classifier"]);
-    const spent = calls.reduce((n, s) => n + Number(s.costUsd), 0);
-    expect(Number(run.costUsd)).toBeCloseTo(spent, 6);
-    const budget = await budgetState(database);
-    expect(budget.reserved).toBe(0);
-    expect(budget.spent).toBeCloseTo(spent, 6);
-    expect(await listFindings(database, runId)).toHaveLength(0);
-    expect(await listCubes(database, uploadId)).toHaveLength(0);
-
-    const events = steps.map((s) => s.event as { type: string; data: Record<string, unknown> });
-    expect(events.slice(-2).map((e) => e.type)).toEqual(["domain.needs_choice", "run.finished"]);
-    expect(events.at(-1)?.data).toEqual({ ok: true, needsDomain: true });
-    const question = events.at(-2)?.data as unknown as DomainQuestion;
-    expect(question).toMatchObject({
-      suggested: "sales-orders",
-      suggestedLabel: "Sales orders",
-      confidence: 0.4,
-      reasons: ["column names match"],
-      missing: [],
-    });
-    expect(question.spentUsd).toBeCloseTo(spent, 6);
-    expect(question.options.map((o) => o.id).sort()).toEqual([...PACK_IDS].sort());
-    expect(question.options[0]).toMatchObject({ id: "sales-orders", runnable: true });
-    expect(question.options.at(-1)).toMatchObject({ id: "generic", runnable: true });
-    expect(run.report).toEqual({ needsDomain: true, ...question });
-  });
-
-  it("asks on a Generic first pick too, never for missing columns, and runs a domain the user picks as theirs (§9 #40)", async () => {
-    const uploadId = await upload("sales-orders.csv");
-    const audit = async (
-      script: { pack: string; confidence?: number; verdict?: string },
-      picked?: "sales-orders",
-    ) => {
+    for (const script of [
+      { pack: "sales-orders", confidence: 0.2 },
+      { pack: "generic", confidence: 0.95, verdict: "sales-orders" },
+    ]) {
       await reserve(database, CAPS.audit);
       const runId = await createRun(database, uploadId, CAPS.audit);
-      const models = recordedModels(auditReplies({ cube: SALES_CUBE, ...script }));
-      await executeAudit(database, runId, models, picked);
-      return { run: await getRun(database, runId), steps: await listSteps(database, runId) };
-    };
-
-    const generic = await audit({ pack: "generic", confidence: 0.95 });
-    expect(generic.run.status).toBe("needs_domain");
-    expect(generic.run.report).toMatchObject({ needsDomain: true, suggested: "generic", missing: [] });
-    expect(generic.steps.filter((s) => s.model).map((s) => s.agent)).toEqual([
-      "semantic_typer",
-      "domain_classifier",
-    ]);
-
-    // HR's required columns are not in this file. That is no reason to ask: the AI's domain stands, the
-    // analyst verifies it, and the pack's checks are listed as not run (AC-47).
-    const hr = await audit({ pack: "hr", confidence: 0.9 });
-    expect(hr.run.status).toBe("done");
-    const report = hr.run.report as AuditResult;
-    expect(report.domainVerdict).toMatchObject({ pack: "hr", corrected: false, source: "ai" });
-    expect(report.domain).toMatchObject({ pack: "hr", missing: ["Employee ID", "Hire date"] });
-    expect(report.coverage?.notRun).toContainEqual({
-      title: "Duplicate employee IDs",
-      reason: "needs a column for: employee",
-    });
-    expect(hr.steps.some((s) => (s.event as { type: string }).type === "domain.needs_choice")).toBe(false);
-
-    // The chooser's pick arrives as the new run's domain: it is the user's, whatever the analyst says.
-    const picked = await audit({ pack: "generic", verdict: "hr" }, "sales-orders");
-    expect(picked.run.status).toBe("done");
-    const chosen = picked.run.report as AuditResult;
-    expect(chosen.domainVerdict).toEqual({
-      pack: "sales-orders",
-      reasons: ["chosen by you"],
-      firstPick: "sales-orders",
-      corrected: false,
-      source: "user",
-    });
-    expect(chosen.domain).toMatchObject({
-      pack: "sales-orders",
-      overridden: true,
-      confidence: 1,
-      askUser: false,
-    });
-    expect(picked.steps.some((s) => s.agent === "domain_classifier")).toBe(false);
+      await executeAudit(database, runId, recordedModels(auditReplies({ cube: SALES_CUBE, ...script })));
+      const run = await getRun(database, runId);
+      expect(run.status).toBe("done");
+      expect(run.domain).toBe("sales-orders");
+      const report = run.report as AuditResult;
+      expect(report.domainVerdict).toMatchObject({ pack: "sales-orders", source: "ai" });
+      const steps = await listSteps(database, runId);
+      const agents = new Set(steps.filter((s) => s.model).map((s) => s.agent));
+      for (const agent of ["ai_analyst", "cube_architect", "skeptic", "reporter"])
+        expect(agents).toContain(agent);
+      const types = steps.map((s) => (s.event as { type: string }).type);
+      expect(types.at(-1)).toBe("run.finished");
+      expect(types.some((t) => t.includes("needs_choice") || t.includes("overridden"))).toBe(false);
+      expect((await budgetState(database)).reserved).toBe(0);
+    }
   });
 
   it("finishes on the first pick with a fixed note when the AI analyst fails; the spending cap still stops the run", async () => {
@@ -229,7 +158,7 @@ describe("audit workflow on recorded agents", () => {
     expect(run.status).toBe("done");
     const report = run.report as AuditResult;
     expect(report.domainVerdict).toMatchObject({ pack: "sales-orders", corrected: false, source: "ai" });
-    expect(report.domain).toMatchObject({ pack: "sales-orders", askUser: false });
+    expect(report.domain).toMatchObject({ pack: "sales-orders" });
     expect(report.notes).toEqual([{ text: ANALYST_UNAVAILABLE, by: "code", mark: "not_checkable" }]);
     expect(report.roles).toEqual([]);
     expect(report.findings.some((f) => f.origin === "ai")).toBe(false);

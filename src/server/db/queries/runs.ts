@@ -4,18 +4,14 @@ import { NotFoundError } from "@/lib/errors";
 import type { Db } from "../client";
 import { runs } from "../schema";
 
-/** Runs: one audit of one upload. Status moves queued → running → done | needs_domain (§9 #38) | failed. */
-export type RunStatus = "queued" | "running" | "done" | "needs_domain" | "failed" | "expired";
+/** Runs: one audit of one upload. Status moves queued → running → done | failed (expired once deleted). */
+export type RunStatus = "queued" | "running" | "done" | "failed" | "expired";
 
-export async function createRun(
-  database: Db,
-  uploadId: string,
-  reservedUsd: number,
-  domain?: string,
-): Promise<string> {
+/** A queued run; its domain is written when the AI analyst's verdict is known. */
+export async function createRun(database: Db, uploadId: string, reservedUsd: number): Promise<string> {
   const [row] = await database
     .insert(runs)
-    .values({ uploadId, reservedUsd: reservedUsd.toFixed(6), domain: domain ?? null })
+    .values({ uploadId, reservedUsd: reservedUsd.toFixed(6), domain: null })
     .returning({ id: runs.id });
   if (!row) throw new NotFoundError("run");
   return row.id;

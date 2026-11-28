@@ -14,7 +14,7 @@ import { cubeArchitect } from "../agents/cube-architect";
 import { domainClassifier } from "../agents/domain-classifier";
 import { semanticTyper, type ColumnSemantics } from "../agents/semantic-typer";
 import type { EventType } from "../db/queries/events";
-import { needsChoice, overrideDomain, primaryTable, type FirstPick } from "./domain";
+import { primaryTable, type FirstPick } from "./domain";
 
 /** Audit stages 1–3 (spec §10.8): profile, column meanings and the first domain pick, then the cube. */
 export interface AuditDeps {
@@ -88,28 +88,20 @@ async function firstPick(deps: AuditDeps, card: string, table: Table): Promise<F
 
 export interface Start {
   ctx: Prepared;
-  /** Null when the user picked the domain. */
-  first: FirstPick | null;
+  first: FirstPick;
 }
 
 /**
- * Stages 1 and 2: profile, then the Semantic typer and the Domain classifier side by side. `live` is set by
- * a run that stops to ask when the first pick is unsure or Generic (§9 #40), so the event can say it will.
+ * Stages 1 and 2: profile, then the Semantic typer and the Domain classifier side by side. The first pick only
+ * starts the work: the audit never pauses on it, whatever its confidence (AC-27).
  */
-export async function prepare(
-  deps: AuditDeps,
-  raw: Dataset,
-  override?: PackId,
-  live = false,
-): Promise<Start> {
+export async function prepare(deps: AuditDeps, raw: Dataset): Promise<Start> {
   const draft = buildDataCard(await buildFactSheet(raw));
   const rawTable = primaryTable(raw.tables);
   if (!rawTable) throw new Error("the dataset has no tables");
-  // A pack picked by hand is refused before any model call when its required columns are missing (AC-21).
-  if (override) overrideDomain(override, rawTable);
-  const [typed, first] = await together<[Dataset, FirstPick | null]>([
+  const [typed, first] = await together<[Dataset, FirstPick]>([
     typeColumns(deps, raw, draft.text),
-    override ? Promise.resolve(null) : firstPick(deps, draft.text, rawTable),
+    firstPick(deps, draft.text, rawTable),
   ]);
   const sheet = await buildFactSheet(typed);
   const card = buildDataCard(sheet);
@@ -120,11 +112,7 @@ export async function prepare(
     cardTokens: card.tokens,
     withheld: card.withheld.length,
   });
-  if (first) {
-    const askUser = live && needsChoice(first);
-    const data = { ...first, firstPick: true, ...(askUser ? { askUser, suggested: first.pack } : {}) };
-    await deps.emit("domain.classified", "domain_classifier", data);
-  } else await deps.emit("domain.overridden", "user", { pack: override });
+  await deps.emit("domain.classified", "domain_classifier", { ...first, firstPick: true });
   return { ctx: { dataset: typed, table, sheet, card: card.text }, first };
 }
 

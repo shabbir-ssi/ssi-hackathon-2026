@@ -1,5 +1,4 @@
 import type { OutputPreview } from "@/server/stream/output-preview";
-import type { DomainQuestion } from "@/server/workflows/domain";
 import { NODES, type GraphNode } from "@/server/workflows/graph";
 import { shortLabel } from "./flow-data";
 
@@ -69,12 +68,9 @@ export interface Counters {
   specialists: number | null;
 }
 
-/** "paused": the run stopped after the domain classifier to ask which kind of data this is. */
+/** The audit never pauses (AC-27): it runs, then finishes or fails. */
 export type Outcome =
-  | { kind: "running" }
-  | { kind: "done"; at: string }
-  | { kind: "paused"; at: string }
-  | { kind: "failed"; at: string; message: string };
+  { kind: "running" } | { kind: "done"; at: string } | { kind: "failed"; at: string; message: string };
 
 export interface LiveState {
   lastSeq: number;
@@ -88,8 +84,6 @@ export interface LiveState {
   facts: Record<string, string>;
   outcome: Outcome;
   failedAt: number | null;
-  /** What a paused run asks (from `domain.needs_choice`). */
-  question: DomainQuestion | null;
 }
 
 const tally = (): NodeTally => ({ calls: 0, done: false, retried: false, bypassed: false, model: null });
@@ -118,7 +112,6 @@ export function initialState(): LiveState {
     facts: {},
     outcome: { kind: "running" },
     failedAt: null,
-    question: null,
   };
 }
 
@@ -216,24 +209,7 @@ function onGrounded(s: LiveState, e: LiveEvent): void {
   s.activeSince = e.timestamp;
 }
 
-/** The question a paused run asks, from event data written by our own server (a light shape check). */
-export function asQuestion(data: Record<string, unknown>): DomainQuestion | null {
-  const ok = typeof data.suggested === "string" && Array.isArray(data.options) && Array.isArray(data.reasons);
-  return ok ? (data as unknown as DomainQuestion) : null;
-}
-
-/** The run stopped after the domain classifier to ask: later stages wait, nothing more is spent. */
-function onNeedsChoice(s: LiveState, e: LiveEvent): void {
-  s.question = asQuestion(e.data);
-  touch(s, "domain_classifier", e.timestamp, true);
-  s.outcome = { kind: "paused", at: e.timestamp };
-}
-
 function onFinished(s: LiveState, e: LiveEvent): void {
-  if (e.data.needsDomain === true) {
-    s.outcome = { kind: "paused", at: e.timestamp };
-    return;
-  }
   if (e.data.ok === true) {
     s.cursor = STAGES.length;
     s.outcome = { kind: "done", at: e.timestamp };
@@ -256,8 +232,6 @@ const HANDLERS: Record<string, (s: LiveState, e: LiveEvent) => void> = {
     touch(s, "semantic_typer", e.timestamp, true);
   },
   "domain.classified": (s, e) => touch(s, "domain_classifier", e.timestamp, true),
-  "domain.overridden": (s, e) => touch(s, "domain_classifier", e.timestamp, true),
-  "domain.needs_choice": onNeedsChoice,
   "cube.built": onCube,
   "cube.rejected": onCube,
   "audit.planned": onPlanned,
@@ -292,13 +266,6 @@ export function withFailure(state: LiveState, message: string | undefined, at: s
   return applyEvent(state, { ...end, data: { ok: false, error: message } });
 }
 
-/** The same for a run the server already shows as paused for the user's choice of domain. */
-export function withPause(state: LiveState, question: DomainQuestion | undefined, at: string): LiveState {
-  if (question === undefined || state.outcome.kind !== "running") return state;
-  const pause = { seq: state.lastSeq + 1, type: "domain.needs_choice", emittedBy: "workflow", timestamp: at };
-  return applyEvent(state, { ...pause, data: { ...question } });
-}
-
 function pastStatus(state: LiveState, stage: Stage, node: NodeTally): StageStatus {
   if (node.bypassed) return "bypassed";
   if (stage.kind === "agent" && node.calls === 0) return "skipped";
@@ -313,7 +280,6 @@ export function stageStatuses(state: LiveState): StageStatus[] {
     const node = state.nodes[stage.id] ?? tally();
     if (state.failedAt === i) return "failed";
     if (node.done || i < state.cursor) return pastStatus(state, stage, node);
-    if (state.outcome.kind === "paused") return "waiting";
     return i === active ? "running" : "pending";
   });
 }

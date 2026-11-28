@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { DomainQuestion } from "@/server/workflows/domain";
 import {
   activeIndex,
   applyEvent,
-  asQuestion,
   initialState,
   STAGES,
   stageStatuses,
   withFailure,
-  withPause,
   type LiveEvent,
 } from "./live-state";
 
@@ -142,7 +139,6 @@ describe("live state", () => {
     const state = run([
       call("semantic_typer"),
       ev("dataset.profiled", "profiler", { tables: 1 }),
-      ev("domain.overridden", "user", { pack: "hr" }),
       call("cube_architect"),
       ev("cube.built", "cube_builder", { attempt: 1, problems: [] }),
       call("orchestrator"),
@@ -248,59 +244,5 @@ describe("live state", () => {
     expect(withFailure(partial, undefined, at(99))).toBe(partial);
     const ended = run([ev("run.finished", "workflow", { ok: false, error: "first" })]);
     expect(withFailure(ended, "second", at(99))).toBe(ended);
-  });
-});
-
-describe("a run paused for the user's choice of domain (§9 #38)", () => {
-  const question: DomainQuestion = {
-    suggested: "sales-orders",
-    suggestedLabel: "Sales orders",
-    confidence: 0.4,
-    reasons: ["has project and hours columns"],
-    missing: [],
-    options: [{ id: "sales-orders", label: "Sales orders", signal: 0.6, missing: [], runnable: true }],
-    spentUsd: 0.0051,
-  };
-  const upToClassifier = () => [
-    call("semantic_typer"),
-    ev("dataset.profiled", "profiler", { tables: 1 }),
-    call("domain_classifier"),
-    ev("domain.classified", "domain_classifier", { pack: "generic", askUser: true }),
-  ];
-
-  it("pauses with the question, keeps earlier stages done and every later stage waiting", () => {
-    const before = upToClassifier();
-    const pausing = ev("domain.needs_choice", "workflow", { ...question });
-    const state = run([...before, pausing, ev("run.finished", "workflow", { ok: true, needsDomain: true })]);
-    expect(state.outcome).toEqual({ kind: "paused", at: pausing.timestamp });
-    expect(state.question).toEqual(question);
-    expect(activeIndex(state)).toBe(-1);
-    expect(statusOf(state, "domain_classifier")).toBe("done");
-    expect(statusOf(state, "profile")).toBe("done");
-    const after = stageStatuses(state).slice(STAGES.findIndex((s) => s.id === "cube_architect"));
-    expect(after.every((s) => s === "waiting")).toBe(true);
-  });
-
-  it("pauses on run.finished with needsDomain even if the question event was missed", () => {
-    const state = run([...upToClassifier(), ev("run.finished", "workflow", { ok: true, needsDomain: true })]);
-    expect(state.outcome.kind).toBe("paused");
-    expect(state.question).toBeNull();
-  });
-
-  it("applies a pause the server already knows, and leaves an ended run alone", () => {
-    const partial = run(upToClassifier());
-    const shown = withPause(partial, question, at(99));
-    expect(shown.outcome).toEqual({ kind: "paused", at: at(99) });
-    expect(shown.question?.suggested).toBe("sales-orders");
-    expect(withPause(partial, undefined, at(99))).toBe(partial);
-    const done = run([ev("run.finished", "workflow", { ok: true })]);
-    expect(withPause(done, question, at(99))).toBe(done);
-  });
-
-  it("ignores a needs_choice event whose data is not a question, but still pauses", () => {
-    const state = run([ev("domain.needs_choice", "workflow", { suggested: 3 })]);
-    expect(asQuestion({ suggested: 3 })).toBeNull();
-    expect(state.question).toBeNull();
-    expect(state.outcome.kind).toBe("paused");
   });
 });

@@ -73,12 +73,6 @@ export function LiveNow(props: Props) {
         </Headline>
       </Panel>
     );
-  if (outcome.kind === "paused")
-    return (
-      <Panel tone="bg-warn-soft" eyebrow="Paused">
-        <Headline>Waiting for you to choose the kind of data — reload the page to see the options</Headline>
-      </Panel>
-    );
   if (outcome.kind === "failed") {
     const stage = STAGES[props.state.failedAt ?? -1];
     return (
