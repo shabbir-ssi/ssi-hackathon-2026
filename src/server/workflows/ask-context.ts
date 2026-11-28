@@ -3,6 +3,7 @@ import { getPack, runPack, type PackId } from "@/packs";
 import { createCaller, type CallRecord, type ModelSource } from "../ai/provider";
 import { settle } from "../budget/budget";
 import { CAPS, RunBudget } from "../budget/run-budget";
+import { answerCacheKey } from "../cache/answer-key";
 import { findCachedAnswer, saveAnswer } from "../cache/answers";
 import { ensureSampleUpload, sampleIdSchema, SAMPLES_DIR } from "../cache/samples";
 import type { Db } from "../db/client";
@@ -81,7 +82,7 @@ const reusable = (answer: Pick<Answer, "verifiedBy">) =>
 
 export async function answerQuestion(database: Db, req: QuestionRequest): Promise<AnswerResponse> {
   const uploadId = await resolveUpload(database, req);
-  const normalized = normalizeQuestion(req.question);
+  const normalized = answerCacheKey(normalizeQuestion(req.question));
   const cached = await findCachedAnswer<AnswerResponse>(database, uploadId, normalized);
   if (cached && reusable(cached))
     return { ...cached, cached: true, usage: { calls: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, ms: 0 } };
