@@ -59,6 +59,7 @@ export function profileTotals(audit: AuditResult) {
 const flaggedCalls = (audit: AuditResult) => planCounts(audit.plan).flagged;
 const STAGE2 = new Set(["domain", "column", "injection"]);
 const stage2 = (audit: AuditResult) => (audit.system1 ?? []).filter((j) => STAGE2.has(j.job));
+const later = (audit: AuditResult, job: string) => (audit.system1 ?? []).filter((j) => j.job === job).length;
 const aiResults = (audit: AuditResult) => audit.findings.filter((f) => f.origin === "ai").length;
 
 /** One fact per node from code results only: a short form for the strip and, where it differs, the full one. */
@@ -71,7 +72,7 @@ const FACTS: Record<string, (audit: AuditResult) => Fact> = {
   ],
   system1: (a) => [
     `${plural(stage2(a).length, "judgement")}`,
-    `${plural(stage2(a).length, "judgement")}: the first pick and every column's readings, ${stage2(a).filter((j) => j.band !== "act").length} unsure`,
+    `${plural(stage2(a).length, "judgement")} on the file (${stage2(a).filter((j) => j.band !== "act").length} unsure); ${plural(later(a, "applicability"), "applicability label")} asked; ${plural(later(a, "claim"), "sentence")} claim-checked`,
   ],
   typed_judge: (a) => [
     `${(a.system1 ?? []).filter((j) => j.source === "claude").length} answered`,

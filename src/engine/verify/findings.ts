@@ -57,6 +57,8 @@ export interface Finding {
   meaning?: string;
   fix?: Fix;
   relatedTo?: string[];
+  /** System 1's label on a flagged check that declares a precondition (§5.9.9); absent in the review band. */
+  applicability?: "applies" | "likely_not_applicable";
 }
 
 export const WHERE_SHOWN = 20;

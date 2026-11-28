@@ -7,7 +7,10 @@ import type { PackRun } from "@/packs";
 import { ask } from "../agents/agent";
 import { reporter, type Report } from "../agents/reporter";
 import { columnLabels } from "./audit-ai";
-import type { AuditDeps, Prepared } from "./audit-prepare";
+import type { S1Judgement } from "../system1/types";
+import { claimCheck, claimFacts, sentencesOf, type ClaimCheck } from "./audit-claims";
+import type { Prepared } from "./audit-prepare";
+import type { StagedDeps } from "./audit-system1";
 
 /**
  * Stage 6 (spec §10.8): the Reporter writes with placeholders, code fills them, and the grounding check
@@ -30,6 +33,8 @@ export interface GroundedReport {
   untraced: string[];
   /** True when both drafts failed and the summary is code's fixed sentences with the counts (AC-31). */
   byCode?: boolean;
+  /** Sentences still flagged by System 1's claim check after the one rewrite, shown "flagged by System 1". */
+  flagged?: string[];
 }
 
 export interface ReportInput {
@@ -161,46 +166,83 @@ function withheld(result: GroundedReport, input: ReportInput): GroundedReport {
   return { ...rest, headline: "Report withheld", summary: codeSummary(input), byCode: true };
 }
 
+/** Code's feedback for the Sonnet rewrite: the untraced numbers, or the sentences the claim check flagged. */
+function feedbackOf(result: GroundedReport, flagged: readonly string[]): string[] {
+  if (!result.ok)
+    return [
+      `Use placeholders instead of these numbers, and keep to the limits: ${result.untraced.join(", ")}`,
+    ];
+  return [
+    `System 1's claim check flagged these sentences as not following from code's facts, as claiming a cause, or as judging a person; rewrite them: ${flagged.join(" | ")}`,
+  ];
+}
+
+/** The claim check on a grounded draft's sentences, numbers filled (stage 6). An ungrounded draft is not asked. */
+function checkDraft(deps: StagedDeps, result: GroundedReport, facts: readonly string[]): Promise<ClaimCheck> {
+  if (!result.ok) return Promise.resolve({ flagged: [], judgements: [] });
+  const sentences = sentencesOf([result.headline, result.summary, result.cleanBill, result.analysis]);
+  return claimCheck(deps, sentences, facts);
+}
+
+function resultsOf(findings: readonly Finding[]) {
+  // Every AI result, ticked or not, and every finding code found that the Skeptic did not reject.
+  return findings
+    .filter((f) => f.status === "proven" || f.origin === "ai")
+    .map((f) => ({
+      id: f.id,
+      mark: f.mark ?? "verified",
+      origin: f.origin ?? "code",
+      ...(f.status === "proven" && f.severity ? { severity: f.severity } : {}),
+      claim: f.claim,
+    }));
+}
+
+export interface WrittenReport {
+  report: GroundedReport;
+  /** The claim check's judgements, for `AuditResult.system1`. */
+  judgements: S1Judgement[];
+}
+
+/**
+ * Stage 6: Haiku writes; code fills the placeholders and traces every number; System 1 checks each sentence. A
+ * draft that fails grounding or has a flagged sentence is rewritten once by Sonnet with code's feedback (AC-31).
+ * If the rewrite fails grounding, code writes the summary; if it still has flagged sentences, they are kept and
+ * shown "flagged by System 1".
+ */
 export async function writeReport(
-  deps: AuditDeps,
+  deps: StagedDeps,
   ctx: Prepared,
   input: ReportInput,
-): Promise<GroundedReport> {
+): Promise<WrittenReport> {
   const placeholders = placeholdersOf(input);
   const values = Object.fromEntries(placeholders.map((p) => [p.key, p.value]));
   // Numbers inside a column name, a title or a claim are already code's (or grounded): they count as labels.
   const labels = [...columnLabels(ctx), ...input.findings.flatMap((f) => [f.title, f.claim])];
-  // Every AI result, ticked or not, and every finding code found that the Skeptic did not reject.
-  const shown = input.findings.filter((f) => f.status === "proven" || f.origin === "ai");
-  const results = shown.map((f) => ({
-    id: f.id,
-    mark: f.mark ?? "verified",
-    origin: f.origin ?? "code",
-    ...(f.status === "proven" && f.severity ? { severity: f.severity } : {}),
-    claim: f.claim,
-  }));
+  const facts = claimFacts(input.findings, input.coverage);
+  const judgements: S1Judgement[] = [];
+  const base = { domain: input.run.pack, results: resultsOf(input.findings) };
+  const keys = placeholders.map(({ key, meaning }) => ({ key, meaning }));
   let feedback: string[] = [];
   for (let round = 0; round < 2; round += 1) {
-    // Haiku writes first; a draft that fails grounding is rewritten once by Sonnet with code's feedback (AC-31).
-    const draft = {
-      domain: input.run.pack,
-      results,
-      placeholders: placeholders.map(({ key, meaning }) => ({ key, meaning })),
-      feedback,
-    };
+    const draft = { ...base, placeholders: keys, feedback };
     const { output } = await ask(deps.call, reporter, draft, round === 0 ? undefined : "strong");
     const result = groundDraft(output, values, labels);
+    const claims = await checkDraft(deps, result, facts);
+    judgements.push(...claims.judgements);
+    const { numbers, traced } = result;
     await deps.emit("report.grounded", "grounding", {
       ok: result.ok,
-      numbers: result.numbers,
-      traced: result.traced,
+      numbers,
+      traced,
       round,
+      flagged: claims.flagged.length,
     });
-    if (result.ok) return result;
-    if (round === 1) return withheld(result, input);
-    feedback = [
-      `Use placeholders instead of these numbers, and keep to the limits: ${result.untraced.join(", ")}`,
-    ];
+    if (result.ok && claims.flagged.length === 0) return { report: result, judgements };
+    if (round === 1) {
+      const report = result.ok ? { ...result, flagged: claims.flagged } : withheld(result, input);
+      return { report, judgements };
+    }
+    feedback = feedbackOf(result, claims.flagged);
   }
   throw new Error("unreachable");
 }

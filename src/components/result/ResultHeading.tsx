@@ -9,12 +9,15 @@ export function ResultHeading({
   headline,
   summary,
   note,
+  flagged = [],
 }: {
   chip: ReactNode;
   headline: string;
   summary: string;
   /** A label on the summary: "Summary written by code" (AC-31) or "flagged by System 1" (§5.3). */
   note?: string;
+  /** Sentences still flagged by System 1's claim check after the one rewrite. */
+  flagged?: string[];
 }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
@@ -42,6 +45,16 @@ export function ResultHeading({
         ) : null}
         {summary}
       </p>
+      {flagged.length > 0 ? (
+        <ul hidden={!open} className="max-w-3xl space-y-1 pt-1 text-xs text-muted">
+          {flagged.map((sentence) => (
+            <li key={sentence}>
+              <span className="mr-1.5 rounded bg-warn-soft px-1 py-0.5 text-fg">flagged by System 1</span>
+              {sentence}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

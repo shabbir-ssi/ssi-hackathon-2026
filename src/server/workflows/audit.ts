@@ -43,6 +43,7 @@ import {
   type Start,
 } from "./audit-prepare";
 import { writeReport, type GroundedReport } from "./audit-review";
+import { labelApplicability, withLabels } from "./audit-claims";
 import {
   resolveHandOffs,
   rereadPackRoles,
@@ -129,6 +130,17 @@ async function verdictRun(deps: StagedDeps, ctx: Start["ctx"], start: PackRun, p
   return packRunFor(ctx, pack, { asOf: deps.asOf, roles });
 }
 
+/** Stage 5's System 1 labels, then the Skeptic, which receives them (AC-39). */
+async function labelThenChallenge(
+  deps: StagedDeps,
+  ctx: Start["ctx"],
+  found: { coded: Finding[]; checks: Parameters<typeof labelApplicability>[2]["checks"] },
+) {
+  const { labels, judgements } = await labelApplicability(deps, ctx, found);
+  const judge = await challenge(deps, ctx, { ...found, labels });
+  return { labels, judgements, judge };
+}
+
 /** The roles code fit-tests: the analyst's first (its corrections win), then System 1's (AC-29: none without the analyst). */
 function claimsOf(ctx: Start["ctx"], asked: { reading: { roles: RoleClaim[] }; unavailable: boolean }) {
   return asked.unavailable ? [] : [...asked.reading.roles, ...roleClaims(ctx.system1.judgements)];
@@ -158,14 +170,15 @@ async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<Pip
   const coded = await verifyCode(deps, ctx, checks);
   // Stage 5: interpreters, the Skeptic and the analysis block together.
   const all = [...coded, ...ai.findings, ...securityItems(ctx.system1.judgements, ctx.table)];
-  const [interpreted, judge, analysis] = await together([
+  const [interpreted, reviewed, analysis] = await together([
     interpret(deps, ctx, all, checks.packIds),
-    challenge(deps, ctx, coded, checks),
+    labelThenChallenge(deps, ctx, { coded, checks }),
     analyse(deps, ctx, confirmed),
   ]);
-  const findings = judge(interpreted.apply(all));
-  // Stage 6: the report, then the grounding check.
-  const report = await writeReport(deps, ctx, { findings, run, coverage: checks.coverage, analysis });
+  const findings = withLabels(reviewed.judge(interpreted.apply(all)), reviewed.labels);
+  // Stage 6: the report, its claim check (System 1) and the grounding check.
+  const written = await writeReport(deps, ctx, { findings, run, coverage: checks.coverage, analysis });
+  const report = written.report;
   const result: AuditResult = {
     domain: { ...decisionOf(ai.verdict, first, ctx.table), label: getPack(ai.verdict.pack).label },
     profile: {
@@ -184,10 +197,14 @@ async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<Pip
     coverage: checks.coverage,
     notes: ai.notes,
     analysis,
-    system1: resolveHandOffs(ctx.system1.judgements, {
-      available: !unavailable,
-      columns: new Set(reading.roles.map((r) => r.column)),
-    }),
+    system1: [
+      ...resolveHandOffs(ctx.system1.judgements, {
+        available: !unavailable,
+        columns: new Set(reading.roles.map((r) => r.column)),
+      }),
+      ...reviewed.judgements,
+      ...written.judgements,
+    ],
   };
   return { result, cells: cube.cells, derived: cube.derived };
 }
@@ -271,6 +288,7 @@ function evidenceOf(f: Finding) {
     meaning: f.meaning,
     fix: f.fix,
     relatedTo: f.relatedTo,
+    applicability: f.applicability,
   };
 }
 

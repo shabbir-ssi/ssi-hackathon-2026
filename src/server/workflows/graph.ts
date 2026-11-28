@@ -15,7 +15,7 @@ export const NODES: GraphNode[] = [
   { id: "parse", label: "Parse + safety (browser)", kind: "code", flow: "audit" },
   {
     id: "system1",
-    label: "System 1 (first pick, column readings, injection screen)",
+    label: "System 1 (first pick, column readings, injection screen; applicability labels; claim check)",
     kind: "system1",
     flow: "audit",
   },
@@ -93,6 +93,8 @@ export const EDGES: [string, string][] = [
   ["verifier", "skeptic"],
   ["specialist", "reporter"],
   ["skeptic", "reporter"],
+  ["system1", "skeptic"],
+  ["reporter", "system1"],
   ["reporter", "grounding"],
   ["screen", "linker"],
   ["linker", "router"],

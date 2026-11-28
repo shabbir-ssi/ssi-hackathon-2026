@@ -123,5 +123,5 @@ export function checksRun(coverage: {
 /** The label a summary carries: written by code after two failed drafts, or a sentence still flagged by System 1. */
 export function reportNote(report: { byCode?: boolean; flagged?: string[] }): string | undefined {
   if (report.byCode) return "Summary written by code";
-  return report.flagged && report.flagged.length > 0 ? "Has sentences flagged by System 1" : undefined;
+  return report.flagged && report.flagged.length > 0 ? "Some sentences flagged by System 1" : undefined;
 }

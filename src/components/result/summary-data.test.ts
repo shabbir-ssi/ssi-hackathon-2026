@@ -7,6 +7,7 @@ import {
   findingSections,
   MARK_LABEL,
   planCounts,
+  reportNote,
   severityGroups,
   share,
   topFindings,
@@ -148,5 +149,13 @@ describe("the Findings panel's order and marks (T-57, AC-57)", () => {
       flagged: 6,
       notRun,
     });
+  });
+});
+
+describe("the summary's label (AC-31, step 9)", () => {
+  it("says when code wrote the summary, or when System 1 still flags a sentence", () => {
+    expect(reportNote({ byCode: true })).toBe("Summary written by code");
+    expect(reportNote({ flagged: ["It caused churn."] })).toBe("Some sentences flagged by System 1");
+    expect(reportNote({ flagged: [] })).toBeUndefined();
   });
 });

@@ -13,6 +13,7 @@ import { specialist, SPECIALISTS, type FindingBrief, type Specialist } from "../
 import { columnLabels, restateWith } from "./audit-ai";
 import type { CheckRun } from "./audit-checks";
 import type { AuditDeps, Prepared } from "./audit-prepare";
+import type { Applicability } from "./audit-claims";
 import { confirmedVerdicts } from "./audit-skeptic";
 
 /**
@@ -126,14 +127,15 @@ function applyVerdicts(verdicts: Verdicts["verdicts"]): Challenge {
 export async function challenge(
   deps: AuditDeps,
   ctx: Prepared,
-  coded: readonly Finding[],
-  checks: CheckRun,
+  found: { coded: readonly Finding[]; checks: CheckRun; labels: ReadonlyMap<string, Applicability> },
 ): Promise<Challenge> {
+  const { coded, checks, labels } = found;
   const proven = coded.filter(ticked).sort(bySeverity).slice(0, TO_SKEPTIC);
   if (proven.length === 0) return (findings) => [...findings];
+  const label = (id: string) => (labels.has(id) ? { applicability: labels.get(id) } : {});
   const input: SkepticInput = {
     card: ctx.card,
-    findings: proven.map((f) => ({ ...briefOf(f), severity: f.severity ?? "observation" })),
+    findings: proven.map((f) => ({ ...briefOf(f), severity: f.severity ?? "observation", ...label(f.id) })),
     columns: namedColumns(ctx, proven, checks),
   };
   return applyVerdicts(await confirmedVerdicts(deps, input));

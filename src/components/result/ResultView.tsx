@@ -114,6 +114,7 @@ export function ResultView({ data }: { data: ResultData }) {
         headline={audit.report.headline}
         summary={audit.report.summary}
         note={reportNote(audit.report)}
+        flagged={audit.report.flagged}
       />
       <SummaryCards audit={audit} usage={usageOf(data)} />
       <Tabs tabs={buildTabs(data, audit, run)} />

@@ -156,7 +156,7 @@ fails if they drift.
 ```mermaid
 flowchart LR
   parse["Parse + safety (browser)"]
-  system1{{"System 1 (first pick, column readings, injection screen)"}}
+  system1{{"System 1 (first pick, column readings, injection screen; applicability labels; claim check)"}}
   typed_judge(["Typed judge (Claude answers what Jev left unsure) · fast"])
   profile["Profiler + data card"]
   cube_architect(["Cube architect (Sonnet redo) · fast"])
@@ -184,6 +184,8 @@ flowchart LR
   verifier --> skeptic
   specialist --> reporter
   skeptic --> reporter
+  system1 --> skeptic
+  reporter --> system1
   reporter --> grounding
 ```
 
