@@ -120,6 +120,27 @@ function placeholdersOf({ findings, run, coverage, analysis }: ReportInput): Pla
   return [...countPlaceholders(findings, coverage), ...metrics, ...analysisPlaceholders(analysis)];
 }
 
+/** The analysis block and pack metrics as whole sentences, for the claim check's facts. */
+export function keyLines({ analysis, run }: Pick<ReportInput, "analysis" | "run">): string[] {
+  const { overview, outcome } = analysis;
+  const [strongest] = analysis.relationships;
+  const metrics = run.metrics.flatMap((m) => (typeof m.value === "number" ? [`${m.label} ${m.value}`] : []));
+  return [
+    `The file has ${overview.rows} rows and ${overview.columns} columns, with ${overview.emptyCells} empty cells.`,
+    ...(outcome
+      ? [
+          `${outcome.column} is the positive value in ${Math.round(outcome.positiveShare * 1000) / 10} percent of rows, broken down by ${outcome.breakdowns.length} category columns.`,
+        ]
+      : []),
+    ...(strongest
+      ? [
+          `The most related pair is ${strongest.a} and ${strongest.b}, with a rank correlation of ${Math.round(strongest.rho * 100) / 100}; a correlation shows an association, never a cause.`,
+        ]
+      : []),
+    ...(metrics.length ? [`Metrics computed by code: ${metrics.join("; ")}.`] : []),
+  ];
+}
+
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 function groundDraft(output: Report, values: Record<string, number>, labels: string[]): GroundedReport {
@@ -217,11 +238,13 @@ export async function writeReport(
   const placeholders = placeholdersOf(input);
   const values = Object.fromEntries(placeholders.map((p) => [p.key, p.value]));
   // Numbers inside a column name, a title or a claim are already code's (or grounded): they count as labels.
-  const labels = [...columnLabels(ctx), ...input.findings.flatMap((f) => [f.title, f.claim])];
-  const keyLines = placeholders
-    .filter((p) => p.key.startsWith("analysis.") || p.key.startsWith("metric."))
-    .map((p) => `${p.meaning}: ${p.value}`);
-  const facts = claimFacts(input.findings, input.coverage, keyLines);
+  // Numbers inside a metric's name ("Top-10 customer share") are labels too.
+  const labels = [
+    ...columnLabels(ctx),
+    ...input.findings.flatMap((f) => [f.title, f.claim]),
+    ...input.run.metrics.map((m) => m.label),
+  ];
+  const facts = claimFacts(input.findings, input.coverage, keyLines(input));
   const judgements: S1Judgement[] = [];
   const base = { domain: input.run.pack, results: resultsOf(input.findings) };
   const keys = placeholders.map(({ key, meaning }) => ({ key, meaning }));

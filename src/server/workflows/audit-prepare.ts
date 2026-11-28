@@ -2,6 +2,7 @@ import "server-only";
 import { buildCube, type CubeCell } from "@/engine/cube/build";
 import type { CubeDefinition } from "@/engine/cube/definition";
 import { designCube, type DesignAttempt } from "@/engine/cube/design-loop";
+import { grainCandidates } from "@/engine/cube/grain";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { buildDataCard } from "@/engine/profile/card";
 import { buildFactSheet, type FactSheet } from "@/engine/profile/fact-sheet";
@@ -120,6 +121,7 @@ function hrHeadcountCube(run: PackRun, ctx: Prepared, asOf: string): CubeResult[
 
 export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRun): Promise<CubeResult> {
   const pack = getPack(run.pack);
+  const grains = grainCandidates(ctx.table);
   const outcome = await designCube(async (feedback) => {
     const input = {
       card: ctx.card,
@@ -135,6 +137,7 @@ export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRu
         measures,
         packRole,
       })),
+      grains,
       feedback,
     };
     // Haiku designs first; a rejected design is redone once by Sonnet with code's reasons (AC-17).

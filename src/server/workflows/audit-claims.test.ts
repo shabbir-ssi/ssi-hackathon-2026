@@ -76,27 +76,27 @@ describe("the claim check's facts (§5.10.3, §9 #75)", () => {
   });
   const coverage = { passed: 40, flagged: 12, notRun: [1, 2] };
 
-  it("states the counts per severity and the AI's confirmed findings before the claims and the analysis lines", () => {
-    const findings = [finding(1, "critical", "ai"), finding(2, "low"), finding(3, "low")];
-    expect(claimFacts(findings, coverage, ["rows in the file: 724"])).toEqual([
-      "Code ran 54 checks: 40 passed, 12 flagged, 2 could not run.",
-      "3 findings were verified by code, 1 of them stated by the AI and confirmed by code; 0 AI results could not be confirmed.",
-      "Verified findings of severity critical: 1.",
-      "Verified findings of severity low: 2.",
-      "critical: claim 1",
-      "low: claim 2",
-      "low: claim 3",
-      "rows in the file: 724",
+  it("words the coverage and counts as the Reporter writes them, then the analysis lines and the claims", () => {
+    const unconfirmed: Finding = { ...finding(4, "low", "ai"), mark: "no_support", claim: "claim 4" };
+    const findings = [finding(2, "low"), finding(1, "critical", "ai"), finding(3, "low"), unconfirmed];
+    expect(claimFacts(findings, coverage, ["The file has 724 rows and 7 columns, with 0 empty cells."])).toEqual([
+      "Code planned 54 checks: 40 ran and found nothing, 12 flagged something and 2 could not run.",
+      "Code verified 3 findings (1 critical and 2 low); 1 of them were stated by the AI and confirmed by code. 1 AI results could not be confirmed by code.",
+      "The file has 724 rows and 7 columns, with 0 empty cells.",
+      "Verified, critical: claim 1",
+      "Verified, low: claim 2",
+      "Verified, low: claim 3",
+      "AI reading that code could not confirm: claim 4",
     ]);
   });
 
-  it("keeps the eight most severe claims ahead of the analysis lines and stops at 20 lines", () => {
-    const findings = Array.from({ length: 15 }, (_, i) => finding(i + 1, "medium"));
-    const lines = ["rows in the file: 724", "columns in the file: 7", "empty cells in the file: 0"];
+  it("puts the analysis lines before the claims and stops at 20 lines", () => {
+    const findings = Array.from({ length: 25 }, (_, i) => finding(i + 1, "medium"));
+    const lines = ["The file has 724 rows.", "Metrics computed by code: Net balance 1000."];
     const facts = claimFacts(findings, coverage, lines);
     expect(facts).toHaveLength(20);
-    expect(facts.slice(3, 11)).toEqual(findings.slice(0, 8).map((f) => `medium: ${f.claim}`));
-    expect(facts.slice(11, 14)).toEqual(lines);
+    expect(facts.slice(2, 4)).toEqual(lines);
+    expect(facts.slice(4)).toEqual(findings.slice(0, 16).map((f) => `Verified, medium: ${f.claim}`));
   });
 });
 

@@ -102,41 +102,44 @@ export function sentencesOf(parts: readonly (string | undefined)[]): string[] {
     .filter((s) => s.length > 0);
 }
 
-/** Findings whose claims always fit in the facts, ahead of the analysis lines. */
-const TOP_FINDINGS = 8;
+const SEVERITY_ORDER = ["critical", "security", "high", "medium", "low", "observation"] as const;
 
-/** One line per severity that has verified findings, most severe first ("Verified findings of severity critical: 3."). */
-function severityLines(verified: readonly Finding[]): string[] {
-  const order = ["critical", "high", "medium", "low", "observation"];
-  return order.flatMap((s) => {
+/** "3 critical, 2 medium and 1 observation": the verified findings per severity, most severe first. */
+export function severityWords(verified: readonly Finding[]): string {
+  const parts = SEVERITY_ORDER.flatMap((s) => {
     const n = verified.filter((f) => (f.severity ?? "observation") === s).length;
-    return n > 0 ? [`Verified findings of severity ${s}: ${n}.`] : [];
+    const word = s === "observation" && n !== 1 ? "observations" : s;
+    return n > 0 ? [`${n} ${word}`] : [];
   });
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? "");
 }
 
 /**
- * At most 20 lines of code-computed facts (spec §5.10.3): the coverage and verified counts with the count per
- * severity, the eight most severe verified findings, then the key analysis lines and pack metrics the Reporter
- * may cite (`keyLines`, each "what it is: value"), then the other findings. Without the counts and analysis
- * lines, true sentences such as "Code verified 11 findings: 3 critical…" read as unsupported (§9 #75).
+ * At most 20 lines of code-computed facts (spec §5.10.3), worded the way the Reporter is asked to write: the
+ * coverage counts, the verified findings per severity with the AI's confirmed share, the key analysis lines and
+ * pack metrics (`keyLines`, whole sentences), every verified finding's claim, most severe first, then the AI
+ * results code could not confirm. A report sentence is then judged against the same facts it was written from.
  */
 export function claimFacts(
   findings: readonly Finding[],
   coverage: { passed: number; flagged: number; notRun: unknown[] },
   keyLines: readonly string[] = [],
 ): string[] {
-  const head = `Code ran ${coverage.passed + coverage.flagged + coverage.notRun.length} checks: ${coverage.passed} passed, ${coverage.flagged} flagged, ${coverage.notRun.length} could not run.`;
-  const verified = findings.filter((f) => f.status === "proven" && f.mark === "verified");
+  const planned = coverage.passed + coverage.flagged + coverage.notRun.length;
+  const head = `Code planned ${planned} checks: ${coverage.passed} ran and found nothing, ${coverage.flagged} flagged something and ${coverage.notRun.length} could not run.`;
+  const rank = (f: Finding) => SEVERITY_ORDER.indexOf(f.severity ?? "observation");
+  const verified = findings
+    .filter((f) => f.status === "proven" && f.mark === "verified")
+    .sort((a, b) => rank(a) - rank(b));
   const fromAi = verified.filter((f) => f.origin === "ai").length;
-  const unticked = findings.filter((f) => f.origin === "ai" && f.mark !== "verified").length;
-  const claims = verified.map((f) => `${f.severity ?? "observation"}: ${f.claim}`);
+  const unconfirmed = findings.filter((f) => f.origin === "ai" && f.mark !== "verified");
+  const bySeverity = severityWords(verified);
   return [
     head,
-    `${verified.length} findings were verified by code, ${fromAi} of them stated by the AI and confirmed by code; ${unticked} AI results could not be confirmed.`,
-    ...severityLines(verified),
-    ...claims.slice(0, TOP_FINDINGS),
+    `Code verified ${verified.length} findings${bySeverity ? ` (${bySeverity})` : ""}; ${fromAi} of them were stated by the AI and confirmed by code. ${unconfirmed.length} AI results could not be confirmed by code.`,
     ...keyLines,
-    ...claims.slice(TOP_FINDINGS),
+    ...verified.map((f) => `Verified, ${f.severity ?? "observation"}: ${f.claim}`),
+    ...unconfirmed.map((f) => `AI reading that code could not confirm: ${f.claim}`),
   ].slice(0, MAX_FACTS);
 }
 
