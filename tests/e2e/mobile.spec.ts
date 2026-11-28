@@ -1,15 +1,49 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-/** T-18 (AC-18): at 375 px, light and dark, nothing scrolls sideways and controls are reachable by keyboard. */
-const PAGES = ["/", "/scoring", "/trust"];
+/**
+ * T-56 (AC-56): at 375 px, in light and dark, nothing scrolls sideways on any page (the result screen of each
+ * sample included, on every panel), and controls are reachable by keyboard. T-60 (AC-60): the Trust panel names
+ * Claude and TypeSafe and what each receives.
+ */
+const PAGES = ["/", "/scoring", "/trust", "/runs/gl-journal", "/runs/sales-orders", "/runs/hr-kestrel"];
+const PANELS = ["Findings", "Analysis", "Ask", "Agents", "Trust"];
+
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 for (const path of PAGES) {
   test(`${path} has no horizontal scroll`, async ({ page }) => {
     await page.goto(path);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 }
+
+test("no result panel scrolls sideways", async ({ page }) => {
+  await page.goto("/runs/hr-kestrel");
+  for (const tab of PANELS) {
+    await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
+    await expect(page.getByRole("tabpanel")).toBeVisible();
+    expect(await overflow(page), tab).toBeLessThanOrEqual(0);
+  }
+});
+
+test("the result panels are reachable and switchable with the keyboard", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "WebKit skips some controls when tabbing unless the OS setting is on");
+  await page.goto("/runs/gl-journal");
+  await page.getByRole("tab", { name: /^Findings/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: /^Analysis/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: /^Analysis/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("the Trust panel names Claude and TypeSafe and what each receives", async ({ page }) => {
+  await page.goto("/runs/sales-orders");
+  await page.getByRole("tab", { name: /^Trust/ }).click();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByText(/Claude \(Anthropic\)/)).toBeVisible();
+  await expect(panel.getByText(/TypeSafe's Jev/)).toBeVisible();
+});
 
 test("home controls are reachable with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit skips links when tabbing unless the OS setting is on");

@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge } from "@/components/ui/Badge";
+import { WHO_LABEL, WHO_TONE } from "./badges";
 import {
   Bot,
   Box,
@@ -59,7 +61,9 @@ function Summary({ item, startMs }: { item: FeedItem; startMs: number | null }) 
         {offset === null ? "" : `+${clock(offset)}`}
       </span>
       <Icon aria-hidden className={`mt-0.5 size-3.5 ${ICON_INK[item.tone]}`} />
-      <span className={`text-[12.5px] leading-snug ${ink}`}>{item.text}</span>
+      <span className={`text-[12.5px] leading-snug ${ink}`}>
+        <Badge tone={WHO_TONE[item.who]}>{WHO_LABEL[item.who]}</Badge> {item.text}
+      </span>
     </span>
   );
 }

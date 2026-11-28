@@ -1,4 +1,5 @@
 import "server-only";
+import { isSystem1, system1Facts } from "@/components/result/badges";
 import type { ResultData, StepRow } from "@/components/result/types";
 import { getPack, type PackId } from "@/packs";
 import type { AuditResult } from "../../workflows/audit";
@@ -28,6 +29,7 @@ export function stepRows(rows: (StepRecordLike & { agent: string })[]): StepRow[
       ...(typeof data.attempt === "number" ? { attempt: data.attempt } : {}),
       ...(typeof data.error === "string" && data.error ? { error: data.error } : {}),
       ...(event.output ? { output: event.output } : {}),
+      ...(isSystem1(r.agent) ? system1Facts(data) : {}),
     };
   });
 }

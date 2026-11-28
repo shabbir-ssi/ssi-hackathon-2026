@@ -84,3 +84,38 @@ export function planCounts(plan: {
 
 /** Share of a whole as a 0–100 width, safe for an empty whole. */
 export const share = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
+
+/** The words beside each mark (spec §5.3 "How a result is shown"). */
+export const MARK_LABEL: Record<NonNullable<Finding["mark"]>, string> = {
+  verified: "verified by code",
+  not_checkable: "code could not check this",
+  no_support: "code checked and found no support",
+  withheld: "withheld: it stated a number code did not compute",
+};
+
+const isAi = (f: Finding) => f.origin === "ai";
+const rank = (f: Finding) => ORDER.indexOf(f.severity ?? "observation");
+
+/**
+ * The Findings panel's order (AC-57): the AI's results first, each with its mark, then the findings code
+ * verified, then the ones the Skeptic rejected. Results stored before marks existed count as code's own.
+ */
+export function findingSections(findings: readonly Finding[]) {
+  const code = findings.filter((f) => !isAi(f));
+  const verified = code.filter((f) => f.status === "proven").sort((a, b) => rank(a) - rank(b));
+  return { ai: findings.filter(isAi), verified, rejected: code.filter((f) => f.status === "rejected") };
+}
+
+/** AI results without the tick: shown, never counted in the severity totals (AC-22). */
+export const untickedAi = (findings: readonly Finding[]) =>
+  findings.filter((f) => isAi(f) && f.mark !== "verified").length;
+
+/** The "checks run" card: passed, flagged and not run, with the not-run reasons (§5.3 "Coverage"). */
+export function checksRun(coverage: {
+  passed: number;
+  flagged: number;
+  notRun: { title: string; reason: string }[];
+}) {
+  const total = coverage.passed + coverage.flagged + coverage.notRun.length;
+  return { total, passed: coverage.passed, flagged: coverage.flagged, notRun: coverage.notRun };
+}

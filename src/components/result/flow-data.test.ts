@@ -49,12 +49,12 @@ describe("auditFlow", () => {
     const byId = new Map(auditFlow(sample.steps, audit).map((n) => [n.id, n]));
     expect(byId.get("parse")?.fact).toBe("724 rows");
     expect(byId.get("parse")?.detail).toBe("724 rows read in the browser");
-    expect(byId.get("skeptic")?.detail).toBe("3 rejected, 4 lowered");
+    expect(byId.get("skeptic")?.detail).toBe("3 rejected, 2 lowered");
     expect(byId.get("profile")?.fact).toBe("7 columns");
     expect(byId.get("cube_builder")?.fact).toBe("Ties out");
-    expect(byId.get("tools")?.fact).toBe("11 flagged");
-    expect(byId.get("tools")?.detail).toBe("11 of 23 checks flagged");
-    expect(byId.get("grounding")?.fact).toBe("14/14 traced");
+    expect(byId.get("tools")?.fact).toBe("10 flagged");
+    expect(byId.get("tools")?.detail).toBe("10 of 58 checks flagged");
+    expect(byId.get("grounding")?.fact).toBe("28/28 traced");
     expect(byId.get("parse")?.calls).toBe(0);
   });
 
@@ -94,12 +94,12 @@ describe("auditFlow", () => {
 describe("reviewCounts", () => {
   it("splits rejections between the verifier and the skeptic", () => {
     expect(reviewCounts(audit)).toEqual({
-      proposed: 11,
-      proposedByAgents: 11,
-      proven: 8,
-      verifierRejected: 0,
+      proposed: 20,
+      proposedByAgents: 10,
+      proven: 14,
+      verifierRejected: 3,
       skepticRejected: 3,
-      lowered: 4,
+      lowered: 2,
     });
   });
 });

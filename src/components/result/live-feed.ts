@@ -1,4 +1,5 @@
 import { eventDetail } from "./event-detail";
+import { BAND_LABEL, escalated, stepOfEvent, system1Facts, whoOfEvent, type Who } from "./badges";
 import { failureText } from "./failure-text";
 import { failedShort, modelName, TIER_MODEL, type FeedDetail } from "./feed-detail";
 import { STAGES, type LiveEvent, type LiveState, type Stage } from "./live-state";
@@ -20,6 +21,8 @@ export interface FeedItem {
   icon: FeedIcon;
   tone: FeedTone;
   text: string;
+  /** Who did the step (AC-58): System 1, Haiku, Sonnet or code. */
+  who: Who;
   /** What the row shows when opened (null: the line says it all). */
   detail: FeedDetail | null;
 }
@@ -42,7 +45,7 @@ const stageLabel = (id: string) => STAGES.find((s) => s.id === id)?.label ?? hum
 const titleOf = (data: Record<string, unknown>) =>
   str(data.title) || humanize(str(data.tool) || str(data.kind));
 
-type Line = Omit<FeedItem, "seq" | "timestamp" | "detail">;
+type Line = Omit<FeedItem, "seq" | "timestamp" | "detail" | "who">;
 type Labels = Record<string, string>;
 const packName = (id: unknown, labels: Labels) => labels[str(id)] ?? humanize(str(id));
 
@@ -63,7 +66,27 @@ function callLine(e: LiveEvent): Line {
     return { icon: "flag", tone: "warn", text: `${parts} · ${failed}` };
   }
   if (!e.usage) return { icon: "call", tone: "model", text: `${who} replied` };
+  const step = stepOfEvent(e);
+  if (step && escalated(step)) return { icon: "call", tone: "warn", text: `${parts} · escalated to Sonnet` };
   return { icon: "call", tone: "model", text: parts };
+}
+
+/** A System 1 judgement: its job, band, and whether Claude answered the typed question instead of Jev. */
+function system1Line(e: LiveEvent): Line {
+  const job = humanize(str(e.data.job) || e.emittedBy.replace(/^system1:?/, "") || "typed question");
+  if (e.type === "system1.fallback")
+    return {
+      icon: "flag",
+      tone: "warn",
+      text: `System 1 · ${job} · answered by Claude${str(e.data.trigger) ? ` (${str(e.data.trigger)})` : ""}`,
+    };
+  const { band, byClaude } = system1Facts(e.data);
+  const bandText = band ? ` · ${BAND_LABEL[band] ?? band}` : "";
+  return {
+    icon: "data",
+    tone: "neutral",
+    text: `System 1 · ${job}${bandText}${byClaude ? " · answered by Claude" : ""}`,
+  };
 }
 
 function cubeLine(e: LiveEvent): Line {
@@ -128,6 +151,8 @@ function finishedLine(e: LiveEvent): Line {
 
 const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
   "run.step.finished": callLine,
+  "system1.judged": system1Line,
+  "system1.fallback": system1Line,
   "dataset.profiled": (e) => ({
     icon: "data",
     tone: "neutral",
@@ -158,7 +183,8 @@ export function feedItem(event: LiveEvent, packLabels: Labels = {}): FeedItem | 
   const line = LINES[event.type];
   if (!line) return null;
   const detail = eventDetail(event, packLabels);
-  return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), detail };
+  const who = whoOfEvent(event);
+  return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), who, detail };
 }
 
 const DOING: Record<string, string> = {

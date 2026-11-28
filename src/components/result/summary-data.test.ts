@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Finding } from "@/engine/verify/findings";
-import { checkCounts, findingFamily, planCounts, severityGroups, share, topFindings } from "./summary-data";
+import {
+  checkCounts,
+  checksRun,
+  findingFamily,
+  findingSections,
+  MARK_LABEL,
+  planCounts,
+  severityGroups,
+  share,
+  topFindings,
+  untickedAi,
+} from "./summary-data";
 
 let seq = 0;
 const finding = (over: Partial<Finding>): Finding => {
@@ -95,5 +106,47 @@ describe("checkCounts and share", () => {
   it("returns a percentage and is safe for an empty whole", () => {
     expect(share(1, 4)).toBe(25);
     expect(share(0, 0)).toBe(0);
+  });
+});
+
+describe("the Findings panel's order and marks (T-57, AC-57)", () => {
+  const ai = (mark: Finding["mark"], status: Finding["status"] = "rejected") =>
+    finding({ origin: "ai", mark, status, severity: mark === "verified" ? "medium" : undefined });
+
+  it("puts the AI's results first with every mark, then verified findings by severity, then rejected ones", () => {
+    const sections = findingSections([
+      finding({ title: "low", severity: "low", origin: "code", mark: "verified" }),
+      ai("no_support"),
+      finding({ title: "high", severity: "high", origin: "code", mark: "verified" }),
+      finding({ title: "dropped", status: "rejected", origin: "code", reason: "skeptic: a code" }),
+      ai("verified", "proven"),
+      ai("not_checkable"),
+      ai("withheld"),
+    ]);
+    expect(sections.ai.map((f) => f.mark)).toEqual(["no_support", "verified", "not_checkable", "withheld"]);
+    expect(sections.verified.map((f) => f.title)).toEqual(["high", "low"]);
+    expect(sections.rejected.map((f) => f.title)).toEqual(["dropped"]);
+  });
+
+  it("names every mark in plain words, and counts unticked AI results apart from severity", () => {
+    expect(MARK_LABEL).toEqual({
+      verified: "verified by code",
+      not_checkable: "code could not check this",
+      no_support: "code checked and found no support",
+      withheld: "withheld: it stated a number code did not compute",
+    });
+    const findings = [ai("verified", "proven"), ai("no_support"), ai("not_checkable"), finding({})];
+    expect(untickedAi(findings)).toBe(2);
+    expect(severityGroups(findings).reduce((n, g) => n + g.count, 0)).toBe(2);
+  });
+
+  it("gives the checks-run card passed, flagged and not run with reasons, adding up to everything planned", () => {
+    const notRun = [{ title: "Outliers in age", reason: "fewer than 20 distinct values" }];
+    expect(checksRun({ passed: 40, flagged: 6, notRun })).toEqual({
+      total: 47,
+      passed: 40,
+      flagged: 6,
+      notRun,
+    });
   });
 });

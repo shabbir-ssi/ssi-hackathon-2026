@@ -240,6 +240,9 @@ const HANDLERS: Record<string, (s: LiveState, e: LiveEvent) => void> = {
   "finding.rejected": onFinding,
   "report.grounded": onGrounded,
   "run.finished": onFinished,
+  // System 1 steps show in the activity feed with their band; the stage tracker follows the model calls.
+  "system1.judged": () => undefined,
+  "system1.fallback": () => undefined,
 };
 
 /** The event types the live view listens for (EventSource needs each named event). */

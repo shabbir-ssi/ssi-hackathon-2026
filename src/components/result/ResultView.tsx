@@ -3,50 +3,59 @@ import { Tabs, type Tab } from "@/components/ui/Tabs";
 import { PACKS } from "@/packs";
 import type { AuditResult } from "@/server/workflows/audit";
 import { AgentsPanel } from "./AgentsPanel";
+import { AnalysisPanel } from "./AnalysisPanel";
 import { AuditFlow } from "./AuditFlow";
-import { CubePanel } from "./CubePanel";
 import { DomainChip } from "./DomainChip";
-import { EvalsPanel } from "./EvalsPanel";
 import { FailureMessage } from "./FailureMessage";
 import { auditFlow, flowSummary } from "./flow-data";
 import { FindingsPanel } from "./FindingsPanel";
-import { GuardrailsPanel } from "./GuardrailsPanel";
 import { LiveProgress } from "./LiveProgress";
-import { MethodsPanel } from "./MethodsPanel";
-import { RisksPanel } from "./RisksPanel";
 import { ResultHeading } from "./ResultHeading";
 import { SummaryCards } from "./SummaryCards";
+import { TrustPanel } from "./TrustPanel";
 import type { ResultData } from "./types";
-import { UsagePanel } from "./UsagePanel";
 
-/** The result screen: headline, summary cards, the audit flow and the nine panels (spec §5.6). */
+/**
+ * The result screen (spec §5.6, AC-57): headline, the domain chip, the summary strip and exactly five panels:
+ * Findings, Analysis, Ask, Agents and Trust.
+ */
 type Run = Extract<ResultData["source"], { kind: "run" }> | null;
+
+export const PANELS = ["Findings", "Analysis", "Ask", "Agents", "Trust"] as const;
+
+function agentGraph(data: ResultData, audit: AuditResult) {
+  const nodes = auditFlow(data.steps, audit);
+  return (
+    <AuditFlow
+      nodes={nodes}
+      summary={flowSummary(nodes)}
+      elapsedMs={data.elapsedMs}
+      costUsd={data.costUsd}
+      tokens={data.steps.reduce((n, s) => n + s.tokensIn + s.tokensOut, 0)}
+    />
+  );
+}
 
 function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
   const target =
     data.source.kind === "run" ? { uploadId: data.source.uploadId } : { sampleId: data.source.sampleId };
   const suggestions = [...audit.report.questions, ...data.packQuestions].slice(0, 6);
+  const exportHref = run ? `/api/runs/${run.runId}/export` : null;
   return [
     {
       id: "findings",
       label: "Findings",
       count: audit.findings.filter((f) => f.status === "proven").length,
-      content: (
-        <FindingsPanel findings={audit.findings} exportHref={run ? `/api/runs/${run.runId}/export` : null} />
-      ),
+      content: <FindingsPanel audit={audit} exportHref={exportHref} />,
     },
-    { id: "cube", label: "Data cube", content: <CubePanel cube={audit.cube} /> },
+    { id: "analysis", label: "Analysis", content: <AnalysisPanel audit={audit} /> },
     { id: "ask", label: "Ask", content: <AskPanel target={target} suggestions={suggestions} /> },
     {
       id: "agents",
       label: "Agents",
-      content: <AgentsPanel steps={data.steps} rationale={audit.plan.rationale} />,
+      content: <AgentsPanel steps={data.steps} costUsd={data.costUsd} graph={agentGraph(data, audit)} />,
     },
-    { id: "methods", label: "Formulas & methods", content: <MethodsPanel audit={audit} /> },
-    { id: "guardrails", label: "Guardrails", content: <GuardrailsPanel audit={audit} /> },
-    { id: "evals", label: "Evals & rubric", content: <EvalsPanel evals={data.evals} /> },
-    { id: "usage", label: "AI usage", content: <UsagePanel data={data} /> },
-    { id: "risks", label: "Risks & limits", content: <RisksPanel audit={audit} /> },
+    { id: "trust", label: "Trust", content: <TrustPanel audit={audit} evals={data.evals} /> },
   ];
 }
 
@@ -75,13 +84,21 @@ function liveView(data: ResultData, run: Run) {
   );
 }
 
+function usageOf(data: ResultData) {
+  const calls = data.steps.filter((s) => s.model);
+  return {
+    elapsedMs: data.elapsedMs,
+    costUsd: data.costUsd,
+    tokens: calls.reduce((n, s) => n + s.tokensIn + s.tokensOut, 0),
+  };
+}
+
 export function ResultView({ data }: { data: ResultData }) {
   const run = data.source.kind === "run" ? data.source : null;
   const live = liveView(data, run);
   if (live !== undefined) return live;
   if (!data.audit) return <NotFinished error={data.error} spentUsd={data.costUsd} />;
   const audit = data.audit;
-  const nodes = auditFlow(data.steps, audit);
   return (
     <div className="space-y-3">
       <ResultHeading
@@ -96,14 +113,7 @@ export function ResultView({ data }: { data: ResultData }) {
         headline={audit.report.headline}
         summary={audit.report.summary}
       />
-      <SummaryCards audit={audit} />
-      <AuditFlow
-        nodes={nodes}
-        summary={flowSummary(nodes)}
-        elapsedMs={data.elapsedMs}
-        costUsd={data.costUsd}
-        tokens={data.steps.reduce((n, s) => n + s.tokensIn + s.tokensOut, 0)}
-      />
+      <SummaryCards audit={audit} usage={usageOf(data)} />
       <Tabs tabs={buildTabs(data, audit, run)} />
     </div>
   );

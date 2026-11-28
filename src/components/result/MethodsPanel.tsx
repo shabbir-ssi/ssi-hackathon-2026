@@ -59,13 +59,11 @@ export function MethodsPanel({ audit }: { audit: AuditResult }) {
             { key: "title", label: "Check" },
             { key: "tool", label: "Tool" },
             { key: "hits", label: "Hits", numeric: true },
-            { key: "kind", label: "Chosen by" },
           ]}
           rows={calls.map((c) => ({
             title: c.title,
             tool: c.tool,
             hits: c.hits,
-            kind: c.mandatory ? "always" : "orchestrator",
           }))}
         />
       </Card>

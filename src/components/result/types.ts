@@ -18,6 +18,9 @@ export interface StepRow {
   error?: string;
   /** The agent's validated output, pretty-printed and capped. */
   output?: OutputPreview;
+  /** System 1 steps only: the band of the judgement used, and whether Claude answered instead of Jev. */
+  band?: string;
+  byClaude?: boolean;
 }
 
 export interface EvalSummary {

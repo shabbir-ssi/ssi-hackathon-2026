@@ -8,6 +8,7 @@ import {
   withFailure,
   type LiveEvent,
 } from "./live-state";
+import { feedItem } from "./live-feed";
 
 let seq = 0;
 const at = (s: number) => new Date(Date.UTC(2026, 10, 27, 12, 0, s)).toISOString();
@@ -244,5 +245,55 @@ describe("live state", () => {
     expect(withFailure(partial, undefined, at(99))).toBe(partial);
     const ended = run([ev("run.finished", "workflow", { ok: false, error: "first" })]);
     expect(withFailure(ended, "second", at(99))).toBe(ended);
+  });
+});
+
+describe("who did each step (T-58, AC-58)", () => {
+  const usage = (model: string) => ({
+    usage: { model, tokensIn: 900, tokensOut: 200, costUsd: 0.01, ms: 1500 },
+  });
+
+  it("badges Haiku, Sonnet and code steps, and gives an escalation to Sonnet its own line", () => {
+    expect(feedItem(call("skeptic"))?.who).toBe("haiku");
+    const analyst = ev(
+      "run.step.finished",
+      "ai_analyst",
+      { ok: true, tier: "strong" },
+      usage("claude-sonnet"),
+    );
+    expect(feedItem(analyst)).toMatchObject({ who: "sonnet", tone: "model" });
+    expect(feedItem(analyst)?.text).not.toContain("escalated");
+    const escalation = ev(
+      "run.step.finished",
+      "skeptic",
+      { ok: true, tier: "strong", attempt: 3 },
+      usage("claude-sonnet"),
+    );
+    expect(feedItem(escalation)).toMatchObject({ who: "sonnet", tone: "warn" });
+    expect(feedItem(escalation)?.text).toContain("escalated to Sonnet");
+    expect(feedItem(ev("cube.built", "cube_builder", { attempt: 1, problems: [] }))?.who).toBe("code");
+  });
+
+  it("badges System 1 steps with their band, and says when Claude answered instead", () => {
+    const judged = ev("system1.judged", "system1:column", {
+      job: "column",
+      judgements: [{ band: "act", source: "jev", probability: 0.91 }],
+    });
+    expect(feedItem(judged)).toMatchObject({ who: "system1", text: "System 1 · Column · act" });
+    const byClaude = ev("system1.judged", "system1:domain", {
+      job: "domain",
+      judgements: [{ band: "review", source: "claude" }],
+    });
+    expect(feedItem(byClaude)?.text).toBe("System 1 · Domain · review · answered by Claude");
+    const fallback = ev("system1.fallback", "system1:route", { job: "route", trigger: "timeout" });
+    expect(feedItem(fallback)).toMatchObject({
+      who: "system1",
+      text: "System 1 · Route · answered by Claude (timeout)",
+    });
+  });
+
+  it("keeps System 1 events out of the stage tracker", () => {
+    const state = run([ev("system1.judged", "system1:column", { judgements: [] }), call("semantic_typer")]);
+    expect(state.counters.calls).toBe(1);
   });
 });
