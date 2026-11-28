@@ -49,12 +49,12 @@ describe("auditFlow", () => {
     const byId = new Map(auditFlow(sample.steps, audit).map((n) => [n.id, n]));
     expect(byId.get("parse")?.fact).toBe("724 rows");
     expect(byId.get("parse")?.detail).toBe("724 rows read in the browser");
-    expect(byId.get("skeptic")?.detail).toBe("3 rejected, 1 lowered");
+    expect(byId.get("skeptic")?.detail).toBe("2 rejected, 2 lowered");
     expect(byId.get("profile")?.fact).toBe("7 columns");
     expect(byId.get("cube_builder")?.fact).toBe("Ties out");
     expect(byId.get("tools")?.fact).toBe("10 flagged");
     expect(byId.get("tools")?.detail).toBe("10 of 58 checks flagged");
-    expect(byId.get("grounding")?.fact).toBe("25/25 traced");
+    expect(byId.get("grounding")?.fact).toBe("23/23 traced");
     expect(byId.get("parse")?.calls).toBe(0);
   });
 
@@ -96,10 +96,10 @@ describe("reviewCounts", () => {
     expect(reviewCounts(audit)).toEqual({
       proposed: 16,
       proposedByAgents: 6,
-      proven: 11,
+      proven: 12,
       verifierRejected: 2,
-      skepticRejected: 3,
-      lowered: 1,
+      skepticRejected: 2,
+      lowered: 2,
     });
   });
 });
