@@ -77,3 +77,21 @@ test("focus is visible", async ({ page, browserName }) => {
   const outline = await page.evaluate(() => getComputedStyle(document.activeElement as Element).outlineStyle);
   expect(outline).not.toBe("none");
 });
+
+test("at 375 px a tooltip opens on tap and stays inside the viewport", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Tap needs a touch device; the desktop project covers hover and focus");
+  await page.goto("/runs/gl-journal");
+  const width = page.viewportSize()?.width ?? 0;
+  for (const name of ["About the Audit tab", "About the domain", "About high severity"]) {
+    await page.getByRole("button", { name }).tap();
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toBeVisible();
+    const box = await tip.boundingBox();
+    expect(box, name).not.toBeNull();
+    expect(box?.x ?? -1, name).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0), name).toBeLessThanOrEqual(width);
+    await page.getByRole("heading", { level: 2 }).tap();
+    await expect(tip).toHaveCount(0);
+  }
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
