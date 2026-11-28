@@ -5,7 +5,29 @@ import type { Cell, Column, Dataset, SemanticType } from "../dataset/types";
 // Letters only on either side count as part of the word, so snake_case headers (health_condition) still match.
 const SPECIAL_HEADER =
   /(^|[^a-z])(ethnic(ity)?|race|religio(n|us)|belief|health|medical|disab(led|ility)|sexual|sexuality|orientation|union|political|biometric|genetic)([^a-z]|$)/i;
-const NAME_HEADER = /(^|[\s_-])(name|first|last|surname|forename|full[\s_-]?name|contact)([\s_-]|$)/i;
+// A person's name: "name" or a personal-name word as a whole token, or "first"/"last"/"contact" as the whole header.
+const NAME_HEADER =
+  /(^|[\s_-])(name|surname|forename|(full|first|last|given|family|contact)[\s_-]?name)([\s_-]|$)|^(first|last|contact)$/i;
+// Names of things are never personal data (account, product, department names stay readable).
+const THING_NAME =
+  /(^|[\s_-])(account|product|item|sku|company|business|organi[sz]ation|brand|store|shop|branch|department|dept|team|project|category|region|file|sheet|table|column|field|plan|campaign|ledger|bank|warehouse|site|location|country|city)([\s_-]|$)/i;
+// A party's name (customer, supplier) is a person's only when its values read as people's names.
+const PARTY_NAME = /(^|[\s_-])(customer|client|vendor|supplier|merchant|buyer|payee)([\s_-]|$)/i;
+const PERSON_VALUE = /^[A-Z][a-z'’-]+( [A-Z][a-z'’.-]+){1,2}$/;
+const BUSINESS_WORD =
+  /\b(ltd|limited|inc|llc|llp|plc|gmbh|co|corp|corporation|company|group|holdings|partners|trading|traders|services|supplies|solutions|systems|industries|logistics|foods|retail|media|labs|works|studio|enterprises|international|global|bank|store|shop)\b/i;
+
+function looksLikePeople(values: readonly Cell[]): boolean {
+  const texts = values.filter((v): v is string => typeof v === "string" && v.trim() !== "").map((v) => v.trim());
+  if (texts.length === 0) return false;
+  const people = texts.filter((t) => PERSON_VALUE.test(t) && !BUSINESS_WORD.test(t)).length;
+  return people / texts.length >= DETECT_SHARE;
+}
+
+function isPersonName(header: string, values: readonly Cell[]): boolean {
+  if (!NAME_HEADER.test(header) || THING_NAME.test(header)) return false;
+  return PARTY_NAME.test(header) ? looksLikePeople(values) : true;
+}
 const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 const PHONE = /^\+?[\d\s().-]{7,20}$/;
 const DETECT_SHARE = 0.8;
@@ -53,7 +75,7 @@ export function classifyColumn(column: Column, values: Cell[]): Column {
     return { ...column, semantic: "special", specialCategory: true, masked: true };
   const byValue = column.physical === "date" ? undefined : detectByValues(values);
   if (byValue) return { ...column, semantic: byValue, masked: true };
-  if (column.physical === "string" && NAME_HEADER.test(column.header))
+  if (column.physical === "string" && isPersonName(column.header, values))
     return { ...column, semantic: "name", masked: true };
   return column;
 }

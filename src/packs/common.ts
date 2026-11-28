@@ -39,11 +39,18 @@ export const benfordCheck = (amountRole: string): PackCheck => ({
   args: (c) => ({ table: table(c), column: c.map[amountRole] }),
 });
 
-export const outlierCheck = (title: string, valueRole: string): PackCheck => ({
+/**
+ * The modified z-score on one role's column. With `groupRole` mapped, each value is scored against its own
+ * group's values (a unit price against the same product's prices); without it, against the whole column.
+ */
+export const outlierCheck = (title: string, valueRole: string, groupRole?: string): PackCheck => ({
   title,
   tool: "modified_z",
   needs: [valueRole],
-  args: (c) => ({ table: table(c), column: c.map[valueRole] }),
+  args: (c) => {
+    const group = groupRole ? c.map[groupRole] : undefined;
+    return { table: table(c), column: c.map[valueRole], ...(group ? { group } : {}) };
+  },
 });
 
 export const ruleCheck = (

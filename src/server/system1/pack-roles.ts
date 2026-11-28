@@ -40,6 +40,7 @@ export const PACK_ROLES: Record<S1Pack, PackRoles> = {
       { id: "order", label: "order number", description: "order number" },
       { id: "customer", label: "customer", description: "customer name or id" },
       { id: "order_date", label: "order date", description: "the date the order was placed" },
+      { id: "product", label: "product", description: "the product or item sold, by name or code" },
       { id: "quantity", label: "quantity", description: "units ordered" },
       { id: "unit_price", label: "unit price", description: "price per unit" },
       { id: "amount", label: "line amount", description: "revenue for the line, not a price or a discount" },

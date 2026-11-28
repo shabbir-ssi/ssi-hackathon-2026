@@ -177,6 +177,28 @@ describe("statistics tools", () => {
     ),
   );
 
+  it("scores a price against its own product's prices with group", () => {
+    // Desks cost 420 and chairs 18; one chair keyed ten times too high (180) is only unusual for a chair.
+    const rows: Cell[][] = [
+      ...repeat(12, ["desk", 420]),
+      ...repeat(11, ["chair", 18]),
+      ["chair", 180],
+      ["lamp", 999],
+    ];
+    const prices = dataset(table("o", ["product", "unit_price"], rows));
+    const grouped = runTool(prices, "modified_z", { table: "o", column: "unit_price", group: "product" });
+    expect(grouped.hits.map((h) => h.row)).toEqual([23]);
+    // Desks all cost the same (nothing to score); the lamp group has one value.
+    expect(grouped.measures).toMatchObject({ groups: 3, tested: 1 });
+  });
+
+  it("scores a mostly-zero column by its MeanAD form", () => {
+    const discounts: Cell[][] = [...repeat(20, [0]), ...repeat(6, [0.05]), [0.1], [0.75]];
+    const d2 = dataset(table("o", ["discount"], discounts));
+    const result = runTool(d2, "modified_z", { table: "o", column: "discount" });
+    expect(result.hits.map((h) => h.value)).toEqual([0.75]);
+  });
+
   it("flags the outlier row with both outlier rules", () => {
     expect(runTool(d, "modified_z", { table: "m", column: "spend" }).hits.map((h) => h.row)).toEqual([10]);
     expect(runTool(d, "tukey_fences", { table: "m", column: "spend" }).hits.map((h) => h.row)).toEqual([10]);

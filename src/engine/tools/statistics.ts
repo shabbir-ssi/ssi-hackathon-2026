@@ -50,11 +50,48 @@ function outlierTool(
   };
 }
 
-export const modifiedZ = outlierTool(
-  "modified_z",
-  modifiedZTest,
-  "0.6745·(x − median) / MAD; flag |M| > 3.5 (n ≥ 10, MAD > 0)",
-);
+const groupedArgs = columnArg.extend({ group: z.string().min(1).optional() });
+
+/** Row groups by the value of a category column (rows with an empty group value are left out). */
+function groupsOf(table: Table, group: string, points: { row: number; value: number }[]) {
+  const keys = findColumn(table, group).values;
+  const groups = new Map<string, { row: number; value: number }[]>();
+  for (const p of points) {
+    const key = keys[p.row];
+    if (key === null || key === undefined || key === "") continue;
+    const list = groups.get(String(key)) ?? [];
+    list.push(p);
+    groups.set(String(key), list);
+  }
+  return [...groups.values()];
+}
+
+const SCORE_RULE = "0.6745·(x − median) / MAD (MeanAD form when MAD = 0); flag |M| > 3.5 (n ≥ 10)";
+
+/**
+ * The modified z-score; with `group`, each value is scored against its own group's median and spread (a unit
+ * price against the same product's prices). Groups under 10 values are not scored.
+ */
+export const modifiedZ: Tool<z.infer<typeof groupedArgs>> = {
+  name: "modified_z",
+  family: "statistics",
+  rule: SCORE_RULE,
+  args: groupedArgs,
+  run(dataset, args) {
+    if (!args.group) return outlierTool("modified_z", modifiedZTest, SCORE_RULE).run(dataset, args);
+    const ref = column(dataset, args);
+    const groups = groupsOf(ref.table, args.group, numericRows(ref.values));
+    const scored = groups.map((g) => ({ g, result: modifiedZTest(g.map((p) => p.value)) }));
+    const tested = scored.filter((s) => s.result.applicable);
+    if (tested.length === 0) return notApplicable(`no ${args.group} group has 10 values that differ`);
+    const hits = tested.flatMap(({ g, result }) =>
+      result.applicable
+        ? result.flagged.map((i) => hitAt(ref, g[i]?.row ?? 0, `outlier within its ${args.group} by |M| > 3.5`))
+        : [],
+    );
+    return output(hits, { groups: groups.length, tested: tested.length, threshold: "|M| > 3.5" });
+  },
+};
 export const tukeyFences = outlierTool(
   "tukey_fences",
   tukeyTest,

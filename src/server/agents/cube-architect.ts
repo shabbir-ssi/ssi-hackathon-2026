@@ -19,7 +19,7 @@ export const cubeArchitect = defineAgent<ArchitectInput, CubeDefinition>({
   system: system(`Design a data cube for the named table, following Kimball dimensional modelling.
 - grain: the comma-separated column ids that identify exactly one row (they must be unique together).
 - factType: transaction, periodic_snapshot (balances or headcount at points in time), accumulating_snapshot (one row per process with stage dates) or entity (one row per thing).
-- dimensions: columns to group by (categories, dates, people's departments) – at most 6, never personal names, emails or special-category columns.
+- dimensions: columns to group by (categories, dates, people's departments) – at most 6, never masked columns (people's names, emails) or special-category columns. Customer, account and product names are business dimensions: use them.
 - measures: numeric columns with agg and additivity. Balances, headcount and stock levels are semi_additive with semiAdditiveRollup period_end. Rates, prices, percentages and averages are non_additive. Counts and amounts are additive.
 - metrics: ratios rebuilt from measure names, e.g. formula "won / (won + lost)" with parts ["won","lost"].
 - groupingSets: lists of dimension names, always including [] for the grand total; at most 8 sets, at most 3 names each.
