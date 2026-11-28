@@ -14,7 +14,7 @@ import { notApplicable, output, type Tool } from "./types";
 import { shapeOf } from "./views";
 
 /**
- * Structure tools (spec §10.5), run on every file: columns that say nothing, placeholders standing in for
+ * Structure tools (spec §5.9.8), run on every file: columns that say nothing, placeholders standing in for
  * "missing", one record entered under two ids, numbers missing from an integer key, and no date column.
  */
 

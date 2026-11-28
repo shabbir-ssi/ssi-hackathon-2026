@@ -36,7 +36,7 @@ export interface PackRun {
 const missingFor = (needs: readonly string[], c: PackContext) => needs.filter((n) => !c.map[n]);
 
 /**
- * Runs whatever the table allows (spec §10.6, AC-47): a pack the AI chose is never refused. A check whose
+ * Runs whatever the table allows (spec §5.3 Roles, AC-27): a pack the AI chose is never refused. A check whose
  * columns are absent is listed as not run. A metric is also listed when a required column is absent, because
  * metric formulas rely on the pack's required columns without naming them.
  */

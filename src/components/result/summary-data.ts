@@ -20,7 +20,7 @@ const GROUPS: { id: SeverityGroupId; label: string; severities: Severity[] }[] =
 
 const ORDER: Severity[] = ["security", "critical", "high", "medium", "low", "observation"];
 
-/** A proven finding always carries a severity; an AI result without the tick carries none (spec §10.2). */
+/** A proven finding always carries a severity; an AI result without the tick carries none (spec §5.3). */
 export type ProvenFinding = Finding & { severity: Severity };
 
 export const proven = (findings: Finding[]) =>

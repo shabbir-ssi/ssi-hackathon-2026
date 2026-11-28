@@ -8,7 +8,7 @@ import { severityOf } from "./severity";
 import { verify, type ToolCall } from "./verifier";
 
 /**
- * What the AI analyst says looks wrong (spec §10.2, AC-40). Every statement becomes a result and none is
+ * What the AI analyst says looks wrong (spec §5.3, AC-20). Every statement becomes a result and none is
  * hidden. Code runs the catalogue call the AI attached, when it can: hits give the tick ("verified", from
  * AI); a valid call with no hits is "no_support", shown with the call code ran; no call, an unknown tool or
  * column, or invalid arguments is "not_checkable" with the reason. Only ticked results get a severity.

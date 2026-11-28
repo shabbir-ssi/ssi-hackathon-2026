@@ -13,7 +13,7 @@ import { auditReplies, type AnalystScript, type AuditScript } from "./audit-repl
 import { recordedModels, type Responder } from "./recorded";
 
 /**
- * The HR snapshot fixture audited end to end with recorded agents (spec §10.9, AC-44). The recorded analyst
+ * The HR snapshot fixture audited end to end with recorded agents (spec §5.9.11, AC-25). The recorded analyst
  * says what a reader of that file would: the domain, the outcome and protected columns, the age rule from
  * `expected.json`, one claim code finds no support for, one no call can test, and a note on the unlabelled
  * score scales.
@@ -34,7 +34,7 @@ export const SNAPSHOT_CUBE: CubeDefinition = {
   privacy: { minGroupSize: 5 },
 };
 
-/** §10.9: the results code finds on its own, as findings per tool. Nothing else may carry a code tick. */
+/** §5.9.11: the results code finds on its own, as findings per tool. Nothing else may carry a code tick. */
 export const SNAPSHOT_TICKED: Partial<Record<ToolName, number>> = {
   conditional_constant: 1,
   noise_column: 3,

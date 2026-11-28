@@ -5,7 +5,7 @@ import { severityOf, type Severity } from "./severity";
 const out = (hits: number) => ({ applicable: true, hits: [], measures: { hits } });
 const at = (tool: ToolName, hits: number, rows = 1000) => severityOf({ tool, output: out(hits), rows });
 
-/** The Severity column of each table in spec §10.5. */
+/** The Severity column of each table in spec §5.9 (rubric §5.9.6). */
 const DEFAULTS: Record<(typeof DISCOVERY_TOOLS)[number], Severity> = {
   constant_column: "low",
   hidden_nulls: "medium",

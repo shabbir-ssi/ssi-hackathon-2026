@@ -13,7 +13,7 @@ import type { Prepared } from "./audit-prepare";
 import type { StagedDeps } from "./audit-system1";
 
 /**
- * Stage 6 (spec §10.8): the Reporter writes with placeholders, code fills them, and the grounding check
+ * Stage 6 (spec §5.3): the Reporter writes with placeholders, code fills them, and the grounding check
  * traces every number left in the prose. A report that still holds an untraced number after one rewrite is
  * withheld.
  */
@@ -23,7 +23,7 @@ export interface GroundedReport {
   headline: string;
   summary: string;
   questions: string[];
-  /** What code checked and found in order. Absent on results stored before Amendment A1. */
+  /** What code checked and found in order. Absent on results stored by earlier builds. */
   cleanBill?: string;
   /** What the analysis block shows, in at most 120 words. Absent on older results. */
   analysis?: string;

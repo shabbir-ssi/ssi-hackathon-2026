@@ -6,7 +6,7 @@ import type { ToolName, ToolOutput } from "./types";
 import { shapeOf } from "./views";
 
 /**
- * The tool calls of an audit, planned by code (spec §10.2): every check runs on every eligible column,
+ * The tool calls of an audit, planned by code (spec §5.9.8): every check runs on every eligible column,
  * whatever a model says. No model picks a call.
  */
 /** A call factory with its own numbering, so ids are stable for the same dataset. */
@@ -26,7 +26,7 @@ export function packCalls(
 }
 
 /**
- * Full coverage (spec §10.5, AC-38): one call for every deterministic tool on every eligible column, key and
+ * Full coverage (spec §5.9.8, AC-12): one call for every deterministic tool on every eligible column, key and
  * column pair, planned by code. Nothing is cut by position: what cannot be planned is listed with its reason.
  * Tools that need a rule or a role a file cannot supply by itself (`consistency`, `cross_field_rule`,
  * `foreign_key`, `cycle_detection`, `ols`, `fisher_exact`, the HR tools) come from packs and the AI analyst;
@@ -264,7 +264,7 @@ function rateCalls(call: Planner["call"], roles: OutcomeRoles, groups: string[])
   ];
 }
 
-/** The outcome checks (spec §10.5), planned once the outcome role is confirmed. */
+/** The outcome checks (spec §5.9.8), planned once the outcome role is confirmed. */
 export function outcomeCalls(dataset: Dataset, roles: OutcomeRoles): CheckPlan {
   const table = dataset.tables.find((t) => t.id === roles.table);
   const { outcome } = roles;

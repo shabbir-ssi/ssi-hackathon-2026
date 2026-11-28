@@ -17,7 +17,7 @@ import type { Applicability } from "./audit-claims";
 import { confirmedVerdicts } from "./audit-skeptic";
 
 /**
- * Stage 5 (spec §10.8): the specialists interpret the ticked findings, the Skeptic challenges what code
+ * Stage 5 (spec §5.3): the specialists interpret the ticked findings, the Skeptic challenges what code
  * found on its own, and code builds the analysis block. The three run together and none changes a claim.
  */
 const RANK: (Severity | undefined)[] = ["critical", "security", "high", "medium", "low", "observation"];

@@ -35,7 +35,7 @@ export const STATISTICS_TOOLS = [
 
 export const HR_TOOLS = ["impact_ratio", "pay_gap"] as const;
 
-/** Amendment A1 (spec §10.5): structure, relationship, outlier, outcome and time checks run on every file. */
+/** Spec §5.9.8: structure, relationship, outlier, outcome and time checks run on every file. */
 export const STRUCTURE_TOOLS = [
   "constant_column",
   "hidden_nulls",

@@ -15,7 +15,7 @@ import type { AuditDeps, Prepared } from "./audit-prepare";
 import type { DomainVerdict } from "./domain";
 
 /**
- * The AI analyst's side of the audit (spec §10.2, §10.7): one call in stage 3, then in stage 4 code checks
+ * The AI analyst's side of the audit (spec §5.2, §5.3): one call in stage 3, then in stage 4 code checks
  * each finding it stated and grounds every sentence it wrote. Nothing it said is dropped: each result is
  * kept with the mark code gave it.
  */

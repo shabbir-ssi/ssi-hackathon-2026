@@ -13,7 +13,7 @@ import {
 } from "./shared";
 
 /**
- * Relationship defects (spec §10.5, AC-36): a category decided by a cut point, two one-to-one columns, a
+ * Relationship defects (spec §5.9.8, AC-10): a category decided by a cut point, two one-to-one columns, a
  * gap that is fixed inside one category only, a column of uniform noise, and a collinear pair. Every file
  * shares the same base staff columns, none of which trips any relationship tool; the clean twin replaces
  * the planted relationship with an ordinary, noisy one. Scored on every call the audit plans.

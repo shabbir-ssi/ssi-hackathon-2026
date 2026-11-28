@@ -54,7 +54,7 @@ import type { S1Judgement } from "../system1/types";
 export { attemptCounter } from "./audit-recorder";
 
 /**
- * The audit (spec §5.3, staged by §10.8): a pure pipeline over injected dependencies, wrapped in a durable
+ * The audit (spec §5.3): a pure pipeline over injected dependencies, wrapped in a durable
  * workflow step. Work that does not depend on other work starts together; code plans and runs every check.
  */
 export interface AuditResult {
@@ -70,12 +70,12 @@ export interface AuditResult {
   plan: {
     /** The interpreters that ran. */
     specialists: string[];
-    /** The retired Orchestrator's words on results stored before Amendment A1; empty since. */
+    /** The retired Orchestrator's words on results stored by earlier builds; empty now. */
     rationale: string;
     /**
      * The calls worth a row each: flagged, not applicable, and all of the pack's. A wide file plans thousands,
      * so the rest are counted in `byTool` (results stored before that field list every call here).
-     * `mandatory` is always true since Amendment A1: no model picks a call.
+     * `mandatory` is always true: no model picks a call.
      */
     calls: PlanCall[];
     /** One row per tool over every planned call. `coverage` stays the source of truth for counts. */
@@ -84,7 +84,7 @@ export interface AuditResult {
   /** Code-found findings (ids f1…) and the AI analyst's results (ids a1…), each with its mark. */
   findings: Finding[];
   report: GroundedReport;
-  /** Amendment A1 (§10.8). Optional so results stored before it still load and render. */
+  /** Optional so results stored by earlier builds still load and render. */
   domainVerdict?: DomainVerdict;
   roles?: RoleReading[];
   coverage?: Coverage;
@@ -235,7 +235,7 @@ async function persist(
     result.findings.map((f) => ({
       kind: f.kind,
       tool: f.tool,
-      // The column is not nullable; an unticked AI result carries no severity (AC-41).
+      // The column is not nullable; an unticked AI result carries no severity (AC-22).
       severity: f.severity ?? "none",
       status: f.status,
       reason: f.reason,

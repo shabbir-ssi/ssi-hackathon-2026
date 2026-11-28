@@ -6,7 +6,7 @@ import { PACK_IDS } from "@/packs/types";
 import { data, defineAgent, system } from "./agent";
 
 /**
- * The AI analyst (spec §10.7): its reading of the data is the spine of the audit. It gives the domain, the
+ * The AI analyst (spec §5.2): its reading of the data is the spine of the audit. It gives the domain, the
  * column roles, what looks wrong (each with the catalogue call that would test it, when one exists) and
  * notes no call can test. Everything it says is shown; code checks what it can and adds the tick.
  */

@@ -39,7 +39,7 @@ const happyPath = () => [
   ev("dataset.profiled", "profiler", { tables: 1, cardTokens: 900, withheld: 0 }),
   call("cube_architect"),
   ev("cube.built", "cube_builder", { attempt: 1, problems: [], dimensions: 3, measures: 2 }),
-  // Amendment A1: code plans and runs every check (no orchestrator), and the AI analyst reads the file.
+  // Code plans and runs every check (no orchestrator), and the AI analyst reads the file.
   ev("audit.planned", "tools", { specialists: ["domain", "integrity"], extraCalls: 0, checks: 18 }),
   call("ai_analyst"),
   ev("finding.verified", "verifier", {

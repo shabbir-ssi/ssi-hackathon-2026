@@ -5,7 +5,7 @@ import { SEVERITIES, severityOf, type Severity } from "./severity";
 import { isMeasureOnly, verify, type ToolCall } from "./verifier";
 
 /**
- * Findings (spec §5.3, §10.2). Code runs every check; each call with hits becomes a finding whose claim code
+ * Findings (spec §5.3). Code runs every check; each call with hits becomes a finding whose claim code
  * writes from the tool's fixed message, re-run by the verifier and given a severity by the rubric. Results
  * the AI analyst states are findings too (`origin: "ai"`, built in ai-findings.ts): always kept, and marked
  * by what code made of them.
@@ -25,7 +25,7 @@ export interface Fix {
   detail?: string;
 }
 
-/** How a result is shown (§10.2): only `verified` carries the green tick. */
+/** How a result is shown (§5.3): only `verified` carries the green tick. */
 export const MARKS = ["verified", "not_checkable", "no_support", "withheld"] as const;
 export type Mark = (typeof MARKS)[number];
 
@@ -48,7 +48,7 @@ export interface Finding {
   where: string[];
   resultHash?: string;
   measures?: ToolOutput["measures"];
-  /** Amendment A1 (§10.8), all optional so results stored before it still load. */
+  /** All optional so results stored by earlier builds still load. */
   origin?: "code" | "ai";
   mark?: Mark;
   /** The call code ran for an AI finding. */
@@ -73,7 +73,7 @@ export function kindOf(tool: ToolName): FindingKind {
   return severityOf({ tool, output: PROBE, rows: 1 }) === "observation" ? "pattern" : "error";
 }
 
-/** `spearman_bh` feeds `noise_column`, `collinear_pair` and the analysis block (§10.5); it is not a finding. */
+/** `spearman_bh` feeds `noise_column`, `collinear_pair` and the analysis block (§5.9.3); it is not a finding. */
 export const ANALYSIS_ONLY: readonly ToolName[] = ["spearman_bh"];
 
 export interface CodeInput {

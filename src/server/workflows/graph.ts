@@ -1,5 +1,5 @@
 /**
- * The agent graph (spec §5.3, staged by §10.8). The README diagram and the in-app Agents panel are both
+ * The agent graph (spec §5.3). The README diagram and the in-app Agents panel are both
  * generated from this list, so they cannot drift from what the workflows run.
  */
 export interface GraphNode {
