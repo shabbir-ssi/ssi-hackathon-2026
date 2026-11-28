@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Finding } from "@/engine/verify/findings";
-import { checkCounts, findingFamily, severityGroups, share, topFindings } from "./summary-data";
+import { checkCounts, findingFamily, planCounts, severityGroups, share, topFindings } from "./summary-data";
 
 let seq = 0;
 const finding = (over: Partial<Finding>): Finding => {
@@ -77,6 +77,19 @@ describe("checkCounts and share", () => {
         { hits: 1, mandatory: false },
       ]),
     ).toEqual({ run: 3, flagged: 2, mandatory: 2 });
+  });
+
+  it("counts a whole plan from its per-tool totals, and from its calls on a result stored before them", () => {
+    const calls = [
+      { hits: 3, mandatory: true },
+      { hits: 0, mandatory: true },
+    ];
+    const byTool = [
+      { tool: "validity", planned: 1200, flagged: 1, notRun: 1 },
+      { tool: "outliers", planned: 34, flagged: 0, notRun: 0 },
+    ];
+    expect(planCounts({ calls, byTool })).toEqual({ run: 1234, flagged: 1, mandatory: 1234 });
+    expect(planCounts({ calls })).toEqual({ run: 2, flagged: 1, mandatory: 2 });
   });
 
   it("returns a percentage and is safe for an empty whole", () => {

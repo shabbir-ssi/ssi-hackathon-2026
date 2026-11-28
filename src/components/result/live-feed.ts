@@ -11,7 +11,8 @@ export { modelName };
  * stage. Numbers are copied or counted from event data; nothing is estimated.
  */
 export type FeedTone = "neutral" | "model" | "good" | "warn" | "bad";
-export type FeedIcon = "call" | "data" | "cube" | "plan" | "finding" | "check" | "cross" | "flag" | "done";
+export type FeedIcon =
+  "call" | "data" | "cube" | "plan" | "finding" | "check" | "cross" | "flag" | "done" | "pause";
 
 export interface FeedItem {
   seq: number;
@@ -43,6 +44,7 @@ const titleOf = (data: Record<string, unknown>) =>
 
 type Line = Omit<FeedItem, "seq" | "timestamp" | "detail">;
 type Labels = Record<string, string>;
+const packName = (id: unknown, labels: Labels) => labels[str(id)] ?? humanize(str(id));
 
 /** Usage figures for a call line: failed attempts cost money too, so they show them the same way. */
 function usageParts(e: LiveEvent): string[] {
@@ -136,15 +138,26 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
     tone: "warn",
     text: "Column meanings skipped — the audit continues on the column types",
   }),
-  "domain.classified": (e, labels) => ({
-    icon: "data",
-    tone: "neutral",
-    text: `Domain: ${labels[str(e.data.pack)] ?? humanize(str(e.data.pack))} (${num(e.data.confidence).toFixed(2)})`,
+  "domain.classified": (e, labels) => {
+    const confidence = num(e.data.confidence).toFixed(2);
+    if (e.data.askUser !== true)
+      return {
+        icon: "data",
+        tone: "neutral",
+        text: `Domain: ${packName(e.data.pack, labels)} (${confidence})`,
+      };
+    const guess = packName(e.data.suggested ?? e.data.pack, labels);
+    return { icon: "data", tone: "neutral", text: `Domain unclear — best guess ${guess} (${confidence})` };
+  },
+  "domain.needs_choice": () => ({
+    icon: "pause",
+    tone: "warn",
+    text: "Paused: choose the kind of data to continue",
   }),
   "domain.overridden": (e, labels) => ({
     icon: "data",
     tone: "neutral",
-    text: `Domain set by you: ${labels[str(e.data.pack)] ?? humanize(str(e.data.pack))}`,
+    text: `Domain set by you: ${packName(e.data.pack, labels)}`,
   }),
   "cube.built": cubeLine,
   "cube.rejected": cubeLine,
@@ -156,10 +169,13 @@ const LINES: Record<string, (e: LiveEvent, labels: Labels) => Line> = {
   "run.finished": finishedLine,
 };
 
-/** One feed line for an event, or null for a type the live view does not show. */
+/**
+ * One feed line for an event, or null for a type the live view does not show. The end of a run that paused
+ * for the user's choice adds nothing to the "Paused" line before it, so it has no line of its own.
+ */
 export function feedItem(event: LiveEvent, packLabels: Labels = {}): FeedItem | null {
   const line = LINES[event.type];
-  if (!line) return null;
+  if (!line || event.data.needsDomain === true) return null;
   const detail = eventDetail(event, packLabels);
   return { seq: event.seq, timestamp: event.timestamp, ...line(event, packLabels), detail };
 }
@@ -171,10 +187,10 @@ const DOING: Record<string, string> = {
   domain_classifier: "is deciding what kind of data this is",
   cube_architect: "is designing the data cube",
   cube_builder: "is building the cube and tying it out to the source",
-  orchestrator: "is planning which checks to run",
-  tools: "are running the planned checks",
-  specialist: "are reviewing the check results",
+  tools: "are running every check",
+  ai_analyst: "is reading the data and saying what looks wrong",
   verifier: "is re-running each proposed finding to verify it",
+  specialist: "are explaining the verified findings",
   skeptic: "is challenging the verified findings",
   reporter: "is writing the summary",
   grounding: "is tracing every number in the summary back to code",
@@ -190,6 +206,7 @@ export function nowSentence(stage: Stage, state: LiveState): string {
 /** The one line screen readers hear: it changes only when the stage or the outcome changes. */
 export function liveSummary(state: LiveState, active: number): string {
   if (state.outcome.kind === "done") return "Audit complete. Opening the result.";
+  if (state.outcome.kind === "paused") return "Paused: choose the kind of data to continue.";
   if (state.outcome.kind === "failed") return `Audit stopped: ${failureText(state.outcome.message).summary}`;
   const stage = STAGES[active];
   if (!stage) return "All stages done. Saving the result.";

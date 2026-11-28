@@ -21,5 +21,5 @@ export function getPack(id: string): Pack {
 }
 
 export { packSignal, mapRoles, missingRoles } from "./roles";
-export { runPack, type PackRun } from "./run";
+export { runPack, runPackAvailable, type PackRun } from "./run";
 export { PACK_IDS, type Pack, type PackId } from "./types";

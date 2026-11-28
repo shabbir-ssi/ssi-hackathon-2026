@@ -6,6 +6,7 @@ import { createCaller } from "@/server/ai/provider";
 import { RunBudget } from "@/server/budget/run-budget";
 import { auditPipeline } from "@/server/workflows/audit";
 import { auditReplies, PAYABLES_CUBE } from "./harness/audit-replies";
+import { auditSnapshot, loadSnapshot } from "./harness/hr-snapshot-audit";
 import { recordedModels } from "./harness/recorded";
 import { writeResult } from "./record";
 
@@ -31,7 +32,28 @@ async function audit() {
   return { hash: result.profile.hash, accepted };
 }
 
+/**
+ * T-44 (AC-44, second half): the HR snapshot audited 5 times gives identical code-found finding sets, the
+ * same marks on the AI's results, and the same coverage and analysis blocks.
+ */
+async function auditHrSnapshot() {
+  const { dataset, expected } = await loadSnapshot();
+  const { result } = await auditSnapshot(dataset, expected);
+  const codeFound = result.findings
+    .filter((f) => f.origin === "code")
+    .map((f) => `${f.id}:${f.tool}:${f.hits}:${f.resultHash}:${f.claim}`);
+  const ai = result.findings.filter((f) => f.origin === "ai").map((f) => `${f.id}:${f.mark}:${f.hits}`);
+  return {
+    hash: result.profile.hash,
+    codeFound,
+    ai,
+    coverage: JSON.stringify(result.coverage),
+    analysis: JSON.stringify(result.analysis),
+  };
+}
+
 let summary = "";
+let snapshotSummary = "";
 
 describe("determinism", () => {
   it(`gives identical results over ${RUNS} audits`, async () => {
@@ -42,13 +64,28 @@ describe("determinism", () => {
     for (const run of runs) expect(run).toEqual(first);
     expect(first?.accepted.length).toBeGreaterThan(0);
   });
+
+  it(`gives identical code-found findings over ${RUNS} audits of the HR snapshot`, async () => {
+    const runs = [];
+    for (let i = 0; i < RUNS; i += 1) runs.push(await auditHrSnapshot());
+    const [first] = runs;
+    const sets = new Set(runs.map((r) => r.codeFound.join("|"))).size;
+    snapshotSummary = `${RUNS} audits: ${new Set(runs.map((r) => r.hash)).size} fact-sheet hash, ${sets} code-found finding set (${first?.codeFound.length ?? 0} findings), ${new Set(runs.map((r) => r.ai.join("|"))).size} set of AI marks`;
+    for (const run of runs) expect(run).toEqual(first);
+    expect(first?.codeFound.length).toBeGreaterThan(0);
+    expect(first?.ai.length).toBeGreaterThan(0);
+  });
 });
 
 afterAll(() => {
+  const snapshotPassed = snapshotSummary.includes(": 1 fact-sheet hash, 1 code-found finding set");
   writeResult({
     suite: "determinism",
-    passed: summary.includes(": 1 fact-sheet hash, 1 accepted"),
-    summary,
-    cases: [{ name: "payables", passed: true, detail: summary }],
+    passed: summary.includes(": 1 fact-sheet hash, 1 accepted") && snapshotPassed,
+    summary: `${summary}; HR snapshot, ${snapshotSummary}`,
+    cases: [
+      { name: "payables", passed: true, detail: summary },
+      { name: "hr-snapshot", passed: snapshotPassed, detail: snapshotSummary },
+    ],
   });
 });

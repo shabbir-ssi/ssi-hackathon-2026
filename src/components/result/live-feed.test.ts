@@ -41,6 +41,19 @@ describe("feed lines", () => {
     );
   });
 
+  it("names the best guess of an unsure domain, pauses, and gives the paused run's end no line", () => {
+    const unsure = { pack: "generic", suggested: "projects", confidence: 0.4, askUser: true };
+    expect(text(ev("domain.classified", "domain_classifier", unsure), { projects: "Projects" })).toBe(
+      "Domain unclear — best guess Projects (0.40)",
+    );
+    expect(feedItem(ev("domain.needs_choice", "workflow", { suggested: "projects" }))).toMatchObject({
+      icon: "pause",
+      tone: "warn",
+      text: "Paused: choose the kind of data to continue",
+    });
+    expect(feedItem(ev("run.finished", "workflow", { ok: true, needsDomain: true }))).toBeNull();
+  });
+
   it("describes the profile and the cube", () => {
     expect(text(ev("dataset.profiled", "profiler", { tables: 2, cardTokens: 1200, withheld: 1 }))).toBe(
       "Profiled 2 tables — data card 1,200 tokens, 1 column withheld",

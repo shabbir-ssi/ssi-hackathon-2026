@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { AuditResult } from "@/server/workflows/audit";
 import { profileTotals } from "./flow-data";
 import {
-  checkCounts,
+  planCounts,
   findingFamily,
   proven,
   severityGroupOf,
@@ -158,8 +158,9 @@ function DataCard({ audit }: { audit: AuditResult }) {
   );
 }
 
-function ChecksCard({ calls }: { calls: AuditResult["plan"]["calls"] }) {
-  const c = checkCounts(calls);
+function ChecksCard({ plan }: { plan: AuditResult["plan"] }) {
+  const c = planCounts(plan);
+  const calls = plan.calls;
   return (
     <MiniCard label="Checks run" aside={`${c.mandatory} required`}>
       <Figure>
@@ -222,7 +223,7 @@ export function SummaryCards({ audit }: { audit: AuditResult }) {
       <SeverityCard findings={audit.findings} />
       <TopFindingsCard findings={audit.findings} />
       <DataCard audit={audit} />
-      <ChecksCard calls={audit.plan.calls} />
+      <ChecksCard plan={audit.plan} />
       <TracedCard report={audit.report} />
     </div>
   );

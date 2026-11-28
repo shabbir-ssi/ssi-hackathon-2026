@@ -34,6 +34,31 @@ export function sample(r: Random, from: number, to: number, k: number): number[]
   return [...chosen].sort((a, b) => a - b);
 }
 
+/** A standard normal draw (Box–Muller). */
+export const normal = (r: Random) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+
+export const round = (value: number, decimals = 0) => Math.round(value * 10 ** decimals) / 10 ** decimals;
+
+/** The items in a random order (Fisher–Yates). */
+export function shuffle<T>(r: Random, items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = int(r, 0, i);
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
+}
+
+/**
+ * `n` values spread evenly over [lo, hi] in a random order: one draw from each of n equal slices. Uniform
+ * noise by construction, so a detector is scored on finding it, not on the 5% of honest uniform samples a
+ * KS test rejects by design.
+ */
+export function evenSpread(r: Random, n: number, [lo, hi]: [number, number], decimals = 2): number[] {
+  const slices = Array.from({ length: n }, (_, i) => round(lo + ((i + r()) / n) * (hi - lo), decimals));
+  return shuffle(r, slices);
+}
+
 export const isoDate = (r: Random, year = 2026) =>
   `${year}-${String(int(r, 1, 12)).padStart(2, "0")}-${String(int(r, 1, 28)).padStart(2, "0")}`;
 

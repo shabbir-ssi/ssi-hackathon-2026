@@ -2,6 +2,7 @@ import "server-only";
 import type { ResultData, StepRow } from "@/components/result/types";
 import { getPack, type PackId } from "@/packs";
 import type { AuditResult } from "../../workflows/audit";
+import type { DomainQuestion } from "../../workflows/domain";
 import { budgetState } from "../../budget/budget";
 import { loadEvalSuites } from "../../cache/evals";
 import type { Db } from "../client";
@@ -49,6 +50,7 @@ export async function loadRunResult(database: Db, runId: string): Promise<Result
     ...(run.status === "failed"
       ? { error: redact((run.report as { error?: string } | null)?.error ?? "the audit failed") }
       : {}),
+    ...(run.status === "needs_domain" ? { domainQuestion: run.report as DomainQuestion } : {}),
     steps: stepRows(steps),
     costUsd: Number(run.costUsd),
     startedAt: run.createdAt.toISOString(),

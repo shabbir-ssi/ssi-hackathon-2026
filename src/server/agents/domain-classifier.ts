@@ -3,7 +3,7 @@ import { z } from "zod";
 import { PACK_IDS } from "@/packs/types";
 import { data, defineAgent, system } from "./agent";
 
-/** Picks the business domain (pack). Code then checks the pack's required columns; below 0.6 → Generic. */
+/** A fast first pick of the business domain (pack), so the cube design can start. The AI analyst gives the verdict (§10.6). */
 export const domainChoiceSchema = z.strictObject({
   pack: z.enum(PACK_IDS),
   confidence: z.number().min(0).max(1),

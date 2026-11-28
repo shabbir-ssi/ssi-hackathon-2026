@@ -1,5 +1,6 @@
 import type { AuditResult } from "@/server/workflows/audit";
 import { NODES, type GraphNode } from "@/server/workflows/graph";
+import { planCounts } from "./summary-data";
 import type { StepRow } from "./types";
 
 /**
@@ -55,7 +56,8 @@ export function profileTotals(audit: AuditResult) {
   };
 }
 
-const flaggedCalls = (audit: AuditResult) => audit.plan.calls.filter((c) => c.hits > 0).length;
+const flaggedCalls = (audit: AuditResult) => planCounts(audit.plan).flagged;
+const aiResults = (audit: AuditResult) => audit.findings.filter((f) => f.origin === "ai").length;
 
 /** One fact per node from code results only: a short form for the strip and, where it differs, the full one. */
 type Fact = [short: string, full?: string];
@@ -80,13 +82,13 @@ const FACTS: Record<string, (audit: AuditResult) => Fact> = {
   cube_architect: (a) => [plural(a.cube.attempts.length, "design")],
   cube_builder: (a) =>
     a.cube.status === "built" ? ["Ties out", "Built and tied out to the source"] : ["Did not tie out"],
-  orchestrator: (a) => [
-    plural(a.plan.calls.length, "check"),
-    `${plural(a.plan.calls.length, "check")} planned`,
-  ],
   tools: (a) => [
     `${flaggedCalls(a)} flagged`,
-    `${flaggedCalls(a)} of ${plural(a.plan.calls.length, "check")} flagged`,
+    `${flaggedCalls(a)} of ${plural(planCounts(a.plan).run, "check")} flagged`,
+  ],
+  ai_analyst: (a) => [
+    `${aiResults(a)} stated`,
+    `${plural(aiResults(a), "finding")} stated, each checked by code`,
   ],
   specialist: (a) => [
     `${reviewCounts(a).proposedByAgents} proposed`,

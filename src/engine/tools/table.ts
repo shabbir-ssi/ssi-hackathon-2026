@@ -50,6 +50,23 @@ export function hitAt(ref: ColumnRef, row: number, detail: string): Hit {
   };
 }
 
+/** A hit about a whole column rather than one cell. */
+export function columnHit(ref: ColumnRef, detail: string): Hit {
+  return {
+    table: ref.table.id,
+    where: `${ref.table.id}.${ref.column.header}`,
+    column: ref.column.id,
+    detail,
+  };
+}
+
+export const pairArg = tableArg.extend({ a: z.string().min(1), b: z.string().min(1) });
+
+/** A hit about two columns together. */
+export function pairHit(a: ColumnRef, b: ColumnRef, detail: string): Hit {
+  return { table: a.table.id, where: `${a.table.id}.${a.column.header} ~ ${b.column.header}`, detail };
+}
+
 /** Numeric cells with their row numbers (non-numbers skipped). */
 export function numericRows(values: readonly Cell[]): { row: number; value: number }[] {
   return values.flatMap((v, row) => (typeof v === "number" && Number.isFinite(v) ? [{ row, value: v }] : []));

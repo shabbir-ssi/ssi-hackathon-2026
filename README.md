@@ -53,32 +53,35 @@ exact check before anything is shown. Rejected proposals stay visible, struck th
 
 Twelve agents with distinct roles hand work to each other inside one durable **Vercel Workflow**. The workflow
 (our code) runs every handoff, and between any two agents **code checks the work** before it moves on. Agents
-also check each other: the skeptic challenges the specialists, and the arbiter settles the two keys.
+also check each other: the skeptic challenges the findings, and the arbiter settles the two keys.
 
 ```mermaid
 flowchart LR
   subgraph WF["Vercel Workflow: runs every handoff (durable, code)"]
     direction LR
     T(["Semantic typer"]) -->|"column meanings"| M["Mask kept on<br/>personal columns"]
-    M --> C(["Domain classifier"])
-    C -->|"pack + confidence"| R["Required columns<br/>present?"]
-    R --> A(["Cube architect"])
+    C(["Domain classifier"]) -->|"first pick"| M
+    M --> A(["Cube architect"])
     A -->|"cube design"| B["Build + tie-out"]
     B -.->|"rejected, with reasons<br/>(2 attempts)"| A
-    B --> O(["Orchestrator<br/>plans the review"])
-    O -->|"specialists + checks"| K["Catalogue tools<br/>run the checks"]
-    K --> S(["Specialists ×4"])
-    S -->|"proposed findings"| V["Verifier re-runs<br/>every finding"]
+    M --> K["Code runs every<br/>catalogue check"]
+    M --> N(["AI analyst"])
+    N -->|"domain, roles,<br/>findings, notes"| V["Verifier runs each<br/>check: tick or reason"]
+    K -->|"flagged checks"| V
+    B --> V
+    V --> S(["Specialists ×3<br/>interpret"])
     V --> X(["Skeptic"])
-    X -->|"lower or reject only"| P(["Reporter"])
+    S -->|"meaning + fix"| P(["Reporter"])
+    X -->|"lower or reject only"| P
     P -->|"text with placeholders"| G["Grounding fills<br/>every number"]
     G -.->|"untraced number:<br/>1 retry, then withheld"| P
   end
 ```
 
-Rounded boxes are agents (Vercel AI SDK calls); square boxes are code. The **orchestrator** agent plans the
-review half — which specialists run and which extra catalogue checks are worth it — but cannot add a check, skip
-the pack's own checks or touch a number. Ask follows the same pattern: question guard → two keys in parallel →
+Rounded boxes are agents (Vercel AI SDK calls); square boxes are code. Code plans and runs every check, so no
+model decides whether a check runs. The **AI analyst** leads with its reading of the file (the domain, the
+column roles, what looks wrong) and everything it says is shown: code runs the check it names and adds a tick
+when the check confirms it. The code checks, the AI analyst and the cube design start together. Ask follows the same pattern: question guard → two keys in parallel →
 comparator → arbiter only when they disagree → answer writer → grounding. Every handoff is visible in the app:
 the animated flow on each result and the Agents tab list each step's model, time, tokens, cost and retries.
 
@@ -168,27 +171,31 @@ flowchart LR
   parse["Parse + safety (browser)"]
   semantic_typer(["Semantic typer · fast"])
   profile["Profiler + data card"]
-  domain_classifier(["Domain classifier · fast"])
+  domain_classifier(["Domain classifier (first pick) · fast"])
   cube_architect(["Cube architect · strong"])
   cube_builder["Cube builder + tie-out"]
-  orchestrator(["Orchestrator (plans the review) · strong"])
-  tools["Catalogue tools"]
-  specialist(["Specialists (domain, integrity, formula, statistics) · fast"])
-  verifier["Verifier"]
+  tools["Every catalogue check + analysis"]
+  ai_analyst(["AI analyst (domain, roles, findings, notes) · strong"])
+  verifier["Verifier (ticks what code confirms)"]
+  specialist(["Specialists (interpret: domain, integrity, statistics) · fast"])
   skeptic(["Skeptic · fast"])
   reporter(["Reporter · strong"])
   grounding["Grounding check"]
   parse --> semantic_typer
+  parse --> domain_classifier
   semantic_typer --> profile
-  profile --> domain_classifier
-  domain_classifier --> cube_architect
+  domain_classifier --> profile
+  profile --> cube_architect
+  profile --> tools
+  profile --> ai_analyst
   cube_architect --> cube_builder
   cube_builder --> cube_architect
-  cube_builder --> orchestrator
-  orchestrator --> tools
-  tools --> specialist
-  specialist --> verifier
+  tools --> verifier
+  ai_analyst --> verifier
+  cube_builder --> verifier
+  verifier --> specialist
   verifier --> skeptic
+  specialist --> reporter
   skeptic --> reporter
   reporter --> grounding
 ```
@@ -226,11 +233,11 @@ work to code that checks it before the next step.
 | # | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|---|
 | 1 | Semantic typer | Audit | fast | Labels what each column measures: money, percent, hours, ids, dates | Personal and special-category columns keep their mask |
-| 2 | Domain classifier | Audit | fast | Picks the business domain with a confidence and reasons | Required columns must exist; below 0.6 → generic and you choose |
+| 2 | Domain classifier | Audit | fast | Makes a fast first pick of the business domain, with a confidence and reasons, so work can start | The AI analyst gives the domain; when the first pick is below 0.6 or Generic the audit pauses before any paid stage and you choose |
 | 3 | Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; 2 attempts with feedback |
-| 4 | Orchestrator (plans the review) | Audit | strong | Chooses the specialists and extra checks for this file | Catalogue checks only; the pack's own checks always run |
-| 5 | Specialists | Audit | fast | Domain, integrity, formula and statistics reviewers propose findings | The verifier re-runs every proposed check |
-| 6 | Skeptic | Audit | fast | Challenges proven findings like a senior auditor | May only lower a severity or reject, always with a reason |
+| 4 | AI analyst | Audit | strong | Gives the domain, the column roles, what looks wrong (with the check that would test it) and notes | Code runs each check it names: a tick when confirmed, shown unticked with the reason when not; an untraced number is withheld |
+| 5 | Specialists | Audit | fast | Domain, integrity and statistics interpreters say what each verified finding means and suggest a fix | Claims are written by code; a meaning with an untraced number is withheld; fixes come from a fixed list |
+| 6 | Skeptic | Audit | fast | Challenges the findings code found, with their measures, like a senior auditor | May only lower a severity or reject, always with a reason |
 | 7 | Reporter | Audit | strong | Writes the summary with `{{placeholders}}` for every number | Grounding check: an untraced number blocks the report |
 | 8 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen and value linker run first |
 | 9 | Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics | Executed by code; compared with key 2 |

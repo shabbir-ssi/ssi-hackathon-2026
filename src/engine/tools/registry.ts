@@ -8,6 +8,7 @@ import {
   injectionScan,
   keyUniqueness,
 } from "../detectors/integrity";
+import { arithmeticIdentity, conditionalConstant } from "../detectors/discovery";
 import { crossFieldRule } from "../detectors/rules";
 import {
   errorValues,
@@ -18,18 +19,22 @@ import {
 } from "../detectors/spreadsheet";
 import { aggregationMismatch, totalsTieOut } from "../detectors/totals";
 import { impactRatio, payGap } from "./hr";
+import { classBalance, groupRates, targetLeakage } from "./outcome";
 import { completeness, consistency, currency, uniqueness, validity } from "./quality";
+import { collinearPair, functionalDependency, noiseColumn, thresholdDependency } from "./relationships";
 import {
   benford,
   fisherExactTool,
   mannKendall,
   modifiedZ,
   ols,
+  outliers,
   pettitt,
   spearmanBh,
   theilSen,
   tukeyFences,
 } from "./statistics";
+import { constantColumn, duplicateIgnoringId, hiddenNulls, idGaps, timeAxis } from "./structure";
 import { TOOL_NAMES, type Tool, type ToolName, type ToolOutput } from "./types";
 
 /**
@@ -72,6 +77,21 @@ const ALL: Tool<unknown>[] = [
   register(benford),
   register(impactRatio),
   register(payGap),
+  register(constantColumn),
+  register(hiddenNulls),
+  register(duplicateIgnoringId),
+  register(idGaps),
+  register(functionalDependency),
+  register(thresholdDependency),
+  register(conditionalConstant),
+  register(arithmeticIdentity),
+  register(noiseColumn),
+  register(collinearPair),
+  register(outliers),
+  register(classBalance),
+  register(groupRates),
+  register(targetLeakage),
+  register(timeAxis),
 ];
 
 export const TOOLS: ReadonlyMap<ToolName, Tool<unknown>> = new Map(ALL.map((t) => [t.name, t]));

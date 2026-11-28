@@ -16,8 +16,27 @@ const valueText = (v: AuditResult["metrics"][number]["value"]) =>
           .map(([k, n]) => `${k}: ${display(n)}`)
           .join(" · ");
 
+/** Every planned call counted per tool. Results stored before `byTool` list each call below instead. */
+function ToolTotals({ totals }: { totals: NonNullable<AuditResult["plan"]["byTool"]> }) {
+  return (
+    <Card title="Checks by tool">
+      <Table
+        caption="Checks by tool"
+        columns={[
+          { key: "tool", label: "Tool" },
+          { key: "planned", label: "Planned", numeric: true },
+          { key: "flagged", label: "Flagged", numeric: true },
+          { key: "notRun", label: "Not run", numeric: true },
+        ]}
+        rows={totals.map((t) => ({ ...t }))}
+      />
+    </Card>
+  );
+}
+
 export function MethodsPanel({ audit }: { audit: AuditResult }) {
-  const tools = [...new Set(audit.plan.calls.map((c) => c.tool))] as ToolName[];
+  const { byTool, calls } = audit.plan;
+  const tools = [...new Set([...(byTool ?? []), ...calls].map((c) => c.tool))] as ToolName[];
   return (
     <div className="space-y-4">
       <Card title={`${audit.domain.label} metrics`}>
@@ -32,7 +51,8 @@ export function MethodsPanel({ audit }: { audit: AuditResult }) {
           empty="This pack has no metrics for this file."
         />
       </Card>
-      <Card title="Checks that ran">
+      {byTool ? <ToolTotals totals={byTool} /> : null}
+      <Card title={byTool ? "Checks that flagged, did not apply, or belong to the pack" : "Checks that ran"}>
         <Table
           caption="Checks"
           columns={[
@@ -41,7 +61,7 @@ export function MethodsPanel({ audit }: { audit: AuditResult }) {
             { key: "hits", label: "Hits", numeric: true },
             { key: "kind", label: "Chosen by" },
           ]}
-          rows={audit.plan.calls.map((c) => ({
+          rows={calls.map((c) => ({
             title: c.title,
             tool: c.tool,
             hits: c.hits,

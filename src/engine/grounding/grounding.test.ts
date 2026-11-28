@@ -41,4 +41,21 @@ describe("grounding", () => {
     expect(result).toMatchObject({ ok: true, numbers: 1, traced: 1 });
     expect(ground("Totals were 1,250, then 3.", { a: 1250 }).untraced).toEqual(["3"]);
   });
+
+  /** T-41 (AC-41): an AI text may use only the placeholders it was offered. */
+  it("lets an AI text carry only its own placeholder, as a count or as a word", () => {
+    expect(ground("{{hits}} ages look too low.", { hits: 9 })).toMatchObject({
+      ok: true,
+      text: "9 ages look too low.",
+    });
+    // Code measured nothing for an unchecked statement, so the placeholder reads as a word, not a number.
+    expect(ground("{{hits}} ages look too low.", { hits: "some" })).toMatchObject({
+      ok: true,
+      text: "some ages look too low.",
+      numbers: 0,
+    });
+    const borrowed = ground("{{hits}} of {{count.findings}} findings are about age.", { hits: 9 });
+    expect(borrowed).toMatchObject({ ok: false, untraced: ["{{count.findings}}"] });
+    expect(ground("About 1 in 3 ages look too low.", { hits: 9 }).untraced).toEqual(["1", "3"]);
+  });
 });

@@ -1,4 +1,5 @@
-import { mad, median, quantile } from "./basic";
+import { mad, median, quantile, quantileSorted } from "./basic";
+import { skewness } from "./shape";
 
 /** Outlier rules (spec §5.9.3). Each returns `applicable: false` with a reason instead of guessing. */
 export type OutlierResult =
@@ -30,4 +31,46 @@ export function tukeyFences(values: readonly number[]): OutlierResult {
   const high = q3 + 1.5 * (q3 - q1);
   const flagged = values.flatMap((v, i) => (v < low || v > high ? [i] : []));
   return { applicable: true, method, threshold: `outside [${low}, ${high}]`, flagged };
+}
+
+/** Under this many distinct values a column is a scale or a category, not a measure with outliers. */
+export const MIN_DISTINCT = 20;
+const FAR_OUT = 3;
+
+const SCALES: { method: string; fits: (skew: number, min: number) => boolean; to: (v: number) => number }[] =
+  [
+    { method: "fences on x", fits: (skew) => Math.abs(skew) <= 1, to: (v) => v },
+    { method: "fences on log(x)", fits: (_skew, min) => min > 0, to: Math.log },
+    { method: "fences on log(1 + x)", fits: (_skew, min) => min === 0, to: Math.log1p },
+  ];
+
+/** Far-out fences on a transformed scale: outside Q1 − 3·IQR or Q3 + 3·IQR. Scores are in IQRs past a fence. */
+function farFences(values: readonly number[], method: string): OutlierResult {
+  const sorted = Float64Array.from(values).sort();
+  const q1 = quantileSorted(sorted, 0.25);
+  const q3 = quantileSorted(sorted, 0.75);
+  const iqr = q3 - q1;
+  if (iqr === 0)
+    return { applicable: false, method, reason: "IQR is 0 (more than half the values are equal)" };
+  const low = q1 - FAR_OUT * iqr;
+  const high = q3 + FAR_OUT * iqr;
+  const scores = values.map((v) => (v < low ? (v - low) / iqr : v > high ? (v - high) / iqr : 0));
+  const flagged = scores.flatMap((s, i) => (s !== 0 ? [i] : []));
+  return { applicable: true, method, threshold: "outside Q1 − 3·IQR or Q3 + 3·IQR", flagged, scores };
+}
+
+/**
+ * Outliers with the method picked from the column's shape (spec §10.5): |skewness| ≤ 1 → far-out fences on
+ * x; skewed and all values > 0 → on log(x); skewed with zeros → on log(1 + x); otherwise the modified
+ * z-score. Not run under 10 values or under 20 distinct values.
+ */
+export function shapeOutliers(values: readonly number[]): OutlierResult {
+  const method = "outliers";
+  if (values.length < MIN_N) return { applicable: false, method, reason: `needs at least ${MIN_N} values` };
+  if (new Set(values).size < MIN_DISTINCT)
+    return { applicable: false, method, reason: `fewer than ${MIN_DISTINCT} distinct values` };
+  const skew = skewness(values);
+  const min = values.reduce((least, v) => Math.min(least, v), Number.POSITIVE_INFINITY);
+  const scale = SCALES.find((s) => s.fits(skew, min));
+  return scale ? farFences(values.map(scale.to), scale.method) : modifiedZ(values);
 }

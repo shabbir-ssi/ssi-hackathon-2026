@@ -5,21 +5,18 @@ import { designCube, type DesignAttempt } from "@/engine/cube/design-loop";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { buildDataCard } from "@/engine/profile/card";
 import { buildFactSheet, type FactSheet } from "@/engine/profile/fact-sheet";
-import { optionalCalls } from "@/engine/tools/candidates";
-import type { ToolCall } from "@/engine/verify/verifier";
-import { getPack, PACKS, packSignal, runPack, type PackId, type PackRun } from "@/packs";
+import { getPack, PACKS, packSignal, runPackAvailable, type PackId, type PackRun } from "@/packs";
 import { headcountSnapshot } from "@/packs/hr/headcount";
 import { BudgetError } from "@/lib/errors";
 import type { Caller } from "../ai/provider";
 import { ask } from "../agents/agent";
 import { cubeArchitect } from "../agents/cube-architect";
 import { domainClassifier } from "../agents/domain-classifier";
-import { orchestrator, type AuditPlan } from "../agents/orchestrator";
 import { semanticTyper, type ColumnSemantics } from "../agents/semantic-typer";
 import type { EventType } from "../db/queries/events";
-import { decideDomain, overrideDomain, primaryTable, type DomainDecision } from "./domain";
+import { needsChoice, overrideDomain, primaryTable, type FirstPick } from "./domain";
 
-/** Audit steps 1–5 (spec §5.3): profile, classify, design and build the cube, plan. */
+/** Audit stages 1–3 (spec §10.8): profile, column meanings and the first domain pick, then the cube. */
 export interface AuditDeps {
   call: Caller;
   emit: (type: EventType, by: string, data?: Record<string, unknown>) => Promise<void>;
@@ -31,6 +28,19 @@ export interface Prepared {
   table: Table;
   sheet: FactSheet;
   card: string;
+}
+
+/**
+ * Runs independent pieces of a stage side by side and waits for all of them, so a failure in one never
+ * leaves another still writing events after the run has been marked failed. The first failure is rethrown.
+ */
+export async function together<T extends readonly unknown[]>(
+  tasks: readonly [...{ [K in keyof T]: Promise<T[K]> }],
+): Promise<T> {
+  const settled = await Promise.allSettled(tasks);
+  const failed = settled.find((s): s is PromiseRejectedResult => s.status === "rejected");
+  if (failed) throw failed.reason;
+  return settled.map((s) => (s.status === "fulfilled" ? s.value : undefined)) as unknown as T;
 }
 
 /** Applies the typer's business semantics to non-personal columns (personal columns keep their mask labels). */
@@ -66,36 +76,56 @@ async function typeColumns(deps: AuditDeps, raw: Dataset, card: string): Promise
   return applySemantics(raw, typing?.output ?? { columns: [] });
 }
 
-export async function prepare(deps: AuditDeps, raw: Dataset): Promise<Prepared> {
-  const first = buildDataCard(await buildFactSheet(raw));
-  const typed = await typeColumns(deps, raw, first.text);
+/** The Domain classifier's fast first pick (§10.6 step 1): it starts the cube design and decides nothing. */
+async function firstPick(deps: AuditDeps, card: string, table: Table): Promise<FirstPick> {
+  const signals = Object.fromEntries(
+    [...PACKS.values()].map((p) => [p.id, Math.round(packSignal(p, table) * 100) / 100]),
+  );
+  const packs = [...PACKS.values()].map((p) => ({ id: p.id, label: p.label, rowType: p.rowType }));
+  const { output } = await ask(deps.call, domainClassifier, { card, signals, packs });
+  return { pack: output.pack, confidence: output.confidence, reasons: output.reasons };
+}
+
+export interface Start {
+  ctx: Prepared;
+  /** Null when the user picked the domain. */
+  first: FirstPick | null;
+}
+
+/**
+ * Stages 1 and 2: profile, then the Semantic typer and the Domain classifier side by side. `live` is set by
+ * a run that stops to ask when the first pick is unsure or Generic (§9 #40), so the event can say it will.
+ */
+export async function prepare(
+  deps: AuditDeps,
+  raw: Dataset,
+  override?: PackId,
+  live = false,
+): Promise<Start> {
+  const draft = buildDataCard(await buildFactSheet(raw));
+  const rawTable = primaryTable(raw.tables);
+  if (!rawTable) throw new Error("the dataset has no tables");
+  // A pack picked by hand is refused before any model call when its required columns are missing (AC-21).
+  if (override) overrideDomain(override, rawTable);
+  const [typed, first] = await together<[Dataset, FirstPick | null]>([
+    typeColumns(deps, raw, draft.text),
+    override ? Promise.resolve(null) : firstPick(deps, draft.text, rawTable),
+  ]);
   const sheet = await buildFactSheet(typed);
   const card = buildDataCard(sheet);
-  const table = primaryTable(typed.tables);
-  if (!table) throw new Error("the dataset has no tables");
+  const table = primaryTable(typed.tables) ?? rawTable;
   await deps.emit("dataset.profiled", "profiler", {
     hash: sheet.hash,
     tables: typed.tables.length,
     cardTokens: card.tokens,
     withheld: card.withheld.length,
   });
-  return { dataset: typed, table, sheet, card: card.text };
-}
-
-export async function classify(deps: AuditDeps, ctx: Prepared, override?: PackId): Promise<DomainDecision> {
-  if (override) {
-    const decision = overrideDomain(override, ctx.table);
-    await deps.emit("domain.overridden", "user", { pack: decision.pack });
-    return decision;
-  }
-  const signals = Object.fromEntries(
-    [...PACKS.values()].map((p) => [p.id, Math.round(packSignal(p, ctx.table) * 100) / 100]),
-  );
-  const packs = [...PACKS.values()].map((p) => ({ id: p.id, label: p.label, rowType: p.rowType }));
-  const { output } = await ask(deps.call, domainClassifier, { card: ctx.card, signals, packs });
-  const decision = decideDomain(output, ctx.table);
-  await deps.emit("domain.classified", "domain_classifier", { ...decision });
-  return decision;
+  if (first) {
+    const askUser = live && needsChoice(first);
+    const data = { ...first, firstPick: true, ...(askUser ? { askUser, suggested: first.pack } : {}) };
+    await deps.emit("domain.classified", "domain_classifier", data);
+  } else await deps.emit("domain.overridden", "user", { pack: override });
+  return { ctx: { dataset: typed, table, sheet, card: card.text }, first };
 }
 
 export interface CubeResult {
@@ -109,6 +139,8 @@ export interface CubeResult {
 
 /** HR's derived monthly headcount snapshot: a fixed, code-defined cube (headcount is semi-additive). */
 function hrHeadcountCube(run: PackRun, ctx: Prepared, asOf: string): CubeResult["derived"] {
+  // Headcount is counted from hire dates; a snapshot file without one has no such cube.
+  if (run.pack !== "hr" || !run.map.hire_date) return undefined;
   const table = headcountSnapshot({ dataset: ctx.dataset, table: ctx.table, map: run.map, asOf });
   const definition: CubeDefinition = {
     table: table.id,
@@ -160,7 +192,7 @@ export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRu
       ...(built ? shape : {}),
     });
   }
-  const derived = run.pack === "hr" ? hrHeadcountCube(run, ctx, deps.asOf) : undefined;
+  const derived = hrHeadcountCube(run, ctx, deps.asOf);
   if (!outcome.ok)
     return { status: "failed", cells: [], attempts: outcome.attempts, reason: outcome.reason, derived };
   return {
@@ -172,36 +204,7 @@ export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRu
   };
 }
 
-export function packRunFor(ctx: Prepared, decision: DomainDecision, asOf: string): PackRun {
-  return runPack(getPack(decision.pack), ctx.dataset, ctx.table.id, asOf);
-}
-
-export interface PlannedCalls {
-  plan: AuditPlan;
-  optional: ToolCall[];
-}
-
-export async function planAudit(deps: AuditDeps, ctx: Prepared, cube: CubeResult): Promise<PlannedCalls> {
-  const optional = optionalCalls(ctx.dataset);
-  const cubeText = cube.definition
-    ? JSON.stringify({
-        grain: cube.definition.grain,
-        measures: cube.definition.measures.map((m) => m.name),
-        dimensions: cube.definition.dimensions.map((d) => d.name),
-      })
-    : "no cube";
-  const candidates = optional.map((c) => ({ id: c.id, tool: c.tool, title: c.title, family: c.tool }));
-  const { output } = await ask(deps.call, orchestrator, {
-    card: ctx.card,
-    cube: cubeText,
-    isSpreadsheet: (ctx.dataset.formulas?.length ?? 0) > 0,
-    candidates,
-  });
-  const known = new Set(optional.map((c) => c.id));
-  const plan = {
-    ...output,
-    extraCalls: output.extraCalls.filter((id) => known.has(id)),
-    specialists: [...new Set(["domain" as const, ...output.specialists])],
-  };
-  return { plan, optional };
+/** The pack's checks and metrics on this table; whatever lacks its columns is listed as not run (AC-47). */
+export function packRunFor(ctx: Prepared, pack: PackId, asOf: string): PackRun {
+  return runPackAvailable(getPack(pack), ctx.dataset, ctx.table.id, asOf);
 }

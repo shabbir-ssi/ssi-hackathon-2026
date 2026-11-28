@@ -25,8 +25,21 @@ const HIGH_BY_NATURE: ToolName[] = [
   "aggregation_mismatch",
   "impact_ratio",
   "cycle_detection",
+  "duplicate_ignoring_id",
+  "arithmetic_identity",
+  "target_leakage",
 ];
-const PRACTICE: ToolName[] = ["hardcoded_constant", "category_variants", "completeness"];
+const PRACTICE: ToolName[] = [
+  "hardcoded_constant",
+  "category_variants",
+  "completeness",
+  "constant_column",
+  "id_gaps",
+  "functional_dependency",
+  "threshold_dependency",
+  "class_balance",
+  "time_axis",
+];
 const STATISTICAL: ToolName[] = [
   "modified_z",
   "tukey_fences",
@@ -38,6 +51,10 @@ const STATISTICAL: ToolName[] = [
   "fisher_exact",
   "benford",
   "pay_gap",
+  "noise_column",
+  "collinear_pair",
+  "outliers",
+  "group_rates",
 ];
 const PRACTICE_RULES = new Set(["round", "period_end", "rare", "weekday"]);
 

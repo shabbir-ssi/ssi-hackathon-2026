@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Agent roles and their model settings (spec §5.2). Haiku-class ("fast") by default; the four roles where
+ * Agent roles and their model settings (spec §5.2). Haiku-class ("fast") by default; the roles where
  * reasoning quality decides the outcome use the strong model. Model ids come from MODEL_FAST / MODEL_STRONG.
  */
 export type Tier = "fast" | "strong";
@@ -11,7 +11,9 @@ export const AGENT_ROLES = [
   "semantic_typer",
   "domain_classifier",
   "cube_architect",
+  /** Retired from the audit by Amendment A1; kept so runs and samples stored before it still load. */
   "orchestrator",
+  "ai_analyst",
   "specialist",
   "skeptic",
   "reporter",
@@ -57,6 +59,7 @@ export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
   domain_classifier: fast(),
   cube_architect: strong(),
   orchestrator: strong(),
+  ai_analyst: strong(),
   specialist: fast(),
   skeptic: fast(),
   reporter: strong(),

@@ -80,4 +80,23 @@ describe("POST /api/runs", () => {
     expect((await getRun(database, body.runId)).workflowRunId).toBe("wrun_test");
     expect((await budgetState(database)).reserved).toBe(CAPS.audit);
   });
+
+  it("shows a run that stopped to ask the domain again at no cost, and starts a new run once a domain is chosen (§9 #38)", async () => {
+    const uploadId = await upload();
+    const paused = await createRun(database, uploadId, 0);
+    await updateRun(database, paused, { status: "needs_domain", report: { needsDomain: true } });
+    expect(await (await POST(authed(URL, json({ uploadId })))).json()).toEqual({
+      runId: paused,
+      reused: true,
+    });
+    expect(started).toHaveLength(0);
+
+    const res = await POST(authed(URL, json({ uploadId, domain: "payables" })));
+    const body = await res.json();
+    expect(body).toEqual({ runId: expect.any(String), reused: false });
+    expect(body.runId).not.toBe(paused);
+    expect(started).toEqual([[body.runId, "payables"]]);
+    expect((await getRun(database, body.runId)).domain).toBe("payables");
+    expect((await getRun(database, paused)).status).toBe("needs_domain");
+  });
 });

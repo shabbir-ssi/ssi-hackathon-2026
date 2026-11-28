@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import type { DomainQuestion } from "@/server/workflows/domain";
 import {
   activeIndex,
   applyEvent,
+  asQuestion,
   initialState,
   STAGES,
   stageStatuses,
   withFailure,
+  withPause,
   type LiveEvent,
 } from "./live-state";
 
@@ -36,11 +39,9 @@ const happyPath = () => [
   ev("domain.classified", "domain_classifier", { pack: "ap", confidence: 0.95 }),
   call("cube_architect"),
   ev("cube.built", "cube_builder", { attempt: 1, problems: [], dimensions: 3, measures: 2 }),
-  call("orchestrator"),
-  ev("audit.planned", "orchestrator", { specialists: ["domain", "integrity"], extraCalls: 2, checks: 18 }),
-  call("specialist"),
-  call("specialist"),
-  ev("finding.proposed", "domain specialist", { callId: "c1", kind: "error", title: "Duplicate payments" }),
+  // Amendment A1: code plans and runs every check (no orchestrator), and the AI analyst reads the file.
+  ev("audit.planned", "tools", { specialists: ["domain", "integrity"], extraCalls: 0, checks: 18 }),
+  call("ai_analyst"),
   ev("finding.verified", "verifier", {
     id: "f1",
     tool: "duplicate_rows",
@@ -53,6 +54,9 @@ const happyPath = () => [
     title: "Outliers",
     reason: "not reproduced",
   }),
+  // The specialists now interpret verified findings; they no longer propose any.
+  call("specialist"),
+  call("specialist"),
   call("skeptic"),
   call("reporter"),
   ev("report.grounded", "grounding", { ok: true, numbers: 3, traced: 3, round: 0 }),
@@ -74,14 +78,13 @@ describe("live state", () => {
       "cube_architect",
       "cube_architect",
       "cube_builder",
-      "orchestrator",
       "tools",
-      "specialist",
-      "specialist",
-      "specialist",
+      "ai_analyst",
       "verifier",
-      "skeptic",
-      "skeptic",
+      "specialist",
+      "specialist",
+      "specialist",
+      "specialist",
       "reporter",
       "grounding",
       null,
@@ -101,7 +104,7 @@ describe("live state", () => {
 
   it("counts model calls, tokens, cost, findings and checks", () => {
     const { counters } = run(happyPath());
-    expect(counters).toMatchObject({ calls: 8, tokens: 8 * 1240, proposed: 1, verified: 1, rejected: 1 });
+    expect(counters).toMatchObject({ calls: 8, tokens: 8 * 1240, proposed: 0, verified: 1, rejected: 1 });
     expect(counters.costUsd).toBeCloseTo(0.0016, 10);
     expect(counters).toMatchObject({ checks: 18, specialists: 2 });
   });
@@ -129,7 +132,7 @@ describe("live state", () => {
     const failed = run([
       call("cube_architect"),
       ev("cube.rejected", "cube_builder", { attempt: 1, problems: ["grain"] }),
-      call("orchestrator"),
+      call("ai_analyst"),
     ]);
     expect(statusOf(failed, "cube_builder")).toBe("failed");
     expect(failed.facts.cube_builder).toBe("1 rejected");
@@ -245,5 +248,59 @@ describe("live state", () => {
     expect(withFailure(partial, undefined, at(99))).toBe(partial);
     const ended = run([ev("run.finished", "workflow", { ok: false, error: "first" })]);
     expect(withFailure(ended, "second", at(99))).toBe(ended);
+  });
+});
+
+describe("a run paused for the user's choice of domain (§9 #38)", () => {
+  const question: DomainQuestion = {
+    suggested: "projects",
+    suggestedLabel: "Projects & timesheets",
+    confidence: 0.4,
+    reasons: ["has project and hours columns"],
+    missing: [],
+    options: [{ id: "projects", label: "Projects & timesheets", signal: 0.6, missing: [], runnable: true }],
+    spentUsd: 0.0051,
+  };
+  const upToClassifier = () => [
+    call("semantic_typer"),
+    ev("dataset.profiled", "profiler", { tables: 1 }),
+    call("domain_classifier"),
+    ev("domain.classified", "domain_classifier", { pack: "generic", askUser: true }),
+  ];
+
+  it("pauses with the question, keeps earlier stages done and every later stage waiting", () => {
+    const before = upToClassifier();
+    const pausing = ev("domain.needs_choice", "workflow", { ...question });
+    const state = run([...before, pausing, ev("run.finished", "workflow", { ok: true, needsDomain: true })]);
+    expect(state.outcome).toEqual({ kind: "paused", at: pausing.timestamp });
+    expect(state.question).toEqual(question);
+    expect(activeIndex(state)).toBe(-1);
+    expect(statusOf(state, "domain_classifier")).toBe("done");
+    expect(statusOf(state, "profile")).toBe("done");
+    const after = stageStatuses(state).slice(STAGES.findIndex((s) => s.id === "cube_architect"));
+    expect(after.every((s) => s === "waiting")).toBe(true);
+  });
+
+  it("pauses on run.finished with needsDomain even if the question event was missed", () => {
+    const state = run([...upToClassifier(), ev("run.finished", "workflow", { ok: true, needsDomain: true })]);
+    expect(state.outcome.kind).toBe("paused");
+    expect(state.question).toBeNull();
+  });
+
+  it("applies a pause the server already knows, and leaves an ended run alone", () => {
+    const partial = run(upToClassifier());
+    const shown = withPause(partial, question, at(99));
+    expect(shown.outcome).toEqual({ kind: "paused", at: at(99) });
+    expect(shown.question?.suggested).toBe("projects");
+    expect(withPause(partial, undefined, at(99))).toBe(partial);
+    const done = run([ev("run.finished", "workflow", { ok: true })]);
+    expect(withPause(done, question, at(99))).toBe(done);
+  });
+
+  it("ignores a needs_choice event whose data is not a question, but still pauses", () => {
+    const state = run([ev("domain.needs_choice", "workflow", { suggested: 3 })]);
+    expect(asQuestion({ suggested: 3 })).toBeNull();
+    expect(state.question).toBeNull();
+    expect(state.outcome.kind).toBe("paused");
   });
 });
