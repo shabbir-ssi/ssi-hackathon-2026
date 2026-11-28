@@ -5,7 +5,14 @@ import { CutOff, recordedModels, RECORDED_USAGE } from "../../../evals/harness/r
 import { RunBudget } from "../budget/run-budget";
 import { costUsd, gatewayCost, PRICES, worstCaseUsd } from "./prices";
 import { TOKEN_LIMIT } from "./models";
-import { createCaller, extractJson, inputTokens, withSchema, type CallRecord } from "./provider";
+import {
+  createCaller,
+  extractJson,
+  inputTokens,
+  withoutStrayClosers,
+  withSchema,
+  type CallRecord,
+} from "./provider";
 
 const schema = z.strictObject({ pack: z.string(), confidence: z.number() });
 const request = { role: "question_guard" as const, system: "classify", prompt: "<data>…</data>", schema };
@@ -19,6 +26,20 @@ describe("extractJson", () => {
   it("tolerates fences and prose, and refuses a reply with no complete object", () => {
     expect(extractJson('Here:\n```json\n{"ok": true}\n```')).toEqual({ ok: true });
     expect(() => extractJson('{"ok": tr')).toThrow("no JSON object");
+  });
+
+  it("drops a closing brace that closes nothing, as Haiku sent live after each typed-judge item", () => {
+    // The shape recorded on 2026-11-28 (hr-kestrel, stage 2): each item closed with "}}}" instead of "}}".
+    const item = (id: string) => `{"id":"${id}","answers":{"is_tenure":{"type":"noul","noul":0.02}}}}`;
+    const reply = `{"items":[${item("bonus")},${item("promoted")}]}`;
+    expect(extractJson(reply)).toEqual({
+      items: ["bonus", "promoted"].map((id) => ({
+        id,
+        answers: { is_tenure: { type: "noul", noul: 0.02 } },
+      })),
+    });
+    expect(withoutStrayClosers('{"a":"x } ] y"}]}')).toBe('{"a":"x } ] y"}');
+    expect(() => extractJson('{"a":[1,2}')).toThrow();
   });
 });
 

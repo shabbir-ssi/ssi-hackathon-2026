@@ -102,10 +102,15 @@ export function sentencesOf(parts: readonly (string | undefined)[]): string[] {
     .filter((s) => s.length > 0);
 }
 
-/** At most 20 lines of code-computed facts: the coverage counts, then the verified findings, most severe first. */
+/**
+ * At most 20 lines of code-computed facts (spec §5.10.3): the coverage counts, the key analysis lines and pack
+ * metrics the Reporter may cite (`keyLines`, each "what it is: value"), then the verified findings, most severe
+ * first. Without the analysis lines, every sentence of the analysis narrative read as unsupported.
+ */
 export function claimFacts(
   findings: readonly Finding[],
   coverage: { passed: number; flagged: number; notRun: unknown[] },
+  keyLines: readonly string[] = [],
 ): string[] {
   const head = `Code ran ${coverage.passed + coverage.flagged + coverage.notRun.length} checks: ${coverage.passed} passed, ${coverage.flagged} flagged, ${coverage.notRun.length} could not run.`;
   const verified = findings.filter((f) => f.status === "proven" && f.mark === "verified");
@@ -113,6 +118,7 @@ export function claimFacts(
   return [
     head,
     `${verified.length} findings were verified by code; ${unticked} AI results could not be confirmed.`,
+    ...keyLines,
     ...verified.map((f) => `${f.severity ?? "observation"}: ${f.claim}`),
   ].slice(0, MAX_FACTS);
 }

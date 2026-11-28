@@ -104,16 +104,62 @@ function objectEnd(text: string, start: number): number {
   return -1;
 }
 
+/** A string's characters from `i` (just after its opening quote) up to and including its closing quote. */
+function stringFrom(text: string, i: number): string {
+  let j = i;
+  while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+  return text.slice(i, j + 1);
+}
+
+const CLOSER: Record<string, string> = { "{": "}", "[": "]" };
+
+/**
+ * The first JSON value from `text` with every closing bracket that closes nothing open dropped. Seen live on
+ * 2026-11-28: Haiku, answering several typed-judge items, closed each item with one brace too many.
+ */
+export function withoutStrayClosers(text: string): string {
+  const open: string[] = [];
+  let out = "";
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i] ?? "";
+    if (ch === '"') {
+      const rest = stringFrom(text, i + 1);
+      out += ch + rest;
+      i += rest.length;
+    } else if (CLOSER[ch]) {
+      open.push(CLOSER[ch]);
+      out += ch;
+    } else if (ch === "}" || ch === "]") {
+      if (open.at(-1) !== ch) continue;
+      open.pop();
+      out += ch;
+      if (open.length === 0) return out;
+    } else out += ch;
+  }
+  return out;
+}
+
 /**
  * The first JSON object in a reply: tolerates code fences, stray prose around it and a second object after it
- * (seen live on 2026-11-28: the restater sent two objects one after the other, and parsing both failed).
+ * (seen live on 2026-11-28: the restater sent two objects one after the other, and parsing both failed). A
+ * reply that still does not parse is read once more with its stray closing brackets dropped; the result is
+ * validated against the agent's schema like any other.
  */
 export function extractJson(text: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1] ?? text;
   const start = fenced.indexOf("{");
   const end = start < 0 ? -1 : objectEnd(fenced, start);
   if (end < 0) throw new Error("no JSON object in the reply");
-  return JSON.parse(fenced.slice(start, end + 1));
+  try {
+    return JSON.parse(fenced.slice(start, end + 1));
+  } catch (error) {
+    const repaired = withoutStrayClosers(fenced.slice(start));
+    try {
+      return JSON.parse(repaired);
+    } catch {
+      throw error;
+    }
+  }
 }
 
 /** A top-level `$schema` key echoed from the prompt carries no answer: it is dropped before validation. */

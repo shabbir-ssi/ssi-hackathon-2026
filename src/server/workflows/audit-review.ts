@@ -218,7 +218,10 @@ export async function writeReport(
   const values = Object.fromEntries(placeholders.map((p) => [p.key, p.value]));
   // Numbers inside a column name, a title or a claim are already code's (or grounded): they count as labels.
   const labels = [...columnLabels(ctx), ...input.findings.flatMap((f) => [f.title, f.claim])];
-  const facts = claimFacts(input.findings, input.coverage);
+  const keyLines = placeholders
+    .filter((p) => p.key.startsWith("analysis.") || p.key.startsWith("metric."))
+    .map((p) => `${p.meaning}: ${p.value}`);
+  const facts = claimFacts(input.findings, input.coverage, keyLines);
   const judgements: S1Judgement[] = [];
   const base = { domain: input.run.pack, results: resultsOf(input.findings) };
   const keys = placeholders.map(({ key, meaning }) => ({ key, meaning }));
