@@ -4,7 +4,7 @@ import { Badge, type Tone } from "@/components/ui/Badge";
 import { Table } from "@/components/ui/Table";
 import type { Cell } from "@/engine/dataset/types";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
-import { verdictLabel } from "./verdict";
+import { routeLabel, verdictLabel } from "./verdict";
 
 /** One answer with its proof: verdict, result, both keys side by side, and the working in the footer. */
 const TONE: Record<AnswerResponse["verifiedBy"], Tone> = {
@@ -113,6 +113,7 @@ export function AnswerCard({ answer }: { answer: AnswerResponse }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[answer.verifiedBy]}>{verdictLabel(answer)}</Badge>
         {answer.cached ? <Badge>from cache · no AI calls</Badge> : null}
+        {routeLabel(answer) ? <Badge tone="warn">{routeLabel(answer)}</Badge> : null}
         <span className="text-sm text-muted">{answer.question}</span>
       </div>
       <Details answer={answer} />

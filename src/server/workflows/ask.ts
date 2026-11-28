@@ -15,6 +15,9 @@ import { planKey, type MetricPlan } from "../agents/plan-key";
 import { questionGuard } from "../agents/question-guard";
 import { sqlKey } from "../agents/sql-key";
 import { screenQuestion } from "../guards/question";
+import { routeQuestion } from "../system1/jobs";
+import type { System1 } from "../system1/judge";
+import type { S1Judgement } from "../system1/types";
 import { runSql, schemaOf, type SqlResult } from "../sql/sandbox";
 
 /** The Ask flow (spec §5.3): two independent keys, compared by code, an arbiter only on disagreement. */
@@ -33,6 +36,8 @@ export interface Answer {
   reason?: string;
   /** For a one-path answer: which key it came from (key 1, the metric plan, or key 2, the SQL query). */
   path?: "plan" | "sql";
+  /** System 1's router judgement (§5.10.4): "go" sent the question straight to the two keys. */
+  route?: S1Judgement[];
 }
 
 export interface AskInput {
@@ -292,7 +297,24 @@ async function write(call: Caller, answer: Answer): Promise<Answer> {
   };
 }
 
-export async function askPipeline(call: Caller, input: AskInput): Promise<Answer> {
+/**
+ * Ask step 4 (spec §5.3, AC-45): System 1's router, after code's screen and the value linker. Only a "go" in the
+ * act band skips the question guard; "no go", an unsure answer or no answer goes to the guard, which writes the
+ * reply. System 1 never refuses on its own. Without a System 1 (tests and evals) the guard screens every question.
+ */
+async function route(s1: System1 | undefined, input: AskInput, question: string) {
+  if (!s1) return { go: false, judgements: undefined };
+  const columns = input.table.columns.filter((c) => !c.specialCategory).map((c) => c.header);
+  const judgements = await routeQuestion(s1, question, {
+    columns,
+    metrics: input.metrics.map((m) => m.label),
+  });
+  const go = judgements.some((j) => j.band === "act" && j.answer === "go");
+  const marked = go ? judgements : judgements.map((j) => ({ ...j, resolvedBy: "question_guard" as const }));
+  return { go, judgements: marked };
+}
+
+export async function askPipeline(call: Caller, input: AskInput, s1?: System1): Promise<Answer> {
   const question = screenQuestion(input.question, "ask");
   const linked = linkQuestion(question, input.table, input.metrics);
   if (linked.people > 0) {
@@ -302,15 +324,19 @@ export async function askPipeline(call: Caller, input: AskInput): Promise<Answer
       reason: "names an individual",
     });
   }
-  const stop = await guard(call, input, question);
-  if (stop) return stop;
+  const routed = await route(s1, input, question);
+  const withRoute = (a: Answer): Answer => (routed.judgements ? { ...a, route: routed.judgements } : a);
+  const stop = routed.go ? null : await guard(call, input, question);
+  if (stop) return withRoute(stop);
   const keys = await runKeys(call, input, question, linked.links);
   if (keys.bothFailed) {
-    return done(question, {
-      verifiedBy: "not_answerable",
-      text: "This question was too complex to answer reliably. Try a narrower one: one measure, grouped by one thing, such as total hours by project.",
-      reason: "neither key produced a usable reply",
-    });
+    return withRoute(
+      done(question, {
+        verifiedBy: "not_answerable",
+        text: "This question was too complex to answer reliably. Try a narrower one: one measure, grouped by one thing, such as total hours by project.",
+        reason: "neither key produced a usable reply",
+      }),
+    );
   }
-  return write(call, await decide(call, input, question, keys));
+  return withRoute(await write(call, await decide(call, input, question, keys)));
 }

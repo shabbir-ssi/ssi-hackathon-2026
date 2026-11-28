@@ -10,6 +10,8 @@ import { listCubes } from "../db/queries/results";
 import { getUpload, loadDataset } from "../db/queries/uploads";
 import { normalizeQuestion, screenQuestion } from "../guards/question";
 import { admit } from "../guards/quotas";
+import { createSystem1 } from "../system1/judge";
+import { dbGate } from "../system1/run-state";
 import { askPipeline, type Answer } from "./ask";
 import { primaryTable } from "./domain";
 
@@ -82,7 +84,9 @@ export async function answerQuestion(database: Db, req: QuestionRequest): Promis
   try {
     const ctx = await context(database, uploadId, req.now.toISOString().slice(0, 10));
     const call = createCaller({ models: req.models(), budget, onCall: (r) => void records.push(r) });
-    const answer = await askPipeline(call, { question, ...ctx });
+    // The router's Jev cost goes on this question's budget; the typed judge's call is one of its records.
+    const s1 = createSystem1({ call, budget, gate: dbGate(database) });
+    const answer = await askPipeline(call, { question, ...ctx }, s1);
     const response: AnswerResponse = { ...answer, usage: usageOf(records), cached: false, uploadId };
     if (!reusable(answer)) return response;
     await saveAnswer(database, {

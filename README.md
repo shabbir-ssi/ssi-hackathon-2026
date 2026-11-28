@@ -193,14 +193,18 @@ flowchart LR
 flowchart LR
   screen["Code screen"]
   linker["Value linker"]
-  question_guard(["Question guard · fast"])
+  router{{"System 1 router (go: straight to the keys)"}}
+  question_guard(["Question guard (on no go or unsure) · fast"])
   plan_key(["Key 1: metric plan · fast"])
   sql_key(["Key 2: SQL · fast"])
   comparator["Comparator"]
   arbiter(["Arbiter (only on disagreement) · strong"])
   answer_writer(["Answer writer · fast"])
   screen --> linker
-  linker --> question_guard
+  linker --> router
+  router --> plan_key
+  router --> sql_key
+  router --> question_guard
   question_guard --> plan_key
   question_guard --> sql_key
   plan_key --> comparator
@@ -211,7 +215,7 @@ flowchart LR
 ```
 
 The **code screen** refuses injection attempts and requests for the raw file, and the **value linker** refuses a
-question naming one person, both before any model is called.
+question naming one person, both before any model is called. **System 1's router** then asks four typed questions: a clear "go" goes straight to the two keys; a "no go" or an unsure answer goes to the **question guard**, which answers ok, asks back or refuses. System 1 never refuses on its own.
 
 ## The agents
 
