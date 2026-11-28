@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
 import type { AuditResult } from "@/server/workflows/audit";
 import { checksRun, planCounts } from "./summary-data";
+import { Tip } from "./Tip";
 
 /**
  * The "checks run" card (spec §5.6, AC-57): every planned check ends passed, flagged or not run, and the not-run
@@ -21,7 +22,7 @@ export function ChecksRunCard({ audit }: { audit: AuditResult }) {
     ? checksRun(audit.coverage)
     : { total: legacy.run, passed: legacy.run - legacy.flagged, flagged: legacy.flagged, notRun: [] };
   return (
-    <Card title="Checks run">
+    <Card title="Checks run" tip={<Tip id="checksRun" />}>
       <dl aria-label="Checks run" className="grid grid-cols-3 gap-3">
         <Count label="Passed" value={c.passed} />
         <Count label="Flagged" value={c.flagged} />

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
 import type { AuditResult } from "@/server/workflows/audit";
+import { Tip } from "./Tip";
 
 /** The cube: type, grain, dimensions, measures with additivity and an example slice. */
 const ADDITIVITY_TONE = { additive: "code", semi_additive: "warn", non_additive: "model" } as const;
@@ -21,7 +22,7 @@ function Definition({ def, cells }: { def: CubeDefinition; cells: CubeCell[] }) 
   const set = cells[0]?.set ?? [];
   const valueColumns = [...def.measures.map((m) => m.name), ...def.metrics.map((m) => m.name)];
   return (
-    <Card title={def.table}>
+    <Card title={def.table} tip={<Tip id="cubeTable" />}>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted">Type</dt>
         <dd>{def.factType.replace("_", " ")}</dd>
@@ -77,7 +78,7 @@ export function CubePanel({ cube }: { cube: AuditResult["cube"] }) {
         <Definition def={cube.derived.definition} cells={cube.derived.sample} />
       ) : null}
       {cube.attempts.some((a) => a.problems.length > 0) ? (
-        <Card title="Rejected designs">
+        <Card title="Rejected designs" tip={<Tip id="cubeRejected" />}>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {cube.attempts.flatMap((a) =>
               a.problems.map((p) => (

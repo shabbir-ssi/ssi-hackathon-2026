@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/Badge";
 import type { DomainVerdict } from "@/server/workflows/domain";
 import type { RoleReading } from "@/packs/role-readings";
+import { Tip } from "./Tip";
 
 /**
  * The domain chip (spec §5.6, AC-27, AC-57): the domain the AI analyst decided, marked "AI", with its reasons
@@ -21,6 +22,7 @@ export function DomainChip({ label, verdict, roles = [], firstPickLabel }: Props
         <span className="text-muted">Domain:</span>
         <Badge tone="model">{label}</Badge>
         <Badge tone="neutral">AI</Badge>
+        <Tip id="domainChip" />
         {verdict?.corrected && firstPickLabel ? (
           <span className="text-xs text-muted">corrected from the first pick, {firstPickLabel}</span>
         ) : null}

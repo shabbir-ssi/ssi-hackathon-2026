@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
+import { Tip } from "./Tip";
 import type { EvalSummary } from "./types";
 
 /** The eval suites that gate every build, and the severity rubric findings are held to. */
@@ -22,6 +23,7 @@ export function EvalsPanel({ evals }: { evals: EvalSummary[] }) {
     <div className="space-y-4">
       <Card
         title="Evals that gate every deploy"
+        tip={<Tip id="evalsGate" />}
         aside={
           <Link className="text-sm text-accent hover:underline" href="/trust">
             Details
@@ -42,7 +44,7 @@ export function EvalsPanel({ evals }: { evals: EvalSummary[] }) {
           </ul>
         )}
       </Card>
-      <Card title="Severity rubric">
+      <Card title="Severity rubric" tip={<Tip id="severityRubric" />}>
         <Table
           caption="Severity rubric"
           columns={[

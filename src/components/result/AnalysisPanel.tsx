@@ -6,6 +6,7 @@ import { display } from "@/engine/grounding/grounding";
 import type { Analysis } from "@/engine/profile/analysis";
 import type { AuditResult } from "@/server/workflows/audit";
 import { CubePanel } from "./CubePanel";
+import { Tip } from "./Tip";
 
 /**
  * The Analysis panel (spec §5.6): built by code. The overview, one line per column, the strongest relationships,
@@ -19,10 +20,19 @@ function Overview({ a }: { a: Analysis }) {
     .join(" · ");
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <Stat label="Rows" value={a.overview.rows.toLocaleString("en-US")} />
-      <Stat label="Columns" value={a.overview.columns} hint={types} />
-      <Stat label="Empty cells" value={a.overview.emptyCells.toLocaleString("en-US")} />
-      <Stat label="Related pairs" value={a.relationships.length} hint="strongest shown" />
+      <Stat label="Rows" value={a.overview.rows.toLocaleString("en-US")} tip={<Tip id="rows" />} />
+      <Stat label="Columns" value={a.overview.columns} hint={types} tip={<Tip id="columnCount" />} />
+      <Stat
+        label="Empty cells"
+        value={a.overview.emptyCells.toLocaleString("en-US")}
+        tip={<Tip id="emptyCells" />}
+      />
+      <Stat
+        label="Related pairs"
+        value={a.relationships.length}
+        hint="strongest shown"
+        tip={<Tip id="relatedPairs" />}
+      />
     </div>
   );
 }
@@ -72,7 +82,7 @@ function Relationships({ a }: { a: Analysis }) {
 
 function Outcome({ outcome }: { outcome: NonNullable<Analysis["outcome"]> }) {
   return (
-    <Card title={`Outcome: ${outcome.column}`}>
+    <Card title={`Outcome: ${outcome.column}`} tip={<Tip id="outcomeRates" />}>
       <p className="text-sm text-muted">
         Rate of the outcome by group, with 95% intervals. These are associations, not causes; groups under 5
         people are hidden.
@@ -108,10 +118,10 @@ export function AnalysisPanel({ audit }: { audit: AuditResult }) {
       {a ? (
         <>
           <Overview a={a} />
-          <Card title="Columns">
+          <Card title="Columns" tip={<Tip id="columns" />}>
             <Columns a={a} />
           </Card>
-          <Card title="Relationships">
+          <Card title="Relationships" tip={<Tip id="relationships" />}>
             <Relationships a={a} />
           </Card>
           {a.outcome ? <Outcome outcome={a.outcome} /> : null}
@@ -120,9 +130,12 @@ export function AnalysisPanel({ audit }: { audit: AuditResult }) {
         <p className="text-sm text-muted">This result was stored before the analysis block existed.</p>
       )}
       <section aria-labelledby="cube-title" className="space-y-2">
-        <h3 id="cube-title" className="font-heading text-base font-semibold">
-          Data cube
-        </h3>
+        <div className="flex items-center gap-1.5">
+          <h3 id="cube-title" className="font-heading text-base font-semibold">
+            Data cube
+          </h3>
+          <Tip id="dataCube" />
+        </div>
         <CubePanel cube={audit.cube} />
       </section>
     </div>

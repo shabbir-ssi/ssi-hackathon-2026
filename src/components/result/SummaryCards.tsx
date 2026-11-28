@@ -11,6 +11,8 @@ import {
   untickedAi,
   type SeverityGroupId,
 } from "./summary-data";
+import { Tip } from "./Tip";
+import type { TipId } from "./tooltips";
 import { seconds, usd } from "./types";
 
 /**
@@ -48,11 +50,13 @@ const FAMILY_ICON: Record<ReturnType<typeof findingFamily>, LucideIcon> = {
 
 function MiniCard({
   label,
+  tip,
   aside,
   children,
   className = "min-w-[11.5rem]",
 }: {
   label: string;
+  tip: TipId;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -62,7 +66,10 @@ function MiniCard({
       className={`relative flex shrink-0 snap-start flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2 sm:min-w-0 ${className}`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="truncate text-xs text-muted">{label}</h3>
+        <div className="flex min-w-0 items-center gap-1">
+          <h3 className="truncate text-xs text-muted">{label}</h3>
+          <Tip id={tip} />
+        </div>
         {aside ? <span className="tabular shrink-0 text-[11px] text-muted">{aside}</span> : null}
       </div>
       {children}
@@ -80,7 +87,7 @@ function SeverityCard({ findings }: { findings: AuditResult["findings"] }) {
   const high = groups.find((g) => g.id === "high")?.count ?? 0;
   const shown = groups.filter((g) => g.count > 0);
   return (
-    <MiniCard label="High severity" aside={`of ${total} proven`}>
+    <MiniCard label="High severity" tip="highSeverity" aside={`of ${total} proven`}>
       <Figure>{high}</Figure>
       <div
         role="img"
@@ -113,6 +120,7 @@ function TopFindingsCard({ findings }: { findings: AuditResult["findings"] }) {
   return (
     <MiniCard
       label="Top findings"
+      tip="topFindings"
       aside={`${top.length} of ${proven(findings).length}`}
       className="min-w-[16rem] sm:col-span-2 lg:col-span-1"
     >
@@ -145,7 +153,7 @@ function AiCard({ findings }: { findings: AuditResult["findings"] }) {
   const unticked = untickedAi(findings);
   const ai = findings.filter((f) => f.origin === "ai").length;
   return (
-    <MiniCard label="AI results without a tick" aside={`of ${ai} from AI`}>
+    <MiniCard label="AI results without a tick" tip="aiUnticked" aside={`of ${ai} from AI`}>
       <Figure>{unticked}</Figure>
       <p className="mt-auto text-[11px] text-muted">Shown with their marks; never counted in severity</p>
     </MiniCard>
@@ -160,7 +168,7 @@ export interface Usage {
 
 function UsageCard({ usage }: { usage: Usage }) {
   return (
-    <MiniCard label="Time and AI cost">
+    <MiniCard label="Time and AI cost" tip="timeAndCost">
       <Figure>{seconds(usage.elapsedMs)}</Figure>
       <p className="tabular mt-auto text-xs text-muted">
         {usd(usage.costUsd)} · {usage.tokens.toLocaleString("en-US")} tokens
@@ -172,7 +180,7 @@ function UsageCard({ usage }: { usage: Usage }) {
 function TracedCard({ report }: { report: AuditResult["report"] }) {
   const complete = report.traced >= report.numbers;
   return (
-    <MiniCard label="Numbers traced to code">
+    <MiniCard label="Numbers traced to code" tip="numbersTraced">
       <Figure>
         {report.traced}/{report.numbers}
       </Figure>

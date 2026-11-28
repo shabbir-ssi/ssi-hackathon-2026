@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { AuditFlowPopover } from "./AuditFlowPopover";
 import { AuditFlowStep } from "./AuditFlowStep";
 import { FlowLegend } from "./FlowLegend";
+import { Tip } from "./Tip";
 import type { FlowNode } from "./flow-data";
 import { seconds, usd } from "./types";
 import { useReduceMotion } from "@/components/ui/use-reduce-motion";
@@ -67,9 +68,12 @@ export function AuditFlow({ nodes, summary, ...facts }: Props) {
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="flex items-center gap-3">
-          <h3 id={`${tipId}-title`} className="text-xs font-medium text-fg">
-            How this audit ran
-          </h3>
+          <span className="flex items-center gap-1">
+            <h3 id={`${tipId}-title`} className="text-xs font-medium text-fg">
+              How this audit ran
+            </h3>
+            <Tip id="auditFlow" />
+          </span>
           <FlowLegend />
         </div>
         <RunFacts {...facts} />

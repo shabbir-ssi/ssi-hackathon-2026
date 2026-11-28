@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Tip } from "@/components/result/Tip";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
@@ -46,7 +47,8 @@ function Suggestions({
   onPick: (q: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      <Tip id="askSuggestions" />
       {items.map((s) => (
         <button
           key={s}
@@ -77,14 +79,19 @@ export function AskPanel({ target, suggestions }: { target: AskTarget; suggestio
         <label htmlFor="question" className="sr-only">
           Your question
         </label>
-        <input
-          id="question"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          maxLength={500}
-          placeholder="Ask about totals, rankings, trends or comparisons"
-          className="min-h-10 flex-1 rounded-md border border-line bg-surface px-3 text-sm"
-        />
+        <span className="relative flex flex-1">
+          <input
+            id="question"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            maxLength={500}
+            placeholder="Ask about totals, rankings, trends or comparisons"
+            className="min-h-10 flex-1 rounded-md border border-line bg-surface pr-9 pl-3 text-sm"
+          />
+          <span className="absolute inset-y-0 right-3 flex items-center">
+            <Tip id="askInput" />
+          </span>
+        </span>
         <Button type="submit" disabled={busy || !question.trim()}>
           {busy ? "Working…" : "Ask"}
         </Button>

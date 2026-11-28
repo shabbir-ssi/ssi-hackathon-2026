@@ -12,6 +12,8 @@ import { FindingsPanel } from "./FindingsPanel";
 import { LiveProgress } from "./LiveProgress";
 import { ResultHeading } from "./ResultHeading";
 import { SummaryCards } from "./SummaryCards";
+import { Tip } from "./Tip";
+import { TAB_TIPS } from "./tooltips";
 import { TrustPanel } from "./TrustPanel";
 import type { ResultData } from "./types";
 import { reportNote } from "./summary-data";
@@ -58,6 +60,14 @@ function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
     },
     { id: "trust", label: "Trust", content: <TrustPanel audit={audit} evals={data.evals} /> },
   ];
+}
+
+/** Each tab's tooltip, looked up by the tab's stable id. */
+function withTips(tabs: Tab[]): Tab[] {
+  return tabs.map((t) => {
+    const tip = TAB_TIPS[t.id];
+    return tip ? { ...t, tip: <Tip id={tip} /> } : t;
+  });
 }
 
 function NotFinished({ error, spentUsd }: { error?: string; spentUsd: number }) {
@@ -117,7 +127,7 @@ export function ResultView({ data }: { data: ResultData }) {
         flagged={audit.report.flagged}
       />
       <SummaryCards audit={audit} usage={usageOf(data)} />
-      <Tabs tabs={buildTabs(data, audit, run)} />
+      <Tabs tabs={withTips(buildTabs(data, audit, run))} />
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { EvalsPanel } from "./EvalsPanel";
 import { GuardrailsPanel } from "./GuardrailsPanel";
 import { MethodsPanel } from "./MethodsPanel";
 import { RisksPanel } from "./RisksPanel";
+import { Tip } from "./Tip";
+import type { TipId } from "./tooltips";
 import type { EvalSummary } from "./types";
 
 /**
@@ -14,11 +16,13 @@ import type { EvalSummary } from "./types";
 export const PROCESSORS = [
   {
     name: "Claude (Anthropic), through the LiteLLM gateway",
+    tip: "processorClaude",
     receives:
       "The data card (column types, ranges, masked top values), the column profile, at most 5 masked sample values per column and at most 50 rows of cube slices. Never a raw row, never a special-category column.",
   },
   {
     name: "TypeSafe's Jev (System 1)",
+    tip: "processorJev",
     receives:
       "Column headers and types, filled share and distinct count in words, at most 5 masked samples per unmasked column (none for a masked column), at most 20 lines of computed facts, and your question after code's screen. Never a row or a cube slice.",
   },
@@ -36,12 +40,22 @@ export function whoAnswered(audit: Pick<AuditResult, "system1">): string {
   return `On this run System 1 gave ${all.length} typed answers: ${jev} by Jev and ${claude} by Claude (the typed judge).${samples}`;
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+interface SectionProps {
+  id: string;
+  title: string;
+  tip: TipId;
+  children: ReactNode;
+}
+
+function Section({ id, title, tip, children }: SectionProps) {
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-2">
-      <h3 id={`${id}-title`} className="font-heading text-base font-semibold">
-        {title}
-      </h3>
+      <div className="flex items-center gap-1.5">
+        <h3 id={`${id}-title`} className="font-heading text-base font-semibold">
+          {title}
+        </h3>
+        <Tip id={tip} />
+      </div>
       {children}
     </section>
   );
@@ -50,26 +64,26 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export function TrustPanel({ audit, evals }: { audit: AuditResult; evals: EvalSummary[] }) {
   return (
     <div className="space-y-6">
-      <Section id="processors" title="What Claude and TypeSafe receive">
+      <Section id="processors" title="What Claude and TypeSafe receive" tip="trustProcessors">
         <div className="grid gap-3 sm:grid-cols-2">
           {PROCESSORS.map((p) => (
-            <Card key={p.name} title={p.name}>
+            <Card key={p.name} title={p.name} tip={<Tip id={p.tip} />}>
               <p className="text-sm text-muted">{p.receives}</p>
             </Card>
           ))}
         </div>
         <p className="text-sm text-muted">{whoAnswered(audit)}</p>
       </Section>
-      <Section id="methods" title="Methods and thresholds">
+      <Section id="methods" title="Methods and thresholds" tip="trustMethods">
         <MethodsPanel audit={audit} />
       </Section>
-      <Section id="guardrails" title="Guardrails on this run">
+      <Section id="guardrails" title="Guardrails on this run" tip="trustGuardrails">
         <GuardrailsPanel audit={audit} />
       </Section>
-      <Section id="evals" title="Eval results">
+      <Section id="evals" title="Eval results" tip="trustEvals">
         <EvalsPanel evals={evals} />
       </Section>
-      <Section id="limits" title="Limits">
+      <Section id="limits" title="Limits" tip="trustLimits">
         <RisksPanel audit={audit} />
       </Section>
     </div>

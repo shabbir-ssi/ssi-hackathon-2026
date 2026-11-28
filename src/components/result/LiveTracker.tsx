@@ -7,6 +7,7 @@ import { FlowLegend } from "./FlowLegend";
 import { stageModel } from "./live-feed";
 import { STAGES, type LiveState, type Stage, type StageStatus } from "./live-state";
 import { KIND_FILL, KIND_SHAPE } from "./kind-look";
+import { Tip } from "./Tip";
 
 /**
  * The audit pipeline as it runs: one marker per stage of graph.ts (agents ● model colour, code ■ accent),
@@ -152,7 +153,10 @@ export function LiveTracker({ state, statuses, focus, reduce }: Props) {
   return (
     <section aria-label="Audit pipeline" className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h3 className="text-xs font-medium text-fg">Pipeline</h3>
+        <span className="flex items-center gap-1">
+          <h3 className="text-xs font-medium text-fg">Pipeline</h3>
+          <Tip id="liveTracker" />
+        </span>
         <div className="flex items-center gap-3">
           <FlowLegend />
           <span className="tabular text-[11px] text-muted">

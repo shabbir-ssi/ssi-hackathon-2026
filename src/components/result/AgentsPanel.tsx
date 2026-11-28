@@ -7,6 +7,7 @@ import { BAND_LABEL, escalated, hasSystem1, WHO_LABEL, WHO_TONE, whoDid } from "
 import { DetailRow } from "./DetailRow";
 import { callDetail, modelName } from "./feed-detail";
 import { KeyBudget } from "./KeyBudget";
+import { Tip } from "./Tip";
 import { seconds, usd, type StepRow } from "./types";
 
 /**
@@ -60,13 +61,17 @@ function Totals({ calls, costUsd }: { calls: StepRow[]; costUsd: number }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Calls" value={calls.length} />
-        <Stat label="Input tokens" value={tokensIn.toLocaleString("en-US")} />
-        <Stat label="Output tokens" value={tokensOut.toLocaleString("en-US")} />
-        <Stat label="Cost of this audit" value={usd(costUsd)} hint="cap $1.00" />
+        <Stat label="Calls" value={calls.length} tip={<Tip id="calls" />} />
+        <Stat label="Input tokens" value={tokensIn.toLocaleString("en-US")} tip={<Tip id="inputTokens" />} />
+        <Stat
+          label="Output tokens"
+          value={tokensOut.toLocaleString("en-US")}
+          tip={<Tip id="outputTokens" />}
+        />
+        <Stat label="Cost of this audit" value={usd(costUsd)} hint="cap $1.00" tip={<Tip id="auditCost" />} />
       </div>
       {byAgent.size > 0 ? (
-        <Card title="Cost by agent">
+        <Card title="Cost by agent" tip={<Tip id="costByAgent" />}>
           <BarChart
             label="Cost by agent in US dollars"
             data={[...byAgent].map(([label, value]) => ({ label: label.replaceAll("_", " "), value }))}
@@ -107,7 +112,7 @@ export function AgentsPanel({
     <div className="space-y-4">
       <Legend steps={steps} />
       {graph}
-      <Card title="Steps in this run">
+      <Card title="Steps in this run" tip={<Tip id="steps" />}>
         {calls.length === 0 ? (
           <p className="text-sm text-muted">No model calls were needed.</p>
         ) : (
