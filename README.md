@@ -273,10 +273,10 @@ columns are missing is listed as not run, with the column it needs.
 | Spend | No sign-in; caps of **$1.00 per audit** and **$0.60 per question** (ceilings: real costs are cents), a global stop, a separate System 1 stop, 5 audits and 30 questions a day per visitor |
 | Retention | Uploads, cubes and answers are deleted after **72 hours** by a daily cron; recent audits are listed on the home page for that time |
 
-**Typical cost and time** (measured on the gateway, 2026-11-28, the three samples with every typed question
-answered by Claude): an audit is 21–26 model calls for **$0.08–0.09** and takes **65–74 s**, each including a
-Sonnet rewrite of the report; a question is a few fast calls for **under $0.01**; samples and repeated
-questions are **free**. The remaining AI budget is shown on the home page.
+**Typical cost and time** (measured on the gateway with Jev on, 2026-11-28): an audit of a 5,000-row file
+takes **50–82 s** for **$0.05–0.10** (ledger 57 s, sales orders 51 s, HR 82 s); the three samples take 60–75 s
+for $0.06–0.09 with 14 Claude calls each, and Jev answers 104 of their 115 typed questions for $0.005 in all. A
+question is a few fast calls for **under $0.01**; samples and repeated questions are **free**. The remaining AI budget is shown on the home page.
 
 ## Run it locally
 
