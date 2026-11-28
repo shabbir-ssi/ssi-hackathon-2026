@@ -7,4 +7,4 @@
   functions), then runs it on an in-memory SQLite copy in a separate Node process with an empty environment,
   killed after 2 s. Personal (masked) and special-category columns are not copied at all.
 - **Consequences:** ~2 ms start, hard kill, and privacy by construction. Needs `node:sqlite` and child processes
-  on the Vercel runtime (verify on the first preview deploy; fallback: one-path answers).
+  on the Vercel runtime; without them Ask answers by one path.

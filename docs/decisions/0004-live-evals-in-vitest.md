@@ -1,7 +1,7 @@
 # 0004 · Live agent evals run in Vitest, not promptfoo
 
 - **Status:** accepted · 2026-11-27
-- **Context:** The spec planned promptfoo for live agent evals. Promptfoo would need the prompts copied into YAML
+- **Context:** Live agent evals must test the prompts that run in production. Promptfoo would need the prompts copied into YAML
   or a custom provider, so evals could drift from the code that runs in production.
 - **Decision:** `evals/ai/agents.live.test.ts` (Vitest project `ai`, `bun run evals:ai`) calls the real agents
   through the gateway with the AC-62 thresholds: the AI analyst's domain ≥ 90% on the labelled files, the outcome

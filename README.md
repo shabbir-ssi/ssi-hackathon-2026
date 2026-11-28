@@ -274,7 +274,7 @@ columns are missing is listed as not run, with the column it needs.
 | Retention | Uploads, cubes and answers are deleted after **72 hours** by a daily cron; recent audits are listed on the home page for that time |
 
 **Typical cost and time** (measured on the gateway, 2026-11-28, the three samples with every typed question
-answered by Claude): an audit is 21–26 model calls for **$0.08–0.09** and took **65–74 s**, each including a
+answered by Claude): an audit is 21–26 model calls for **$0.08–0.09** and takes **65–74 s**, each including a
 Sonnet rewrite of the report; a question is a few fast calls for **under $0.01**; samples and repeated
 questions are **free**. The remaining AI budget is shown on the home page.
 
