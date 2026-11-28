@@ -233,12 +233,16 @@ export async function judgeStage(s1: System1, kind: RequestKind, items: S1Item[]
     needsJudge(jev[i]?.answers ? readings(kind, item.id, jev[i].answers) : null),
   );
   const claude = await typedJudgeAnswers(s1.options.call, needs);
-  const out: S1Judgement[] = [];
-  for (const [i, item] of items.entries()) {
+  const decided = items.map((item, i) => {
     const outcome = jev[i] ?? skipped("jev_error");
-    const judgements = combine(kind, item, outcome, claude.get(item.id));
-    await record(s1, kind, item, { jev: outcome, judgements, reviewed: needs.includes(item) });
-    out.push(...judgements);
-  }
-  return out;
+    return { item, outcome, judgements: combine(kind, item, outcome, claude.get(item.id)) };
+  });
+  // The stage's step rows are written together (their event ids are numbered as each write starts): one write
+  // after another cost about a third of a second each on the live database, which added up on wide stages.
+  await Promise.all(
+    decided.map(({ item, outcome, judgements }) =>
+      record(s1, kind, item, { jev: outcome, judgements, reviewed: needs.includes(item) }),
+    ),
+  );
+  return decided.flatMap((d) => d.judgements);
 }
