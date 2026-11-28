@@ -147,6 +147,10 @@ export const budget = pgTable(
     spent: usd("spent"),
     reserved: usd("reserved"),
     stopAt: numeric("stop_at", { precision: 12, scale: 6 }).notNull(),
+    /** System 1 (Jev) spend, also counted in `spent` through each run's settlement (spec §5.4). */
+    s1Spent: usd("s1_spent"),
+    /** System 1's own stop: at or past it, typed questions go to the typed judge (spec §5.10.6). */
+    s1StopAt: numeric("s1_stop_at", { precision: 12, scale: 6 }).notNull().default("2"),
   },
   // One row only; spend and reservations never go negative or past the stop.
   (t) => [
@@ -155,6 +159,7 @@ export const budget = pgTable(
       "budget_within_stop",
       sql`${t.spent} >= 0 AND ${t.reserved} >= 0 AND ${t.spent} + ${t.reserved} <= ${t.stopAt}`,
     ),
+    check("budget_s1_non_negative", sql`${t.s1Spent} >= 0 AND ${t.s1StopAt} >= 0`),
   ],
 ).enableRLS();
 

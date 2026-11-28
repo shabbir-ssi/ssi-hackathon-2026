@@ -19,6 +19,8 @@ export const AGENT_ROLES = [
   "sql_key",
   "arbiter",
   "answer_writer",
+  /** System 1's fallback answerer (spec §5.10.1): Haiku, low effort, the same request and schema as Jev. */
+  "typed_judge",
   /** Eval only: scores reports against the rubric in the live eval suite. */
   "judge",
 ] as const;
@@ -63,5 +65,6 @@ export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
   sql_key: fast(),
   arbiter: strong(),
   answer_writer: fast(),
+  typed_judge: fast(),
   judge: strong(),
 };

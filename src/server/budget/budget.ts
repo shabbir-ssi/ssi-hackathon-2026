@@ -33,15 +33,40 @@ export interface BudgetState {
   spent: number;
   reserved: number;
   stopAt: number;
+  s1Spent: number;
+  s1StopAt: number;
 }
 
+const EMPTY_ROW = { spent: "0", reserved: "0", stop_at: "0", s1_spent: "0", s1_stop_at: "0" };
+
 export async function budgetState(database: Db): Promise<BudgetState> {
-  const [row] = await database.execute<{ spent: string; reserved: string; stop_at: string }>(
-    sql`SELECT spent, reserved, stop_at FROM budget WHERE id = 1`,
+  const [row = EMPTY_ROW] = await database.execute<typeof EMPTY_ROW>(
+    sql`SELECT spent, reserved, stop_at, s1_spent, s1_stop_at FROM budget WHERE id = 1`,
   );
   return {
-    spent: Number(row?.spent ?? 0),
-    reserved: Number(row?.reserved ?? 0),
-    stopAt: Number(row?.stop_at ?? 0),
+    spent: Number(row.spent),
+    reserved: Number(row.reserved),
+    stopAt: Number(row.stop_at),
+    s1Spent: Number(row.s1_spent),
+    s1StopAt: Number(row.s1_stop_at),
   };
+}
+
+/**
+ * System 1's stop (spec §5.10.6). Jev's cost is known only after a reply, so the stop is checked before a
+ * request and moved after it: `addS1Spend` adds a request's cost in one statement and says whether System 1
+ * is still under `s1_stop_at`. The cost also reaches `spent` through the run's own settlement.
+ */
+export async function s1Open(database: Db): Promise<boolean> {
+  const state = await budgetState(database);
+  return state.s1Spent < state.s1StopAt;
+}
+
+export async function addS1Spend(database: Db, usd: number): Promise<boolean> {
+  const [row] = await database.execute<{ open: boolean }>(
+    sql`UPDATE budget SET s1_spent = s1_spent + ${money(Math.max(usd, 0))}::numeric
+        WHERE id = 1
+        RETURNING s1_spent < s1_stop_at AS open`,
+  );
+  return row?.open ?? false;
 }

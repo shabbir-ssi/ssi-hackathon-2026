@@ -2,8 +2,29 @@ import "server-only";
 import { z } from "zod";
 import { ConfigError } from "./errors";
 
+/** An empty value (as `.env.example` leaves it) counts as not set. */
+const unset = (value: unknown) => (value === "" ? undefined : value);
+
+/** The pinned Jev release (spec §5.7): a full version, never an alias such as `jev-latest`. */
+export const JEV_DEFAULT_MODEL = "jev-1.14.0";
+
 /** Environment variables by concern (spec §8). Each group is validated on first use and fails fast. */
 const GROUPS = {
+  /**
+   * System 1 (spec §5.10). Every value is optional: a missing key behaves like `SYSTEM1_MODE=off`, and the
+   * typed judge (Claude) answers every typed question.
+   */
+  system1: z.object({
+    TYPESAFE_API_KEY: z.preprocess(unset, z.string().min(1).optional()),
+    SYSTEM1_MODE: z.preprocess(unset, z.enum(["on", "off"]).default("on")),
+    JEV_MODEL: z.preprocess(
+      unset,
+      z
+        .string()
+        .regex(/^jev-\d+\.\d+\.\d+$/)
+        .default(JEV_DEFAULT_MODEL),
+    ),
+  }),
   ai: z.object({
     LITELLM_BASE_URL: z.url(),
     LITELLM_API_KEY: z.string().min(1),

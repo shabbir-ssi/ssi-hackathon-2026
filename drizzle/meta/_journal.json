@@ -15,6 +15,13 @@
       "when": 1795782588049,
       "tag": "0001_retention_72h",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795868174218,
+      "tag": "0002_system1_budget",
+      "breakpoints": true
     }
   ]
 }
