@@ -206,7 +206,7 @@ function generate<T>(request: AgentRequest<T>, tier: Tier, options: CallerOption
       // JSON mode without a schema (the gateway can't enforce one); readOutput validates every reply.
       output: Output.json(),
       temperature: config.temperature,
-      // Sent as `reasoning_effort`, the field the gateway validated and forwarded in the step 1 check (§9 #27).
+      // Sent as `reasoning_effort`, the field the gateway validates and forwards (§9 #27).
       providerOptions: { openaiCompatible: { reasoningEffort: effortOf(request.role, tier) } },
       maxOutputTokens,
       timeout: config.timeoutMs,

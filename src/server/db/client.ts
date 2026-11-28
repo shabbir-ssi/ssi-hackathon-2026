@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import * as schema from "./schema";
 
 export function createDb(url: string) {
-  // prepare: false keeps the client compatible with Supabase's transaction pooler as a fallback (spec §9 #1).
+  // prepare: false keeps the client compatible with Supabase's transaction pooler as a fallback (spec §9 #34).
   const client = postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 10 });
   return drizzle(client, { schema });
 }

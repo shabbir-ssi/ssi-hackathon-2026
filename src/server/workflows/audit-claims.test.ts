@@ -79,7 +79,9 @@ describe("the claim check's facts (§5.10.3, §9 #75)", () => {
   it("words the coverage and counts as the Reporter writes them, then the analysis lines and the claims", () => {
     const unconfirmed: Finding = { ...finding(4, "low", "ai"), mark: "no_support", claim: "claim 4" };
     const findings = [finding(2, "low"), finding(1, "critical", "ai"), finding(3, "low"), unconfirmed];
-    expect(claimFacts(findings, coverage, ["The file has 724 rows and 7 columns, with 0 empty cells."])).toEqual([
+    expect(
+      claimFacts(findings, coverage, ["The file has 724 rows and 7 columns, with 0 empty cells."]),
+    ).toEqual([
       "Code planned 54 checks: 40 ran and found nothing, 12 flagged something and 2 could not run.",
       "Code verified 3 findings (1 critical and 2 low); 1 of them were stated by the AI and confirmed by code. 1 AI results could not be confirmed by code.",
       "The file has 724 rows and 7 columns, with 0 empty cells.",

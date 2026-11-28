@@ -28,7 +28,7 @@ export interface LiveEvent {
 
 /**
  * "skipped": an agent the run did not need; "bypassed": an agent that gave up and the run went on without it;
- * "waiting": a stage on hold until the user picks the kind of data (the run paused, §9 #38).
+ * "waiting": a stage on hold until the user picks the kind of data (shown only for a stored run with the `needs_domain` status, §9 #44).
  */
 export type StageStatus =
   "pending" | "running" | "done" | "retried" | "failed" | "skipped" | "bypassed" | "waiting";

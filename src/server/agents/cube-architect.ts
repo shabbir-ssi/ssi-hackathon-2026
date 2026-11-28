@@ -30,7 +30,10 @@ The column readings say what each column measures and which field of the domain 
   prompt: ({ card, table, pack, readings, grains, feedback }) =>
     [
       data("table", table),
-      data("unique_grains", grains.map((g) => g.join(", "))),
+      data(
+        "unique_grains",
+        grains.map((g) => g.join(", ")),
+      ),
       data("pack", pack),
       data("column_readings", readings),
       data("feedback", feedback.length ? feedback : "none"),

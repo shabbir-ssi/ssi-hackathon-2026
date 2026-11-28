@@ -2,7 +2,7 @@
  * Free public business datasets that download with no signup, grouped by the domain pack they suit
  * (links checked 2026-11-27). Portal datasets link a 10,000-row slice, a demo-sized file that audits quickly;
  * larger files say to trim to 10k. Real public data or fictional samples only; licences are on each source's page.
- * CSV only, because only CSV files can be uploaded (spec §9 #36).
+ * CSV only, because only CSV files can be uploaded (spec §9 #10).
  */
 export type FileType = "CSV";
 

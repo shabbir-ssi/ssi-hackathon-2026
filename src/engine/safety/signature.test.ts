@@ -10,7 +10,7 @@ describe("signature check (T-28)", () => {
     expect(isCsvFileName("Book1.Csv")).toBe(true);
   });
 
-  it("refuses every other file type with the CSV-only message (§9 #36)", () => {
+  it("refuses every other file type with the CSV-only message (§9 #10)", () => {
     for (const name of ["book.xlsx", "book.xlsm", "old.xls", "data.json", "feed.xml", "evil.exe", "csv"]) {
       expect(() => detectFormat(enc("a,b"), name)).toThrow(CSV_ONLY_MESSAGE);
       expect(isCsvFileName(name)).toBe(false);

@@ -9,7 +9,7 @@ import { Toast } from "@/components/ui/Toast";
 import { DISCLOSURE } from "@/lib/product";
 
 /**
- * Upload: only CSV files are accepted (spec §9 #36). The file is parsed, checked and compressed in this
+ * Upload: only CSV files are accepted (spec §9 #10). The file is parsed, checked and compressed in this
  * browser (the original never leaves the device), then the canonical dataset is sent. Any other file is
  * refused here with a friendly message before anything is read or sent. A repeat of the same data opens
  * its stored audit.

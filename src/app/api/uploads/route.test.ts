@@ -26,7 +26,7 @@ async function payload(csv: string) {
 }
 
 describe("POST /api/uploads", () => {
-  it("accepts an upload with no passcode or sign-in (§9 #32)", async () => {
+  it("accepts an upload with no passcode or sign-in (§9 #9)", async () => {
     const res = await POST(new Request(URL, json(await payload("a,b\n1,2"))));
     expect(res.status).not.toBe(401);
     expect(res.ok).toBe(true);
@@ -47,7 +47,7 @@ describe("POST /api/uploads", () => {
     expect((await res.json()).error.code).toBe("invalid_dataset");
   });
 
-  it("refuses any format other than CSV with a friendly message (§9 #36)", async () => {
+  it("refuses any format other than CSV with a friendly message (§9 #10)", async () => {
     const csv = await payload("a,b\n1,2");
     for (const format of ["xlsx", "json", "xml"]) {
       const res = await POST(authed(URL, json({ ...csv, fileName: `book.${format}`, format })));

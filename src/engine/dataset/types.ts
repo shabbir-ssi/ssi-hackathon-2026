@@ -3,7 +3,7 @@
  * Values are stored column by column; `locate` turns (table, row, column) back into a line, cell or path.
  */
 
-/** Only CSV may be uploaded (spec §9 #36). */
+/** Only CSV may be uploaded (spec §9 #10). */
 export const FORMATS = ["csv"] as const;
 export type Format = (typeof FORMATS)[number];
 

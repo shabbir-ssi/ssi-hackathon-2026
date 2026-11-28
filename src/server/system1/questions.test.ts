@@ -158,9 +158,12 @@ describe("question and option ids (§5.10, must not change)", () => {
     const claim = claimRequest("Debits match credits.", facts);
     expect((claim.state as { facts: string[] }).facts).toHaveLength(20);
     expect(Object.keys(claim.questions)).toEqual(["supported", "claims_cause", "judges_person"]);
-    const route = routeRequest("What is the net balance?", ["debit", "credit"], ["net balance"], [
-      "Unusual users (under 1% of lines)",
-    ]);
+    const route = routeRequest(
+      "What is the net balance?",
+      ["debit", "credit"],
+      ["net balance"],
+      ["Unusual users (under 1% of lines)"],
+    );
     expect(Object.keys(route.questions)).toEqual(["changes_rules", "one_person", "answerable", "clear"]);
     expect(route.state).toEqual({
       question: "What is the net balance?",

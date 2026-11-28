@@ -18,7 +18,9 @@ const BUSINESS_WORD =
   /\b(ltd|limited|inc|llc|llp|plc|gmbh|co|corp|corporation|company|group|holdings|partners|trading|traders|services|supplies|solutions|systems|industries|logistics|foods|retail|media|labs|works|studio|enterprises|international|global|bank|store|shop)\b/i;
 
 function looksLikePeople(values: readonly Cell[]): boolean {
-  const texts = values.filter((v): v is string => typeof v === "string" && v.trim() !== "").map((v) => v.trim());
+  const texts = values
+    .filter((v): v is string => typeof v === "string" && v.trim() !== "")
+    .map((v) => v.trim());
   if (texts.length === 0) return false;
   const people = texts.filter((t) => PERSON_VALUE.test(t) && !BUSINESS_WORD.test(t)).length;
   return people / texts.length >= DETECT_SHARE;

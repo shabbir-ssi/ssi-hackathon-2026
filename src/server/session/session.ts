@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 /**
- * Visitor identity for quotas (spec §5.4, amended in §9 #32: there is no passcode or sign-in; anyone may upload
+ * Visitor identity for quotas (spec §5.4, amended in §9 #9: there is no passcode or sign-in; anyone may upload
  * and ask, within the quotas and spend caps). The visitor hash is HMAC(SESSION_SECRET, first forwarded IP + UTC
  * day), so quotas need no cookie and no IP address is ever stored.
  */

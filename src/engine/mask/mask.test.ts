@@ -64,7 +64,14 @@ describe("masking (T-24, engine part)", () => {
       classifyColumn({ id: header, header, physical: "string" }, ["Fenwick Trading"]).masked === true;
     const people = ["full_name", "Employee Name", "first_name", "Last Name", "surname", "First", "contact"];
     expect(people.map(masked)).toEqual(people.map(() => true));
-    const things = ["customer", "customer_name", "account_name", "Product Name", "promoted_last_year", "first_seen"];
+    const things = [
+      "customer",
+      "customer_name",
+      "account_name",
+      "Product Name",
+      "promoted_last_year",
+      "first_seen",
+    ];
     expect(things.map(masked)).toEqual(things.map(() => false));
   });
 

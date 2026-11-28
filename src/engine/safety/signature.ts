@@ -1,7 +1,7 @@
 import { ValidationError } from "@/lib/errors";
 import type { Format } from "../dataset/types";
 
-/** Only CSV files may be uploaded (spec §9 #36). Shown in the browser and returned by the server. */
+/** Only CSV files may be uploaded (spec §9 #10). Shown in the browser and returned by the server. */
 export const CSV_ONLY_MESSAGE = "Only CSV files are supported. Save your sheet as CSV and try again.";
 
 const ZIP = [0x50, 0x4b, 0x03, 0x04];

@@ -40,7 +40,7 @@ export interface RoleConfig {
 }
 
 /**
- * Owner, 2026-11-27 (spec §9 #33): every agent call may read and write up to 20,000 tokens. Limits are
+ * Owner, 2026-11-27 (spec §9 #11): every agent call may read and write up to 20,000 tokens. Limits are
  * ceilings, not costs: you pay for the tokens actually used, and replies are typically 100–2,500 tokens.
  */
 export const TOKEN_LIMIT = 20_000;

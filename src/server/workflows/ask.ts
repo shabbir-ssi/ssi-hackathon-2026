@@ -148,7 +148,12 @@ async function runKeys(call: Caller, input: AskInput, question: string, links: L
   const [plan, sql] = await Promise.all([
     orNull(ask(call, planKey, { question, catalogue: catalogue(input), linked })),
     orNull(
-      ask(call, sqlKey, { question, schema: schemaOf(input.dataset), linked, rules: rulesForSql(input.rules) }),
+      ask(call, sqlKey, {
+        question,
+        schema: schemaOf(input.dataset),
+        linked,
+        rules: rulesForSql(input.rules),
+      }),
     ),
   ]);
   const planOutcome: PlanOutcome = plan

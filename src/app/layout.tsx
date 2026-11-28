@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p className="font-mono">{PRODUCT.short}</p>
           </div>
         </footer>
-        {/* Vercel Speed Insights: real-user performance metrics; a no-op outside Vercel (spec §9 #32). */}
+        {/* Vercel Speed Insights: real-user performance metrics; a no-op outside Vercel (spec §9 #17). */}
         <SpeedInsights />
       </body>
     </html>

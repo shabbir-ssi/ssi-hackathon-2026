@@ -86,7 +86,9 @@ export const modifiedZ: Tool<z.infer<typeof groupedArgs>> = {
     if (tested.length === 0) return notApplicable(`no ${args.group} group has 10 values that differ`);
     const hits = tested.flatMap(({ g, result }) =>
       result.applicable
-        ? result.flagged.map((i) => hitAt(ref, g[i]?.row ?? 0, `outlier within its ${args.group} by |M| > 3.5`))
+        ? result.flagged.map((i) =>
+            hitAt(ref, g[i]?.row ?? 0, `outlier within its ${args.group} by |M| > 3.5`),
+          )
         : [],
     );
     return output(hits, { groups: groups.length, tested: tested.length, threshold: "|M| > 3.5" });

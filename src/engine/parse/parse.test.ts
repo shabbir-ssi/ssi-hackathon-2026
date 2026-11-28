@@ -22,7 +22,7 @@ describe("parseFile (T-1)", () => {
     expect(dataset.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("refuses anything that is not a CSV file (§9 #36)", async () => {
+  it("refuses anything that is not a CSV file (§9 #10)", async () => {
     await expect(parseFile(enc("a,b\n1,2"), "model.xlsx")).rejects.toThrow(/Only CSV files are supported/);
     await expect(parseFile(enc('[{"a":1}]'), "orders.json")).rejects.toThrow(/Only CSV files/);
     await expect(parseFile(enc("<r/>"), "hr.xml")).rejects.toThrow(/Only CSV files/);

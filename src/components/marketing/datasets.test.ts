@@ -4,7 +4,7 @@ import { DATASETS } from "./datasets";
 describe("public datasets list", () => {
   const all = DATASETS.flatMap((g) => g.items);
 
-  it("links every dataset over https, once, and only CSV files (§9 #36)", () => {
+  it("links every dataset over https, once, and only CSV files (§9 #10)", () => {
     for (const d of all) {
       expect(d.url.startsWith("https://")).toBe(true);
       expect(d.type).toBe("CSV");

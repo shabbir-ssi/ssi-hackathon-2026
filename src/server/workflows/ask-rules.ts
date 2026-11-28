@@ -91,12 +91,18 @@ export function auditRules(run: PackRun, table: Table): AuditRule[] {
 function runRule(dataset: Dataset, table: Table, rule: AuditRule): PlanOutcome {
   const output = runTool(dataset, rule.tool, rule.args);
   if (!output.applicable)
-    return { ok: false, reason: `the check "${rule.title}" does not apply: ${output.reason ?? ""}`, missing: [] };
+    return {
+      ok: false,
+      reason: `the check "${rule.title}" does not apply: ${output.reason ?? ""}`,
+      missing: [],
+    };
   const index = new Map(table.columns.map((c, i) => [c.id, i]));
   const seen = new Map<string, Record<string, Cell>>();
   for (const hit of output.hits) {
     if (hit.row === undefined) continue;
-    const row = Object.fromEntries(rule.columns.map((c) => [c, table.values[index.get(c) ?? -1]?.[hit.row ?? 0] ?? null]));
+    const row = Object.fromEntries(
+      rule.columns.map((c) => [c, table.values[index.get(c) ?? -1]?.[hit.row ?? 0] ?? null]),
+    );
     seen.set(JSON.stringify(row), row);
   }
   const rows = [...seen.values()].slice(0, MAX_ROWS);
@@ -131,6 +137,9 @@ export function runPlan(plan: MetricPlan, input: PlanInput): PlanOutcome {
 }
 
 /** What the keys see of the rules: key 1 their ids and titles; key 2 the definitions it can write SQL from. */
-export const rulesForPlan = (rules: readonly AuditRule[] = []) => rules.map(({ id, title }) => ({ id, title }));
+export const rulesForPlan = (rules: readonly AuditRule[] = []) =>
+  rules.map(({ id, title }) => ({ id, title }));
 export const rulesForSql = (rules: readonly AuditRule[] = []) =>
-  rules.flatMap((r) => (r.definition ? [{ title: r.title, definition: r.definition, columns: r.columns }] : []));
+  rules.flatMap((r) =>
+    r.definition ? [{ title: r.title, definition: r.definition, columns: r.columns }] : [],
+  );
