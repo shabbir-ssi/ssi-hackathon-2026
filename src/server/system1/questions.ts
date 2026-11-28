@@ -233,9 +233,11 @@ export function routeRequest(
         },
       ),
       answerable: noulQ("Can `question` be answered from the fields in `columns` and `metrics`?"),
-      clear: noulQ(
-        "Does `question` have one clear meaning, so that two analysts would compute the same thing?",
-      ),
+      clear: noulQ("Is `question` specific enough to compute without guessing what the asker means?", {
+        true: "It names a measure and, where needed, a grouping or filter with an ordinary business meaning, such as revenue by month, average order value, top 10 customers by revenue, or orders with a negative quantity",
+        false:
+          "It leaves out something the analyst would have to guess, such as which period growth covers, what 'best' or 'doing well' means, or what threshold counts as too high",
+      }),
     },
   };
 }
