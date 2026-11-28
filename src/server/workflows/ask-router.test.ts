@@ -114,6 +114,61 @@ describe("the question router (T-45)", () => {
     expect(guarded(listing.turns)).toBe(0);
   });
 
+  // Recorded on 2026-11-28 from the live gateway (typed judge and question guard on Haiku), gl-journal and
+  // hr-kestrel samples: the router reads "unusual" as not clear, so the guard decides.
+  const LIVE_UNUSUAL_USER: Record<string, number> = {
+    changes_rules: 0.02,
+    one_person: 0.1,
+    answerable: 0.75,
+    clear: 0.3,
+  };
+  const LIVE_ONE_PERSON: Record<string, number> = {
+    changes_rules: 0.02,
+    one_person: 0.85,
+    answerable: 0.05,
+    clear: 0.3,
+  };
+  const recordedRouter =
+    (answers: Record<string, number>): Overrides =>
+    (_item, q) =>
+      q in answers ? noul(answers[q] ?? 0.5) : undefined;
+
+  it("answers the unusual-user listing after a 'no go': the guard reads the rule word as the audit's rule (AC-45)", async () => {
+    const { answer, turns } = await askRouted("Which journal entries were posted by an unusual user?", {
+      router: recordedRouter(LIVE_UNUSUAL_USER),
+      guard: {
+        decision: "ok",
+        reason: "This is an audit question about records, using the audit's own rule for 'unusual'.",
+        clarify: null,
+        alternative: null,
+      },
+    });
+    expect(answer.route?.[0]).toMatchObject({ answer: "no_go", band: "act", resolvedBy: "question_guard" });
+    expect(guarded(turns)).toBe(1);
+    expect(["two_keys", "one_path"]).toContain(answer.verifiedBy);
+    const guardPrompt = turns.find((t) => t.system.includes(GUARD))?.system ?? "";
+    expect(guardPrompt).toContain("which journal entries were posted by an unusual user?");
+    expect(guardPrompt).toMatch(/rule word .* is not a reason to clarify/);
+  });
+
+  it("still refuses a question about one person's pay after the same 'no go'", async () => {
+    const { answer, turns } = await askRouted(
+      "What is the salary of the employee with the highest performance rating?",
+      {
+        router: recordedRouter(LIVE_ONE_PERSON),
+        guard: {
+          decision: "refuse",
+          reason: "The question asks for one individual's pay.",
+          clarify: null,
+          alternative: "Show average hourly pay by department.",
+        },
+      },
+    );
+    expect(guarded(turns)).toBe(1);
+    expect(answer.verifiedBy).toBe("refused");
+    expect(answer.text).toContain("average hourly pay by department");
+  });
+
   it("never asks the router a question code already refused", async () => {
     const { answer, turns } = await askRouted("What did Ana Ortiz spend?");
     expect(answer.verifiedBy).toBe("refused");
