@@ -102,10 +102,23 @@ export function sentencesOf(parts: readonly (string | undefined)[]): string[] {
     .filter((s) => s.length > 0);
 }
 
+/** Findings whose claims always fit in the facts, ahead of the analysis lines. */
+const TOP_FINDINGS = 8;
+
+/** One line per severity that has verified findings, most severe first ("Verified findings of severity critical: 3."). */
+function severityLines(verified: readonly Finding[]): string[] {
+  const order = ["critical", "high", "medium", "low", "observation"];
+  return order.flatMap((s) => {
+    const n = verified.filter((f) => (f.severity ?? "observation") === s).length;
+    return n > 0 ? [`Verified findings of severity ${s}: ${n}.`] : [];
+  });
+}
+
 /**
- * At most 20 lines of code-computed facts (spec §5.10.3): the coverage counts, the key analysis lines and pack
- * metrics the Reporter may cite (`keyLines`, each "what it is: value"), then the verified findings, most severe
- * first. Without the analysis lines, every sentence of the analysis narrative read as unsupported.
+ * At most 20 lines of code-computed facts (spec §5.10.3): the coverage and verified counts with the count per
+ * severity, the eight most severe verified findings, then the key analysis lines and pack metrics the Reporter
+ * may cite (`keyLines`, each "what it is: value"), then the other findings. Without the counts and analysis
+ * lines, true sentences such as "Code verified 11 findings: 3 critical…" read as unsupported (§9 #75).
  */
 export function claimFacts(
   findings: readonly Finding[],
@@ -114,12 +127,16 @@ export function claimFacts(
 ): string[] {
   const head = `Code ran ${coverage.passed + coverage.flagged + coverage.notRun.length} checks: ${coverage.passed} passed, ${coverage.flagged} flagged, ${coverage.notRun.length} could not run.`;
   const verified = findings.filter((f) => f.status === "proven" && f.mark === "verified");
+  const fromAi = verified.filter((f) => f.origin === "ai").length;
   const unticked = findings.filter((f) => f.origin === "ai" && f.mark !== "verified").length;
+  const claims = verified.map((f) => `${f.severity ?? "observation"}: ${f.claim}`);
   return [
     head,
-    `${verified.length} findings were verified by code; ${unticked} AI results could not be confirmed.`,
+    `${verified.length} findings were verified by code, ${fromAi} of them stated by the AI and confirmed by code; ${unticked} AI results could not be confirmed.`,
+    ...severityLines(verified),
+    ...claims.slice(0, TOP_FINDINGS),
     ...keyLines,
-    ...verified.map((f) => `${f.severity ?? "observation"}: ${f.claim}`),
+    ...claims.slice(TOP_FINDINGS),
   ].slice(0, MAX_FACTS);
 }
 

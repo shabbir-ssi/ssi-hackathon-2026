@@ -3,7 +3,8 @@ import { auditReplies } from "../../../evals/harness/audit-replies";
 import { auditRecorded, loadSnapshot, snapshotScript } from "../../../evals/harness/hr-snapshot-audit";
 import type { Turn } from "../../../evals/harness/recorded";
 import type { Overrides } from "../../../evals/harness/typed-judge";
-import { precondition, sentencesOf } from "./audit-claims";
+import type { Finding } from "@/engine/verify/findings";
+import { claimFacts, precondition, sentencesOf } from "./audit-claims";
 
 /** Step 9: applicability labels in stage 5 (T-39) and the claim check on the report in stage 6 (claim cases of T-31). */
 const noul = (p: number) => ({ type: "noul" as const, noul: p });
@@ -54,6 +55,48 @@ describe("applicability labels (T-39)", () => {
     const gaps = result.findings.find((f) => f.tool === "id_gaps" && f.origin === "code");
     expect(gaps).toMatchObject({ status: "proven" });
     expect(gaps?.applicability).toBeUndefined();
+  });
+});
+
+describe("the claim check's facts (§5.10.3, §9 #75)", () => {
+  const finding = (i: number, severity: string, origin: "code" | "ai" = "code"): Finding => ({
+    id: `f${i}`,
+    callId: `c${i}`,
+    tool: "constant_column",
+    title: `Finding ${i}`,
+    claim: `claim ${i}`,
+    kind: "error",
+    severity: severity as Finding["severity"],
+    status: "proven",
+    proposedBy: "code",
+    hits: 1,
+    where: [],
+    origin,
+    mark: "verified",
+  });
+  const coverage = { passed: 40, flagged: 12, notRun: [1, 2] };
+
+  it("states the counts per severity and the AI's confirmed findings before the claims and the analysis lines", () => {
+    const findings = [finding(1, "critical", "ai"), finding(2, "low"), finding(3, "low")];
+    expect(claimFacts(findings, coverage, ["rows in the file: 724"])).toEqual([
+      "Code ran 54 checks: 40 passed, 12 flagged, 2 could not run.",
+      "3 findings were verified by code, 1 of them stated by the AI and confirmed by code; 0 AI results could not be confirmed.",
+      "Verified findings of severity critical: 1.",
+      "Verified findings of severity low: 2.",
+      "critical: claim 1",
+      "low: claim 2",
+      "low: claim 3",
+      "rows in the file: 724",
+    ]);
+  });
+
+  it("keeps the eight most severe claims ahead of the analysis lines and stops at 20 lines", () => {
+    const findings = Array.from({ length: 15 }, (_, i) => finding(i + 1, "medium"));
+    const lines = ["rows in the file: 724", "columns in the file: 7", "empty cells in the file: 0"];
+    const facts = claimFacts(findings, coverage, lines);
+    expect(facts).toHaveLength(20);
+    expect(facts.slice(3, 11)).toEqual(findings.slice(0, 8).map((f) => `medium: ${f.claim}`));
+    expect(facts.slice(11, 14)).toEqual(lines);
   });
 });
 
