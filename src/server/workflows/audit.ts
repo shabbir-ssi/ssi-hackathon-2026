@@ -27,9 +27,10 @@ import {
   prepare,
   type AuditDeps,
   type CubeResult,
+  type Prepared,
 } from "./audit-prepare";
 import { analyse, challenge, writeReport, type GroundedReport } from "./audit-review";
-import type { DomainDecision } from "./domain";
+import { domainQuestion, type DomainDecision, type DomainQuestion } from "./domain";
 
 /** The audit (spec §5.3): a pure pipeline over injected dependencies, wrapped in a durable workflow step. */
 export interface AuditResult {
@@ -53,13 +54,37 @@ export interface AuditResult {
 
 const firstSet = (cube: CubeResult) => cube.definition?.groupingSets.find((s) => s.length > 0) ?? [];
 
-export async function auditPipeline(
+type PipelineOut = { result: AuditResult; cells: CubeCell[]; derived?: CubeResult["derived"] };
+
+/**
+ * The whole audit on whatever domain classification decided, never pausing (an unsure decision runs Generic).
+ * Used offline by the sample builder and the determinism eval; live runs use `stagedAudit`, which stops to ask.
+ */
+export async function auditPipeline(deps: AuditDeps, raw: Dataset, override?: PackId): Promise<PipelineOut> {
+  const ctx = await prepare(deps, raw);
+  return finishAudit(deps, ctx, await classify(deps, ctx, override));
+}
+
+export type StagedOutcome = { kind: "paused"; question: DomainQuestion } | { kind: "done"; out: PipelineOut };
+
+/**
+ * A live audit (§9 #38): when the domain decision asks the user, it stops right after classification, before
+ * the cube architect and every later (paid) stage, with what it would ask. `spent` reads the run's spend so far.
+ */
+export async function stagedAudit(
   deps: AuditDeps,
   raw: Dataset,
-  override?: PackId,
-): Promise<{ result: AuditResult; cells: CubeCell[]; derived?: CubeResult["derived"] }> {
+  override: PackId | undefined,
+  spent: () => number,
+): Promise<StagedOutcome> {
   const ctx = await prepare(deps, raw);
   const decision = await classify(deps, ctx, override);
+  if (decision.askUser) return { kind: "paused", question: domainQuestion(decision, ctx.table, spent()) };
+  return { kind: "done", out: await finishAudit(deps, ctx, decision) };
+}
+
+/** Steps 4–10 (spec §5.3) on a decided domain: cube, plan, specialists, verify, skeptic, report. */
+async function finishAudit(deps: AuditDeps, ctx: Prepared, decision: DomainDecision): Promise<PipelineOut> {
   const run = packRunFor(ctx, decision, deps.asOf);
   const cube = await designAndBuild(deps, ctx, run);
   const planned = await planAudit(deps, ctx, cube);
@@ -156,12 +181,7 @@ export function recorder(database: Db, runId: string) {
   };
 }
 
-async function persist(
-  database: Db,
-  runId: string,
-  uploadId: string,
-  out: Awaited<ReturnType<typeof auditPipeline>>,
-): Promise<void> {
+async function persist(database: Db, runId: string, uploadId: string, out: PipelineOut): Promise<void> {
   const { result } = out;
   if (result.cube.definition) await saveCube(database, uploadId, result.cube.definition, out.cells);
   if (out.derived?.definition) await saveCube(database, uploadId, out.derived.definition, out.derived.cells);
@@ -185,7 +205,42 @@ async function persist(
   });
 }
 
-/** Runs one audit end to end and settles its reservation, whatever happens. */
+type Recorder = ReturnType<typeof recorder>;
+
+/**
+ * Ends a run that stopped to ask which domain it is: status `needs_domain`, the question as its report, the cost
+ * so far. The events go first because the live stream closes once the run is finished and no events are left.
+ */
+async function pauseForDomain(database: Db, runId: string, rec: Recorder, question: DomainQuestion) {
+  await rec.emit("domain.needs_choice", "workflow", { ...question });
+  await rec.emit("run.finished", "workflow", { ok: true, needsDomain: true });
+  await updateRun(database, runId, {
+    status: "needs_domain",
+    report: { needsDomain: true, ...question },
+    costUsd: question.spentUsd,
+    reservedUsd: 0,
+  });
+}
+
+interface RunRef {
+  runId: string;
+  uploadId: string;
+  costUsd: number;
+}
+
+async function complete(database: Db, { runId, uploadId, costUsd }: RunRef, rec: Recorder, out: PipelineOut) {
+  await persist(database, runId, uploadId, out);
+  await updateRun(database, runId, {
+    status: "done",
+    report: out.result,
+    costUsd,
+    reservedUsd: 0,
+    domain: out.result.domain.pack,
+  });
+  await rec.emit("run.finished", "workflow", { ok: true });
+}
+
+/** Runs one audit end to end (or until it must ask for the domain) and settles its reservation, whatever happens. */
 export async function executeAudit(
   database: Db,
   runId: string,
@@ -204,16 +259,10 @@ export async function executeAudit(
       emit: rec.emit,
       asOf: new Date().toISOString().slice(0, 10),
     };
-    const out = await auditPipeline(deps, dataset, override);
-    await persist(database, runId, run.uploadId, out);
-    await updateRun(database, runId, {
-      status: "done",
-      report: out.result,
-      costUsd: budget.spentUsd,
-      reservedUsd: 0,
-      domain: out.result.domain.pack,
-    });
-    await rec.emit("run.finished", "workflow", { ok: true });
+    const outcome = await stagedAudit(deps, dataset, override, () => budget.spentUsd);
+    if (outcome.kind === "paused") await pauseForDomain(database, runId, rec, outcome.question);
+    else
+      await complete(database, { runId, uploadId: run.uploadId, costUsd: budget.spentUsd }, rec, outcome.out);
   } catch (error) {
     const message = error instanceof Error ? error.message : "the audit failed";
     await updateRun(database, runId, {

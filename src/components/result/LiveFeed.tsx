@@ -5,6 +5,7 @@ import {
   Box,
   Check,
   CircleCheck,
+  CirclePause,
   ListChecks,
   Search,
   Table2,
@@ -31,6 +32,7 @@ const ICONS: Record<FeedIcon, LucideIcon> = {
   cross: X,
   flag: TriangleAlert,
   done: CircleCheck,
+  pause: CirclePause,
 };
 
 const ICON_INK: Record<FeedTone, string> = {

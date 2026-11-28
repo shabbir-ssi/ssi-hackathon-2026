@@ -4,8 +4,8 @@ import { NotFoundError } from "@/lib/errors";
 import type { Db } from "../client";
 import { runs } from "../schema";
 
-/** Runs: one audit of one upload. Status moves queued → running → done | failed. */
-export type RunStatus = "queued" | "running" | "done" | "failed" | "expired";
+/** Runs: one audit of one upload. Status moves queued → running → done | needs_domain (§9 #38) | failed. */
+export type RunStatus = "queued" | "running" | "done" | "needs_domain" | "failed" | "expired";
 
 export async function createRun(
   database: Db,

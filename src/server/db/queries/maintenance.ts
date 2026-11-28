@@ -4,7 +4,7 @@ import type { Db } from "../client";
 import { budget, runs, uploads } from "../schema";
 
 const STALE_RESERVATION_MS = 15 * 60 * 1000;
-const FINISHED = ["done", "failed", "expired"];
+const FINISHED = ["done", "needs_domain", "failed", "expired"];
 
 /** A few small reads, so the free Supabase project counts as active (it pauses after a quiet week). */
 export async function keepAlive(database: Db): Promise<void> {
