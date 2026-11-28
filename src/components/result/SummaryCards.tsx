@@ -65,9 +65,10 @@ function MiniCard({
     <section
       className={`relative flex shrink-0 snap-start flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2 sm:min-w-0 ${className}`}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1">
-          <h3 className="truncate text-xs text-muted">{label}</h3>
+      {/* A long label wraps cleanly beside its tip; when the card is tight the aside drops to its own line. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <div className="flex max-w-full min-w-0 items-start gap-1">
+          <h3 className="min-w-0 text-xs leading-4 text-muted">{label}</h3>
           <Tip id={tip} />
         </div>
         {aside ? <span className="tabular shrink-0 text-[11px] text-muted">{aside}</span> : null}
