@@ -118,9 +118,9 @@ export function checkClaims(
 export function routeQuestion(
   s1: System1,
   question: string,
-  fields: { columns: readonly string[]; metrics: readonly string[] },
+  fields: { columns: readonly string[]; metrics: readonly string[]; checks?: readonly string[] },
 ): Promise<S1Judgement[]> {
   return judgeStage(s1, "route", [
-    { id: "question", request: routeRequest(question, fields.columns, fields.metrics) },
+    { id: "question", request: routeRequest(question, fields.columns, fields.metrics, fields.checks) },
   ]);
 }

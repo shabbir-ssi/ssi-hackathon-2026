@@ -4,8 +4,8 @@ import { data, defineAgent, system } from "./agent";
 
 /** Key 1: turns a question into a metric plan over the cube and pack metrics. Code executes the plan. */
 export const metricPlanSchema = z.strictObject({
-  kind: z.enum(["pack_metric", "cube", "trend", "none"]),
-  /** Pack metric id (kind pack_metric) or cube measure / metric name (kind cube or trend). */
+  kind: z.enum(["pack_metric", "cube", "trend", "rule", "none"]),
+  /** Pack metric id (pack_metric), cube measure or metric name (cube, trend) or audit rule id (rule). */
   target: z.string().nullable(),
   groupBy: z.array(z.string()).max(2),
   filters: z
@@ -26,6 +26,8 @@ export interface PlanKeyInput {
     measures: string[];
     metrics: string[];
     dimensions: string[];
+    /** The pack's audit checks that ran on this file. */
+    rules?: { id: string; title: string }[];
   };
   linked: { word: string; kind: string; target: string }[];
 }
@@ -37,6 +39,7 @@ export const planKey = defineAgent<PlanKeyInput, MetricPlan>({
 - pack_metric: the question asks for a whole-file metric with a fixed formula (target = its id).
 - cube: a measure or ratio, optionally grouped (groupBy dimensions), filtered (filters use dimension names and values from the linked words), ordered and limited for rankings.
 - trend: a measure over time (over = the date dimension); used for "rising", "falling", "changed".
+- rule: the question asks which records one of the audit rules flags, in that rule's words (for example "entries posted by an unusual user" is the rule "Unusual users"); target = the rule id. Code lists the records by the rule's own definition.
 - none: no catalogue measure answers it; list in missing what data would be needed.`),
   prompt: ({ question, catalogue, linked }) =>
     [data("catalogue", catalogue), data("linked_values", linked), data("question", question)].join("\n"),

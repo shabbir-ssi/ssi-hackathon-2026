@@ -13,6 +13,7 @@ import { admit } from "../guards/quotas";
 import { createSystem1 } from "../system1/judge";
 import { dbGate } from "../system1/run-state";
 import { askPipeline, type Answer } from "./ask";
+import { auditRules } from "./ask-rules";
 import { primaryTable } from "./domain";
 
 /** Everything around one question: sample loading, cache, admission, the pipeline, saving and settling. */
@@ -60,8 +61,15 @@ async function context(database: Db, uploadId: string, asOf: string) {
   if (!table) throw new Error("the dataset has no tables");
   const def = cubes.find((c) => c.definition.table === table.id)?.definition;
   const pack = getPack((upload.domain ?? "generic") as PackId);
-  const metrics = runPack(pack, dataset, table.id, asOf).metrics;
-  return { dataset, table, def, metrics, privacy: pack.id === "hr" || Boolean(def?.privacy) };
+  const run = runPack(pack, dataset, table.id, asOf);
+  return {
+    dataset,
+    table,
+    def,
+    metrics: run.metrics,
+    rules: auditRules(run, table),
+    privacy: pack.id === "hr" || Boolean(def?.privacy),
+  };
 }
 
 /**

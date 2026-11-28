@@ -1,7 +1,7 @@
 import "server-only";
 import { RefusedError } from "@/lib/errors";
 import type { CubeDefinition } from "@/engine/cube/definition";
-import { executePlan, type PlanOutcome, type ResultTable, type TrendResult } from "@/engine/cube/plan";
+import type { PlanOutcome, ResultTable, TrendResult } from "@/engine/cube/plan";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { ground } from "@/engine/grounding/grounding";
 import { linkQuestion, type Link } from "@/engine/linker/linker";
@@ -19,6 +19,7 @@ import { routeQuestion } from "../system1/jobs";
 import type { System1 } from "../system1/judge";
 import type { S1Judgement } from "../system1/types";
 import { runSql, schemaOf, type SqlResult } from "../sql/sandbox";
+import { rulesForPlan, rulesForSql, runPlan, type AuditRule } from "./ask-rules";
 
 /** The Ask flow (spec §5.3): two independent keys, compared by code, an arbiter only on disagreement. */
 export interface Answer {
@@ -48,6 +49,8 @@ export interface AskInput {
   metrics: MetricResult[];
   /** True for packs whose results must hide small groups (HR): SQL-only answers are not shown there. */
   privacy: boolean;
+  /** The pack's checks that ran on this file, which audit-rule questions are answered by. */
+  rules?: AuditRule[];
 }
 
 const done = (
@@ -65,6 +68,7 @@ const catalogue = (input: AskInput) => ({
   measures: input.def?.measures.map((m) => m.name) ?? [],
   metrics: input.def?.metrics.map((m) => m.name) ?? [],
   dimensions: input.def?.dimensions.map((d) => d.name) ?? [],
+  rules: rulesForPlan(input.rules),
 });
 
 const toResult = (sql: SqlResult): ResultTable => ({
@@ -143,10 +147,12 @@ async function runKeys(call: Caller, input: AskInput, question: string, links: L
   const linked = links.map((l) => ({ word: l.word, kind: l.kind, target: l.target }));
   const [plan, sql] = await Promise.all([
     orNull(ask(call, planKey, { question, catalogue: catalogue(input), linked })),
-    orNull(ask(call, sqlKey, { question, schema: schemaOf(input.dataset), linked })),
+    orNull(
+      ask(call, sqlKey, { question, schema: schemaOf(input.dataset), linked, rules: rulesForSql(input.rules) }),
+    ),
   ]);
   const planOutcome: PlanOutcome = plan
-    ? executePlan(plan.output, { table: input.table, def: input.def, packMetrics: input.metrics })
+    ? runPlan(plan.output, input)
     : { ok: false, reason: "the metric planner could not build a plan", missing: [] };
   const sqlOutcome = sql
     ? await runSql(input.dataset, sql.output.sql).catch((error: unknown) =>
@@ -308,6 +314,7 @@ async function route(s1: System1 | undefined, input: AskInput, question: string)
   const judgements = await routeQuestion(s1, question, {
     columns,
     metrics: input.metrics.map((m) => m.label),
+    checks: (input.rules ?? []).map((r) => r.title),
   });
   const go = judgements.some((j) => j.band === "act" && j.answer === "go");
   const marked = go ? judgements : judgements.map((j) => ({ ...j, resolvedBy: "question_guard" as const }));
