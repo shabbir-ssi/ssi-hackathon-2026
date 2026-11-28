@@ -111,7 +111,8 @@ export interface SqlResult {
   ms: number;
 }
 
-export function runSql(dataset: Dataset, sql: string, timeoutMs = SQL_TIMEOUT_MS): Promise<SqlResult> {
+/** Async, so a query the rules refuse comes back as a rejected promise (the caller falls back to one path) rather than a throw. */
+export async function runSql(dataset: Dataset, sql: string, timeoutMs = SQL_TIMEOUT_MS): Promise<SqlResult> {
   const checked = checkSql(sql);
   const started = Date.now();
   return new Promise((resolve, reject) => {
