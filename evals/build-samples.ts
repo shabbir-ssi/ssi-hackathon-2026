@@ -16,8 +16,18 @@ import { system1Facts } from "@/components/result/badges";
 import type { StepRow } from "@/components/result/types";
 import { encodeDataset } from "@/engine/dataset/codec";
 import { parseFile } from "@/engine/parse";
-import { createCaller, gatewayModels, type CallRecord, type ModelSource } from "@/server/ai/provider";
+import { JEV_DEFAULT_MODEL } from "@/lib/env";
+import {
+  createCaller,
+  gatewayModels,
+  type CallRecord,
+  type Caller,
+  type ModelSource,
+} from "@/server/ai/provider";
 import { CAPS, RunBudget } from "@/server/budget/run-budget";
+import { system1Config } from "@/server/system1/config";
+import { createSystem1 } from "@/server/system1/judge";
+import type { S1StepRow } from "@/server/system1/records";
 import type { Sample, SampleId } from "@/server/cache/samples";
 import { auditPipeline } from "@/server/workflows/audit";
 import { auditReplies, SALES_CUBE } from "./harness/audit-replies";
@@ -75,21 +85,41 @@ const callStep = (c: CallRecord): StepRow => ({
   ok: c.ok,
 });
 
-/** A System 1 request as the Agents panel shows it: its band and who answered (no Jev call here, so no cost). */
-const system1Step = (agent: string, data: Record<string, unknown>): StepRow => ({
-  agent,
-  model: null,
+/** A System 1 request as the Agents panel shows it: its band, who answered, and Jev's model, cost and time. */
+const system1Step = (row: S1StepRow): StepRow => ({
+  agent: row.agent,
+  model: row.model,
   tier: null,
-  tokensIn: 0,
+  tokensIn: row.tokensIn,
   tokensOut: 0,
-  costUsd: 0,
-  ms: 0,
+  costUsd: row.costUsd,
+  ms: row.ms,
   type: "system1.judged",
   ok: true,
-  ...system1Facts(data),
+  ...system1Facts(row.data),
 });
 
-async function build(spec: (typeof SAMPLES)[number], models: ModelSource): Promise<Sample> {
+/** The run's System 1 as a live run has it: Jev first when TYPESAFE_API_KEY is set, its gate always open. */
+function system1For(call: Caller, budget: RunBudget, steps: StepRow[], recorded: boolean) {
+  const config = recorded
+    ? { apiKey: null, model: JEV_DEFAULT_MODEL, disabled: "missing_key" as const }
+    : system1Config();
+  return createSystem1({
+    call,
+    budget,
+    gate: { open: async () => true, add: async () => true },
+    config,
+    sink: (row) => {
+      if (row.type === "system1.judged") steps.push(system1Step(row));
+    },
+  });
+}
+
+async function build(
+  spec: (typeof SAMPLES)[number],
+  models: ModelSource,
+  recorded: boolean,
+): Promise<Sample> {
   const bytes = readFileSync(join(process.cwd(), "samples", "sources", spec.file));
   const dataset = await parseFile(new Uint8Array(bytes), spec.file);
   // Model calls and System 1 requests in the order they finished, as a live run's steps rows are.
@@ -105,11 +135,9 @@ async function build(spec: (typeof SAMPLES)[number], models: ModelSource): Promi
     );
   };
   const call = createCaller({ models, budget, onCall });
-  const emit = async (type: string, by: string, data: Record<string, unknown> = {}) => {
-    if (type === "system1.judged") steps.push(system1Step(by, data));
-  };
+  const s1 = system1For(call, budget, steps, recorded);
   const { result, cells, derived } = await auditPipeline(
-    { call, emit, asOf: new Date().toISOString().slice(0, 10) },
+    { call, emit: async () => {}, asOf: new Date().toISOString().slice(0, 10), s1 },
     dataset,
   );
   const cubes = [
@@ -144,7 +172,7 @@ async function main(): Promise<void> {
     : gatewayModels();
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : undefined;
   for (const spec of SAMPLES.filter((x) => !only || x.id === only)) {
-    const sample = await build(spec, models).catch((error: unknown) => {
+    const sample = await build(spec, models, recorded).catch((error: unknown) => {
       process.stdout.write(
         `${spec.id}: FAILED: ${error instanceof Error ? error.message.slice(0, 200) : "error"}\n`,
       );
@@ -153,8 +181,10 @@ async function main(): Promise<void> {
     if (!sample) continue;
     mkdirSync(join(out, spec.id), { recursive: true });
     writeFileSync(join(out, spec.id, "result.json"), `${JSON.stringify(sample)}\n`);
+    const typed = sample.steps.filter((s) => s.type === "system1.judged");
+    const jevCost = typed.reduce((n, s) => n + s.costUsd, 0);
     process.stdout.write(
-      `${spec.id}: ${sample.audit.findings.filter((f) => f.status === "proven").length} findings, $${sample.costUsd.toFixed(4)}, ${sample.steps.filter((s) => s.model).length} calls, ${(sample.elapsedMs / 1000).toFixed(1)} s, domain ${sample.audit.domain.pack}\n`,
+      `${spec.id}: ${sample.audit.findings.filter((f) => f.status === "proven").length} findings, $${sample.costUsd.toFixed(4)} (Jev $${jevCost.toFixed(5)}), ${sample.steps.filter((s) => s.tier).length} Claude calls, System 1 requests answered by Jev ${typed.filter((s) => !s.byClaude).length} and by Claude ${typed.filter((s) => s.byClaude).length}, ${(sample.elapsedMs / 1000).toFixed(1)} s, domain ${sample.audit.domain.pack}\n`,
     );
   }
 }
