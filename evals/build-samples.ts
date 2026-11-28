@@ -1,6 +1,6 @@
 /**
  * Builds samples/<id>/result.json by running the real audit pipeline on each fictional source file
- * (spec step 12). Uses the LiteLLM gateway (needs LITELLM_* and MODEL_* in the environment).
+ * (spec §6 step 10). Uses the LiteLLM gateway (needs LITELLM_* and MODEL_* in the environment).
  *
  *   bun --conditions=react-server evals/build-samples.ts                 # all samples, real models
  *   bun --conditions=react-server evals/build-samples.ts --recorded --out <dir>   # layout preview only
