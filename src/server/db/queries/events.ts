@@ -11,6 +11,8 @@ export const EVENT_TYPES = [
   "upload.received",
   "dataset.profiled",
   "semantics.skipped",
+  "system1.judged",
+  "system1.fallback",
   "domain.classified",
   "domain.overridden",
   "domain.needs_choice",

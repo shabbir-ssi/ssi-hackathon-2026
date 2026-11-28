@@ -40,7 +40,9 @@ export async function resetTables(database: Db): Promise<void> {
   await database.execute(
     sql`TRUNCATE uploads, cubes, runs, steps, findings, questions, answers, quotas CASCADE`,
   );
-  await database.execute(sql`UPDATE budget SET spent = 0, reserved = 0, stop_at = 24 WHERE id = 1`);
+  await database.execute(
+    sql`UPDATE budget SET spent = 0, reserved = 0, stop_at = 24, s1_spent = 0, s1_stop_at = 2 WHERE id = 1`,
+  );
 }
 
 /** The single row a test expects; fails the test clearly when it is missing. */

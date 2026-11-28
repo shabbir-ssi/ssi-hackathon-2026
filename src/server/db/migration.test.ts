@@ -38,6 +38,15 @@ describe("first migration", () => {
     expect(Number(one(rows).stop_at)).toBe(24);
   });
 
+  it("adds the System 1 columns: nothing spent and a $2 stop on the existing row", async () => {
+    const rows = await database.execute<{ s1_spent: string; s1_stop_at: string }>(
+      sql`SELECT s1_spent, s1_stop_at FROM budget WHERE id = 1`,
+    );
+    expect(Number(one(rows).s1_spent)).toBe(0);
+    expect(Number(one(rows).s1_stop_at)).toBe(2);
+    await expect(database.execute(sql`UPDATE budget SET s1_spent = -1 WHERE id = 1`)).rejects.toThrow();
+  });
+
   it("refuses spend past the stop and a second budget row", async () => {
     await expect(database.execute(sql`UPDATE budget SET spent = 24.01 WHERE id = 1`)).rejects.toThrow();
     await expect(database.execute(sql`INSERT INTO budget (id, stop_at) VALUES (2, 24)`)).rejects.toThrow();
