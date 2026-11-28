@@ -69,5 +69,18 @@ export function checkCounts(calls: { hits: number; mandatory: boolean }[]) {
   };
 }
 
+/**
+ * Counts for a whole plan. Since the result keeps only the calls worth a row, the totals come from `byTool`;
+ * a result stored before that field lists every call, so its calls are counted.
+ */
+export function planCounts(plan: {
+  calls: { hits: number; mandatory: boolean }[];
+  byTool?: { planned: number; flagged: number }[];
+}) {
+  if (!plan.byTool) return checkCounts(plan.calls);
+  const run = plan.byTool.reduce((n, t) => n + t.planned, 0);
+  return { run, flagged: plan.byTool.reduce((n, t) => n + t.flagged, 0), mandatory: run };
+}
+
 /** Share of a whole as a 0–100 width, safe for an empty whole. */
 export const share = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);

@@ -233,7 +233,7 @@ work to code that checks it before the next step.
 | # | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|---|
 | 1 | Semantic typer | Audit | fast | Labels what each column measures: money, percent, hours, ids, dates | Personal and special-category columns keep their mask |
-| 2 | Domain classifier | Audit | fast | Makes a fast first pick of the business domain so work can start | Nothing rests on it: the AI analyst gives the domain, and you can change it |
+| 2 | Domain classifier | Audit | fast | Makes a fast first pick of the business domain, with a confidence and reasons, so work can start | The AI analyst gives the domain; when the first pick is below 0.6 or Generic the audit pauses before any paid stage and you choose |
 | 3 | Cube architect | Audit | strong | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; 2 attempts with feedback |
 | 4 | AI analyst | Audit | strong | Gives the domain, the column roles, what looks wrong (with the check that would test it) and notes | Code runs each check it names: a tick when confirmed, shown unticked with the reason when not; an untraced number is withheld |
 | 5 | Specialists | Audit | fast | Domain, integrity and statistics interpreters say what each verified finding means and suggest a fix | Claims are written by code; a meaning with an untraced number is withheld; fixes come from a fixed list |

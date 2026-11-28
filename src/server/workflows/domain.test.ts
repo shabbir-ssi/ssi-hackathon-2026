@@ -5,10 +5,19 @@ import { MissingColumnsError } from "@/lib/errors";
 import { table } from "@/engine/cube/fixtures";
 import type { Dataset } from "@/engine/dataset/types";
 import { parseFile } from "@/engine/parse";
-import { getPack, runPackAvailable } from "@/packs";
+import { getPack, PACK_IDS, runPackAvailable } from "@/packs";
 import { auditReplies, PAYABLES_CUBE } from "../../../evals/harness/audit-replies";
 import { auditRecorded } from "../../../evals/harness/hr-snapshot-audit";
-import { aiVerdict, decisionOf, overrideDomain, primaryTable, userVerdict } from "./domain";
+import {
+  aiVerdict,
+  decisionOf,
+  domainQuestion,
+  needsChoice,
+  overrideDomain,
+  primaryTable,
+  rankPacks,
+  userVerdict,
+} from "./domain";
 
 async function payablesFile(): Promise<Dataset> {
   const path = join(process.cwd(), "evals", "fixtures", "domains", "payables", "invoices.csv");
@@ -41,7 +50,8 @@ describe("the domain in an audit", () => {
     expect(designs(turns)).toBe(2);
   });
 
-  it("keeps the analyst's domain however unsure the first pick was, with one cube design", async () => {
+  it("never lowers an unsure first pick to Generic: where no one is asked, the analyst's domain runs, with one cube design", async () => {
+    // The pipeline run here never pauses. A live run stops and asks at this confidence (§9 #40, audit.test.ts).
     const script = { pack: "payables", confidence: 0.2, cube: PAYABLES_CUBE };
     const { result, turns } = await auditRecorded(await payablesFile(), auditReplies(script));
     expect(result.domainVerdict).toMatchObject({ pack: "payables", corrected: false, source: "ai" });
@@ -165,6 +175,49 @@ describe("domain verdict", () => {
     });
     expect(() => overrideDomain("hr", invoices)).toThrow(MissingColumnsError);
     expect(() => overrideDomain("hr", invoices)).toThrow(/Employee ID, Hire date/);
+  });
+
+  it("ranks every pack by column match, Generic last and always runnable (§9 #38)", () => {
+    const ranked = rankPacks(invoices);
+    expect(ranked.map((o) => o.id).sort()).toEqual([...PACK_IDS].sort());
+    expect(ranked[0]).toMatchObject({ id: "payables", runnable: true, missing: [] });
+    expect(ranked.at(-1)).toEqual({
+      id: "generic",
+      label: "Generic",
+      signal: 0,
+      missing: [],
+      runnable: true,
+    });
+    const signals = ranked.slice(0, -1).map((o) => o.signal);
+    expect(signals).toEqual([...signals].sort((a, b) => b - a));
+    expect(ranked.find((o) => o.id === "hr")).toMatchObject({
+      runnable: false,
+      missing: ["Employee ID", "Hire date"],
+    });
+  });
+
+  it("asks the user only when the first pick is unsure or Generic, never for missing columns (§9 #40)", () => {
+    expect(needsChoice({ pack: "payables", confidence: 0.59, reasons: [] })).toBe(true);
+    expect(needsChoice({ pack: "generic", confidence: 0.95, reasons: [] })).toBe(true);
+    expect(needsChoice({ pack: "payables", confidence: 0.6, reasons: [] })).toBe(false);
+    // HR's required columns are missing from this table: that is not a reason to ask (AC-47).
+    expect(needsChoice({ pack: "hr", confidence: 0.9, reasons: [] })).toBe(false);
+  });
+
+  it("builds the question an unsure first pick asks, with the classifier's own reasons", () => {
+    const first = { pack: "hr" as const, confidence: 0.4, reasons: ["names look like staff"] };
+    // The missing columns are shown as information; they did not cause the question.
+    expect(domainQuestion(first, invoices, 0.0051)).toEqual({
+      suggested: "hr",
+      suggestedLabel: "HR",
+      confidence: 0.4,
+      reasons: ["names look like staff"],
+      missing: ["Employee ID", "Hire date"],
+      spentUsd: 0.0051,
+      options: rankPacks(invoices),
+    });
+    const generic = { pack: "generic" as const, confidence: 0.8, reasons: ["no business columns"] };
+    expect(domainQuestion(generic, invoices, 0)).toMatchObject({ suggested: "generic", missing: [] });
   });
 
   it("centres the audit on the largest table", () => {

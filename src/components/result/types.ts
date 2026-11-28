@@ -1,5 +1,6 @@
 import type { OutputPreview } from "@/server/stream/output-preview";
 import type { AuditResult } from "@/server/workflows/audit";
+import type { DomainQuestion } from "@/server/workflows/domain";
 
 /** Everything the result screen shows, for a live run or a committed sample (the same shape for both). */
 export interface StepRow {
@@ -29,7 +30,9 @@ export interface EvalSummary {
 export interface ResultData {
   source:
     { kind: "run"; runId: string; uploadId: string } | { kind: "sample"; sampleId: string; title: string };
-  status: "queued" | "running" | "done" | "failed" | "expired";
+  status: "queued" | "running" | "done" | "needs_domain" | "failed" | "expired";
+  /** Set when the run stopped to ask which kind of data this is (status needs_domain, §9 #38). */
+  domainQuestion?: DomainQuestion;
   audit: AuditResult | null;
   error?: string;
   steps: StepRow[];

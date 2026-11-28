@@ -1,15 +1,19 @@
 import "server-only";
 import { MissingColumnsError } from "@/lib/errors";
 import type { Table } from "@/engine/dataset/types";
-import { getPack, mapRoles, missingRoles, type PackId } from "@/packs";
+import { getPack, mapRoles, missingRoles, PACKS, packSignal, type PackId } from "@/packs";
 
 /**
- * The domain (spec §10.6, AC-47): decided and verified by AI only. The Domain classifier makes a fast first
- * pick so work can start; the AI analyst's verdict is the domain shown and the pack that runs. Code never
- * overrules it: no confidence floor and no fallback for a missing column (a pack's checks whose columns are
- * absent are listed as not run). Only the user's own choice replaces it, and a pack picked by hand is still
- * refused when its required columns are missing (amended AC-21).
+ * The domain (spec §10.6, AC-47, §9 #38 and #40): decided and verified by AI only. The Domain classifier makes
+ * a fast first pick so work can start; the AI analyst's verdict is the domain shown and the pack that runs.
+ * Code never overrules it: no fallback to Generic for low confidence or a missing column (a pack's checks whose
+ * columns are absent are listed as not run). Only the user's own choice replaces it: when the first pick is
+ * unsure (confidence below 0.6) or Generic, a live audit stops before any paid stage and asks (`needsChoice`,
+ * `domainQuestion`), and the pack the user picks runs as theirs. A pack picked by hand is still refused when
+ * its required columns are missing (amended AC-21).
  */
+export const CONFIDENCE_FLOOR = 0.6;
+
 export interface DomainVerdict {
   pack: PackId;
   /** Up to three, in the AI's words ("chosen by you" for a user's pick). */
@@ -92,6 +96,62 @@ export function decisionOf(verdict: DomainVerdict, first: FirstPick | null, tabl
     overridden: false,
     reasons: verdict.reasons,
     missing: verdict.pack === "generic" ? [] : requiredColumnsMissing(verdict.pack, table),
+  };
+}
+
+/** One pack offered to the user: its column match (packSignal, 0–1) and the required columns it lacks. */
+export interface DomainOption {
+  id: PackId;
+  label: string;
+  signal: number;
+  missing: string[];
+  runnable: boolean;
+}
+
+/** What an audit that stopped to ask shows (stored as the run's report and sent as `domain.needs_choice`). */
+export interface DomainQuestion {
+  suggested: PackId;
+  suggestedLabel: string;
+  confidence: number;
+  /** The classifier's own reasons. */
+  reasons: string[];
+  missing: string[];
+  /** Every pack, best column match first; Generic (always runnable) last. */
+  options: DomainOption[];
+  /** What the run spent before it stopped. */
+  spentUsd: number;
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Every pack ranked by how well the table fills its roles; ties keep catalogue order, Generic goes last. */
+export function rankPacks(table: Table): DomainOption[] {
+  const options = [...PACKS.values()].map((p): DomainOption => {
+    const missing = p.id === "generic" ? [] : requiredColumnsMissing(p.id, table);
+    const signal = round2(packSignal(p, table));
+    return { id: p.id, label: p.label, signal, missing, runnable: missing.length === 0 };
+  });
+  const last = (o: DomainOption) => Number(o.id === "generic");
+  return options.sort((a, b) => last(a) - last(b) || b.signal - a.signal);
+}
+
+/**
+ * Whether a live audit stops to ask (§9 #40): the AI itself is unsure of its first pick, or found no pack that
+ * fits. Missing columns never ask: that would be code second-guessing the AI's domain (AC-47).
+ */
+export const needsChoice = (first: FirstPick): boolean =>
+  first.confidence < CONFIDENCE_FLOOR || first.pack === "generic";
+
+/** What the chooser shows: the first pick as the AI gave it; `missing` is information only. */
+export function domainQuestion(first: FirstPick, table: Table, spentUsd: number): DomainQuestion {
+  return {
+    suggested: first.pack,
+    suggestedLabel: getPack(first.pack).label,
+    confidence: first.confidence,
+    reasons: first.reasons,
+    missing: first.pack === "generic" ? [] : requiredColumnsMissing(first.pack, table),
+    options: rankPacks(table),
+    spentUsd,
   };
 }
 

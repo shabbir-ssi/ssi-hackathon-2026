@@ -9,6 +9,7 @@ import { KeyBudget } from "@/components/result/KeyBudget";
 import { DatasetList } from "@/components/marketing/DatasetList";
 import { DatasetsJump } from "@/components/marketing/DatasetsJump";
 import { KeyPoints } from "@/components/marketing/KeyPoints";
+import { RecentAudits } from "@/components/upload/RecentAudits";
 import { PRODUCT } from "@/lib/product";
 
 /** Home: what Two-Key Data Auditor does, the upload, and pre-run samples that open instantly. */
@@ -128,6 +129,9 @@ export default function Home() {
   return (
     <div className="space-y-16 sm:space-y-20">
       <Hero />
+      <Suspense fallback={null}>
+        <RecentAudits />
+      </Suspense>
       <HowItWorks />
       <section aria-labelledby="samples" className="space-y-4">
         <div className="space-y-1">

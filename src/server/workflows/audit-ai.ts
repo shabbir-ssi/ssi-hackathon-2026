@@ -45,11 +45,36 @@ export function columnBriefs(ctx: Prepared): ColumnBrief[] {
     .slice(0, MAX_COLUMNS);
 }
 
-/** Stage 3: the one analyst call, started beside the code checks and the cube design. */
-export async function askAnalyst(deps: AuditDeps, ctx: Prepared): Promise<AnalystReading> {
+/** The fixed note a result carries when the analyst's call failed: the audit goes on without its reading. */
+export const ANALYST_UNAVAILABLE =
+  "The AI's reading of this file was unavailable for this run. Every code check still ran.";
+
+export interface Asked {
+  reading: AnalystReading;
+  /** True when the call failed after its retries and `reading` is the empty stand-in. */
+  unavailable: boolean;
+}
+
+/**
+ * Stage 3: the one analyst call, started beside the code checks and the cube design. Its reading adds to the
+ * audit and gates nothing: when the call fails after its retries the audit continues on `fallback` (the first
+ * pick's domain) with no AI roles, findings or notes. Only the spending cap still stops the run.
+ */
+export async function askAnalyst(
+  deps: AuditDeps,
+  ctx: Prepared,
+  fallback: AnalystReading["domain"],
+): Promise<Asked> {
   const packs = [...PACKS.values()].map((p) => ({ id: p.id, label: p.label, rowType: p.rowType }));
   const input = { card: ctx.card, table: ctx.table.id, columns: columnBriefs(ctx), tools: toolMenu(), packs };
-  return (await ask(deps.call, aiAnalyst, input)).output;
+  try {
+    return { reading: (await ask(deps.call, aiAnalyst, input)).output, unavailable: false };
+  } catch (error) {
+    if (error instanceof BudgetError) throw error;
+    const reason = error instanceof Error ? error.message.slice(0, 200) : "no usable reply";
+    await deps.emit("guardrail.triggered", "ai_analyst", { guard: "analyst_unavailable", reason });
+    return { reading: { domain: fallback, roles: [], findings: [], notes: [] }, unavailable: true };
+  }
 }
 
 /** The one "restate it without the number" retry of AC-41. A failed retry leaves the texts withheld. */
@@ -79,7 +104,12 @@ export interface ReadingInput {
   /** The verdict and role readings with the AI's reasons still raw: they are grounded here. */
   verdict: DomainVerdict;
   roles: RoleReading[];
+  /** The analyst's call failed: the result says so in one fixed note. */
+  unavailable?: boolean;
 }
+
+const unavailableNotes = (input: ReadingInput): Note[] =>
+  input.unavailable ? [{ text: ANALYST_UNAVAILABLE, by: "code", mark: "not_checkable" }] : [];
 
 function textsOf(input: ReadingInput, checked: readonly Finding[]): AiText[] {
   const reasons = input.verdict.source === "ai" ? input.verdict.reasons : [];
@@ -108,7 +138,10 @@ async function emitReading(deps: AuditDeps, out: AiReading): Promise<void> {
     });
   }
   for (const n of out.notes)
-    await deps.emit("note.recorded", "ai_analyst", { about: n.about ?? null, mark: n.mark });
+    await deps.emit("note.recorded", n.by === ANALYST ? "ai_analyst" : "workflow", {
+      about: n.about ?? null,
+      mark: n.mark,
+    });
 }
 
 /** Stage 4: checks the AI's findings, grounds everything it wrote, and records it. */
@@ -130,15 +163,18 @@ export async function settleReading(deps: AuditDeps, ctx: Prepared, input: Readi
         : input.verdict,
     roles: input.roles.map((r, i) => ({ ...r, reason: settledText(settled, `r${i}`).text })),
     findings: checked.map((f) => withSettledClaim(f, settledText(settled, f.id))),
-    notes: input.reading.notes.map((n, i) => {
-      const text = settledText(settled, `n${i}`);
-      return {
-        text: text.text,
-        by: ANALYST,
-        ...(n.about && known.has(n.about) ? { about: n.about } : {}),
-        mark: text.withheld ? ("withheld" as const) : ("not_checkable" as const),
-      };
-    }),
+    notes: [
+      ...input.reading.notes.map((n, i) => {
+        const text = settledText(settled, `n${i}`);
+        return {
+          text: text.text,
+          by: ANALYST,
+          ...(n.about && known.has(n.about) ? { about: n.about } : {}),
+          mark: text.withheld ? ("withheld" as const) : ("not_checkable" as const),
+        };
+      }),
+      ...unavailableNotes(input),
+    ],
   };
   await emitReading(deps, out);
   return out;

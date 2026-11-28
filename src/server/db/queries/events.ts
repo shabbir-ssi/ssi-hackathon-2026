@@ -13,6 +13,7 @@ export const EVENT_TYPES = [
   "semantics.skipped",
   "domain.classified",
   "domain.overridden",
+  "domain.needs_choice",
   "domain.verified",
   "roles.read",
   "ai.finding.stated",

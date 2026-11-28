@@ -151,13 +151,47 @@ export async function verifyCode(deps: AuditDeps, ctx: Prepared, checks: CheckRu
   return findings;
 }
 
-/** The plan as the result stores it: every call code ran, with its hit count. */
-export function planCalls(checks: CheckRun) {
-  return checks.calls.map((c) => ({
-    id: c.id,
-    tool: c.tool,
-    title: c.title,
-    mandatory: true,
-    hits: counts(c, checks.outputs.get(c.id)) ? hitCount(checks.outputs.get(c.id)) : 0,
-  }));
+export interface PlanCall {
+  id: string;
+  tool: string;
+  title: string;
+  mandatory: boolean;
+  hits: number;
+}
+
+/** Every planned call of one tool, counted. */
+export interface ToolTotal {
+  tool: string;
+  planned: number;
+  flagged: number;
+  notRun: number;
+}
+
+/**
+ * The plan as the result stores it. A wide file plans thousands of calls, so only the ones worth a row are
+ * kept one by one (flagged, not applicable, and every pack call); `byTool` counts all of them, in the order
+ * each tool first ran.
+ */
+export function planCalls(checks: CheckRun): { calls: PlanCall[]; byTool: ToolTotal[] } {
+  const totals = new Map<string, ToolTotal>();
+  const calls: PlanCall[] = [];
+  for (const c of checks.calls) {
+    const out = checks.outputs.get(c.id);
+    const flagged = counts(c, out);
+    const notRun = !out?.applicable;
+    const total = totals.get(c.tool) ?? { tool: c.tool, planned: 0, flagged: 0, notRun: 0 };
+    total.planned += 1;
+    total.flagged += Number(flagged);
+    total.notRun += Number(notRun);
+    totals.set(c.tool, total);
+    if (flagged || notRun || checks.packIds.has(c.id))
+      calls.push({
+        id: c.id,
+        tool: c.tool,
+        title: c.title,
+        mandatory: true,
+        hits: flagged ? hitCount(out) : 0,
+      });
+  }
+  return { calls, byTool: [...totals.values()] };
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { NotFoundError } from "@/lib/errors";
 import { decodeGz } from "@/engine/dataset/codec";
 import type { Dataset } from "@/engine/dataset/types";
@@ -61,12 +61,15 @@ export async function setUploadDetails(
   await database.update(uploads).set(details).where(eq(uploads.id, uploadId));
 }
 
-/** The latest finished audit of an upload, if any: reused for a repeat upload with zero model calls (AC-16). */
+/**
+ * The latest finished audit of an upload, if any: reused for a repeat upload with zero model calls (AC-16).
+ * A run that stopped to ask the domain counts too, so a repeat upload shows the same question at no cost.
+ */
 export async function latestFinishedRun(database: Db, uploadId: string) {
   const [row] = await database
     .select({ id: runs.id })
     .from(runs)
-    .where(and(eq(runs.uploadId, uploadId), eq(runs.status, "done")))
+    .where(and(eq(runs.uploadId, uploadId), inArray(runs.status, ["done", "needs_domain"])))
     .orderBy(desc(runs.createdAt))
     .limit(1);
   return row;
