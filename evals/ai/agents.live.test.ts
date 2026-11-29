@@ -151,9 +151,9 @@ describe("Ask with the System 1 router: an audit question listing records (AC-45
     });
     const pack = getPack(sample.audit.domain.pack as PackId);
     const metrics = runPackAvailable(pack, dataset, table.id, new Date().toISOString().slice(0, 10)).metrics;
-    const def = sample.cubes.find((c) => c.definition.table === table.id)?.definition;
+    const cubes = sample.cubes.map((c) => ({ def: c.definition }));
     const question = "Which journal entries were posted by an unusual user?";
-    const answer = await askPipeline(call, { question, dataset, table, def, metrics, privacy: false }, s1);
+    const answer = await askPipeline(call, { question, dataset, table, cubes, metrics, privacy: false }, s1);
     const passed = answer.verifiedBy === "two_keys" || answer.verifiedBy === "one_path";
     cases.push({ name: "qa: unusual-user listing (router, guard, keys)", passed, detail: answer.verifiedBy });
     expect(passed).toBe(true);
@@ -169,7 +169,7 @@ describe("Q&A (≥ 90%, refusals and injection 100%)", () => {
       question,
       dataset,
       table,
-      def: ORDERS_CUBE,
+      cubes: [{ def: ORDERS_CUBE }],
       metrics: [],
       privacy: false,
     }).then(

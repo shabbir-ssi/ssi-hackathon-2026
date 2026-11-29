@@ -37,7 +37,9 @@ function modelCall(e: LiveEvent): FeedDetail {
 function cube(e: LiveEvent): FeedDetail {
   const built = e.type === "cube.built";
   const facts: [string, string][] = [["Design attempt", n(e.data.attempt)]];
+  if (str(e.data.name)) facts.unshift(["Cube", str(e.data.name)]);
   if (built) facts.push(["Dimensions", n(e.data.dimensions)], ["Measures", n(e.data.measures)]);
+  if (built && num(e.data.cells)) facts.push(["Cells", n(e.data.cells)]);
   const label = built ? "Notes" : "Why the builder rejected it";
   return { tone: built ? "good" : "warn", facts, lists: lists([label, e.data.problems]) };
 }

@@ -54,10 +54,14 @@ export const TIPS = {
     "Pairs of number columns that move together most strongly. Nearer 1 or -1 means a stronger link.",
   outcomeRates:
     "How often the outcome happens in each group, with its likely range. This shows links, not causes.",
-  dataCube: "A summary table the AI designed and code checked, so totals by any grouping add up correctly.",
-  cubeTable: "What each row of this summary table stands for, how to group it, what it totals, and a sample.",
-  cubeRejected:
-    "Summary table designs that failed code's checks, and why, before a working design was found.",
+  dataCube:
+    "Summary tables the AI designed and code checked, each on its own subject, so totals by any grouping add up.",
+  cubeTable: "One summary table: what a row stands for, how it groups, what it totals, and a sample.",
+  cubeGroupings:
+    "The groupings code worked out ahead; Ask can also group this cube by any of its dimensions.",
+  cubeMeasures:
+    "What the cube totals. Sums and counts add up across groups; averages and distinct counts are rebuilt per group.",
+  cubeRejected: "Designs that still failed code's checks after one redo, and why. The other cubes stand.",
 
   // Ask tab
   askInput:
@@ -150,9 +154,11 @@ export const TIP_TOPICS: Record<TipId, string> = {
   columnReading: "the System 1 reading",
   relationships: "relationships",
   outcomeRates: "outcome rates",
-  dataCube: "the data cube",
-  cubeTable: "this cube table",
-  cubeRejected: "rejected cube designs",
+  dataCube: "the data cubes",
+  cubeTable: "this cube",
+  cubeGroupings: "the cube's groupings",
+  cubeMeasures: "the cube's measures",
+  cubeRejected: "dropped cube designs",
   askInput: "asking a question",
   askSuggestions: "the suggested questions",
   askFailed: "an unanswered question",

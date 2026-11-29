@@ -36,6 +36,7 @@ export const ordersDataset = () => parseFile(new TextEncoder().encode(ORDERS_CSV
 
 const plan = (overrides: Record<string, unknown>) => ({
   kind: "cube",
+  cube: null,
   target: "revenue",
   groupBy: [],
   filters: [],

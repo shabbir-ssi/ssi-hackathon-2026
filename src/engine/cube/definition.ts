@@ -2,9 +2,10 @@ import { z } from "zod";
 import { formulaParts, parseFormula } from "./formula";
 
 /**
- * CubeDefinition (spec §5.5, must not change): one table's Kimball-style model, Ossie-shaped. The cube
- * architect agent proposes it; code validates it here (shape) and in validate.ts (against the data).
- * `grain` names the columns that identify one row, comma-separated: "employee_id, month".
+ * CubeDefinition (spec §5.5): one Kimball-style cube over a table, Ossie-shaped. A file gets a set of them, each
+ * on its own subject (`name`, `subject`). The cube architect proposes them; code validates each here (shape) and
+ * in validate.ts (against the data). `grain` names the columns that identify one row, comma-separated:
+ * "employee_id, month". The fields added for the cube set are optional, so definitions stored earlier still load.
  */
 const name = z
   .string()
@@ -12,7 +13,10 @@ const name = z
 const columnId = z.string().min(1).max(120);
 
 export const FACT_TYPES = ["transaction", "periodic_snapshot", "accumulating_snapshot", "entity"] as const;
-export const AGGREGATIONS = ["sum", "count", "avg", "median", "min", "max"] as const;
+export const AGGREGATIONS = ["sum", "count", "count_distinct", "avg", "median", "min", "max"] as const;
+/** Calendar levels a date dimension can group by; code adds the coarser levels above the chosen one. */
+export const TIME_GRAINS = ["day", "week", "month", "quarter", "year"] as const;
+export type TimeGrain = (typeof TIME_GRAINS)[number];
 export const ADDITIVITY = ["additive", "semi_additive", "non_additive"] as const;
 
 const dimensionSchema = z.strictObject({
@@ -20,6 +24,7 @@ const dimensionSchema = z.strictObject({
   column: columnId,
   hierarchy: z.array(name).max(5).optional(),
   topN: z.int().min(1).max(49).optional(),
+  timeGrain: z.enum(TIME_GRAINS).optional(),
 });
 
 const measureSchema = z.strictObject({
@@ -38,7 +43,13 @@ const metricSchema = z.strictObject({
 
 /** The shape alone: what the cube architect is asked to produce. */
 export const cubeDefinitionShape = z.strictObject({
+  /** A short identifier for the cube within its file's set: "sales_by_product". */
+  name: name.optional(),
+  /** What the cube is about, in a few plain words: "Order lines by product and category". */
+  subject: z.string().min(1).max(120).optional(),
   table: z.string().min(1),
+  /** Rolls the table up to one row per value of this column (order lines → orders) before the cube is built. */
+  rollup: z.strictObject({ by: columnId }).optional(),
   grain: z.string().min(1).max(500),
   factType: z.enum(FACT_TYPES),
   dimensions: z.array(dimensionSchema).max(12),

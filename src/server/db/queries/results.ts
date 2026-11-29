@@ -27,6 +27,19 @@ export async function listFindings(database: Db, runId: string) {
   return database.select().from(findings).where(eq(findings.runId, runId));
 }
 
+interface StoredCube {
+  definition: CubeDefinition;
+  cells: CubeCell[];
+}
+
+const cubeRow = async (uploadId: string, { definition, cells }: StoredCube) => ({
+  uploadId,
+  tableName: definition.table,
+  definition,
+  cellsGz: Buffer.from(await gzipJson(cells)),
+  cellCount: cells.length,
+});
+
 export async function saveCube(
   database: Db,
   uploadId: string,
@@ -35,16 +48,26 @@ export async function saveCube(
 ): Promise<string> {
   const [row] = await database
     .insert(cubes)
-    .values({
-      uploadId,
-      tableName: definition.table,
-      definition,
-      cellsGz: Buffer.from(await gzipJson(cells)),
-      cellCount: cells.length,
-    })
+    .values(await cubeRow(uploadId, { definition, cells }))
     .returning({ id: cubes.id });
   if (!row) throw new NotFoundError("cube");
   return row.id;
+}
+
+/**
+ * Stores an audit's cube set as the upload's cubes, replacing any earlier set (a re-audit of the same file), in
+ * one transaction. Each cube's name, subject and grain live in its `definition`, so no column was added.
+ */
+export async function replaceCubes(
+  database: Db,
+  uploadId: string,
+  set: readonly StoredCube[],
+): Promise<void> {
+  const rows = await Promise.all(set.map((cube) => cubeRow(uploadId, cube)));
+  await database.transaction(async (tx) => {
+    await tx.delete(cubes).where(eq(cubes.uploadId, uploadId));
+    if (rows.length > 0) await tx.insert(cubes).values(rows);
+  });
 }
 
 export async function getCube(database: Db, id: string) {

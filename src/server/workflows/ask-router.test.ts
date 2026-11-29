@@ -30,7 +30,7 @@ async function askRouted(question: string, script: AskScript = {}) {
     gate: { open: async () => true, add: async () => true },
     config: { apiKey: null, model: "jev-1.14.0", disabled: "missing_key" },
   });
-  const input = { question, dataset, table, def: ORDERS_CUBE, metrics: [], privacy: false };
+  const input = { question, dataset, table, cubes: [{ def: ORDERS_CUBE }], metrics: [], privacy: false };
   const answer = await askPipeline(call, input, s1);
   return { answer, turns: models.turns };
 }
@@ -85,7 +85,7 @@ describe("the question router (T-45)", () => {
       question: "What was total revenue?",
       dataset,
       table,
-      def: ORDERS_CUBE,
+      cubes: [{ def: ORDERS_CUBE }],
       metrics: [],
       privacy: false,
     };

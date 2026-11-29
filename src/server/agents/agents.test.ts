@@ -23,13 +23,33 @@ const CASES = [
   [
     cubeArchitect,
     {
-      table: "t",
-      grain: "invoice_no",
-      factType: "transaction",
-      dimensions: [{ name: "vendor", column: "vendor" }],
-      measures: [{ name: "spend", column: "amount", agg: "sum", additivity: "additive" }],
-      metrics: [],
-      groupingSets: [[], ["vendor"]],
+      cubes: [
+        {
+          name: "spend_by_vendor",
+          subject: "Spend by vendor",
+          table: "t",
+          grain: "invoice_no",
+          factType: "transaction",
+          dimensions: [{ name: "vendor", column: "vendor", topN: 15 }],
+          measures: [
+            { name: "spend", column: "amount", agg: "sum", additivity: "additive" },
+            { name: "vendors", column: "vendor", agg: "count_distinct", additivity: "non_additive" },
+          ],
+          metrics: [],
+          groupingSets: [[], ["vendor"]],
+        },
+        {
+          name: "spend_by_month",
+          subject: "Spend over time",
+          table: "t",
+          grain: "invoice_no",
+          factType: "transaction",
+          dimensions: [{ name: "month", column: "invoice_date", timeGrain: "month" }],
+          measures: [{ name: "spend", column: "amount", agg: "sum", additivity: "additive" }],
+          metrics: [],
+          groupingSets: [[], ["month"]],
+        },
+      ],
     },
   ],
   [
@@ -92,6 +112,7 @@ const CASES = [
     planKey,
     {
       kind: "cube",
+      cube: "spend_by_vendor",
       target: "spend",
       groupBy: ["vendor"],
       filters: [],
@@ -136,7 +157,7 @@ describe("data blocks", () => {
   it("put the question last and the stable catalogue first", () => {
     const prompt = planKey.prompt({
       question: "Q?",
-      catalogue: { packMetrics: [], measures: [], metrics: [], dimensions: [] },
+      catalogue: { packMetrics: [], cubes: [] },
       linked: [],
     });
     expect(prompt.indexOf("catalogue")).toBeLessThan(prompt.indexOf('name="question"'));

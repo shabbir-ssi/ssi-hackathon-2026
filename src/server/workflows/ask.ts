@@ -1,7 +1,7 @@
 import "server-only";
 import { RefusedError } from "@/lib/errors";
-import type { CubeDefinition } from "@/engine/cube/definition";
-import type { PlanOutcome, ResultTable, TrendResult } from "@/engine/cube/plan";
+import type { PlanCube, PlanOutcome, ResultTable, TrendResult } from "@/engine/cube/plan";
+import { cubeCatalogue } from "@/engine/cube/pick";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { ground } from "@/engine/grounding/grounding";
 import { linkQuestion, type Link } from "@/engine/linker/linker";
@@ -45,7 +45,8 @@ export interface AskInput {
   question: string;
   dataset: Dataset;
   table: Table;
-  def?: CubeDefinition;
+  /** The file's cube set: key 1 picks one of them; code runs its plan there. */
+  cubes: PlanCube[];
   metrics: MetricResult[];
   /** True for packs whose results must hide small groups (HR): SQL-only answers are not shown there. */
   privacy: boolean;
@@ -65,9 +66,7 @@ const done = (
 
 const catalogue = (input: AskInput) => ({
   packMetrics: input.metrics.map((m) => ({ id: m.id, label: m.label, formula: m.formula })),
-  measures: input.def?.measures.map((m) => m.name) ?? [],
-  metrics: input.def?.metrics.map((m) => m.name) ?? [],
-  dimensions: input.def?.dimensions.map((d) => d.name) ?? [],
+  cubes: cubeCatalogue(input.cubes, input.table.id),
   rules: rulesForPlan(input.rules),
 });
 
@@ -134,6 +133,7 @@ export function plain(text: string): string {
 
 const NO_PLAN: MetricPlan = {
   kind: "none",
+  cube: null,
   target: null,
   groupBy: [],
   filters: [],

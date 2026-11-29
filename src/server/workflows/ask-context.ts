@@ -1,5 +1,5 @@
 import "server-only";
-import type { CubeDefinition } from "@/engine/cube/definition";
+import type { PlanCube } from "@/engine/cube/plan";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { getPack, PACK_IDS, runPackWith, type PackId } from "@/packs";
 import { createCaller, type CallRecord, type ModelSource } from "../ai/provider";
@@ -65,16 +65,18 @@ const packIdOf = (id: string | null | undefined): PackId =>
 /**
  * The pack run Ask answers with: the same pack as the audit, on the same columns (owner, 2026-11-29). There are
  * no column requirements: whatever the file allows runs, the rest is simply not offered, and nothing throws.
+ * Every cube of the upload's set goes to key 1, which picks the one to compute from.
  */
 export function askPackContext(input: {
   dataset: Dataset;
   table: Table;
-  def?: CubeDefinition;
+  cubes?: PlanCube[];
   audit: StoredAudit | null;
   domain?: string | null;
   asOf: string;
 }) {
-  const { dataset, table, def, audit } = input;
+  const { dataset, table, audit } = input;
+  const cubeSet = input.cubes ?? [];
   const pack = getPack(packIdOf(audit?.domain?.pack ?? input.domain));
   const readings = audit?.packMap;
   const run = runPackWith(pack, dataset, {
@@ -85,10 +87,10 @@ export function askPackContext(input: {
   return {
     dataset,
     table,
-    def,
+    cubes: cubeSet,
     metrics: run.metrics,
     rules: auditRules(run, table),
-    privacy: pack.id === "hr" || Boolean(def?.privacy),
+    privacy: pack.id === "hr" || cubeSet.some((c) => c.def.privacy),
   };
 }
 
@@ -112,9 +114,9 @@ async function context(database: Db, uploadId: string, asOf: string, samplesDir?
   ]);
   const table = primaryTable(dataset.tables);
   if (!table) throw new Error("the dataset has no tables");
-  const def = cubes.find((c) => c.definition.table === table.id)?.definition;
+  const cubeSet = cubes.map((c) => ({ def: c.definition, cells: c.cells }));
   const audit = await storedAudit(database, upload, samplesDir);
-  return askPackContext({ dataset, table, def, audit, domain: upload.domain, asOf });
+  return askPackContext({ dataset, table, cubes: cubeSet, audit, domain: upload.domain, asOf });
 }
 
 /**
