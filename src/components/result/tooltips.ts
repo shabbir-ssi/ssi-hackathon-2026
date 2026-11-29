@@ -69,6 +69,7 @@ export const TIPS = {
   askSuggestions:
     "Three questions the AI analyst wrote for this file, answerable from its own columns. Tap one to ask it.",
   askFailed: "This question got no answer. The reason is shown; you can ask it again or reword it.",
+  freshAudit: "Audit the same stored file again from scratch. It uses one of today's five audits.",
   answerCard: "One answer with its proof: how it was checked, the result, and how it was worked out.",
   askVerdict:
     "Whether two separate methods reached the same answer. Two agreeing methods give the strongest answer.",
@@ -162,6 +163,7 @@ export const TIP_TOPICS: Record<TipId, string> = {
   askInput: "asking a question",
   askSuggestions: "the suggested questions",
   askFailed: "an unanswered question",
+  freshAudit: "running a fresh audit",
   answerCard: "this answer",
   askVerdict: "the verdict",
   bothKeys: "the two keys",
