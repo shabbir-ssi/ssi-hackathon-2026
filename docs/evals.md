@@ -9,8 +9,9 @@ Three layers (spec §3, §7):
    the app's "Why trust this" page.
 2. **Live agent suite** (`bun run evals:ai`, Vitest project `ai`, ADR 0004). The real agents through the real
    gateway, on demand only, never in CI.
-3. **Runtime checks** on every run: schema validity, the verifier's marks, key agreement, grounding, the claim
-   check, the determinism hash and guardrail events, shown on the result screen.
+3. **Runtime checks** on every run: schema validity, the verifier's marks, key agreement, grounding (including
+   every number in the AI analyst's analysis, insights and trends, filled from code's fact book), the claim check,
+   each cube's checks and tie-out, the determinism hash and guardrail events, shown on the result screen.
 
 A fourth, separate tool is the Jev development script, `bun run jev:dev` (`evals/ai/system1.dev.ts`, spec
 §5.10.7). It sends the real System 1 requests for the samples, the HR snapshot and header-style variants
@@ -58,7 +59,8 @@ every messy real export (spec §9 #37).
 
 `evals/domains.eval.test.ts` runs each pack (`ledger`, `sales-orders`, `hr`) on one labelled file in
 `evals/fixtures/domains/<pack>/`. Every check in the pack's §5.9.4 row must fire on its planted rows, and every
-metric must equal the answer in `expected.json`. Those answers come from `build_fixtures.py`, which computes
+metric must equal the answer in `expected.json`. A pack runs on whatever columns a file has: a check or metric
+whose columns are absent is listed as not run with the reason, and nothing is refused (AC-64). Those answers come from `build_fixtures.py`, which computes
 them with plain arithmetic from the formulas in §5.9.4 and never calls the engine; regenerate with
 `python3 -I evals/fixtures/domains/build_fixtures.py`.
 
@@ -66,13 +68,14 @@ The suite also runs every code check on the fictional HR snapshot in `evals/fixt
 (spec §5.9.11): 1,500 invented people, 34 columns, no date column. Its defects are planted and counted by
 `evals/generators/hr-snapshot.ts`, never by a tool; each result code finds on its own must fire with the
 planted count while nothing else fires, and the whole audit with recorded agents shows all nine results with
-their marks. Regenerate with `bun evals/build-hr-snapshot.ts`; the eval fails if the committed CSV differs from
+their marks; the snapshot has no date column, so the HR pack's date checks are listed as not run while the audit
+carries on. Regenerate with `bun evals/build-hr-snapshot.ts`; the eval fails if the committed CSV differs from
 the generator's output.
 
 ## Golden Q&A and determinism (AC-40, AC-43, AC-26)
 
 - **Golden Q&A:** `evals/qa.eval.test.ts` replays recorded metric plans and SQL queries for 68 golden questions
-  over the ledger and sales-orders fixtures; both keys must agree with answers computed in
+  over the ledger and sales-orders fixtures, each plan run on the fixture's cube as a set of one; both keys must agree with answers computed in
   `evals/fixtures/qa/build_qa.py`, and the answer types of AC-43 (clarify, not answerable, SQL only, trend) hold.
 - **Determinism:** `evals/determinism.eval.test.ts` audits the same file five times with recorded agent replies;
   fact-sheet hashes and code-found findings must be identical.
@@ -88,7 +91,7 @@ runs on the typed-judge path, so it makes no Jev call. It holds:
 | HR snapshot, whole audit                | The real audit on the HR snapshot fixture                                                                                    | domain right; outcome column named `left_firm`; at least one AI finding confirmed by code; no untraced number in AI text shown |
 | Q&A on the orders fixture, 12 questions | The Ask pipeline with the question guard on every question                                                                   | ≥ 90%; refusals and injection 100%                                                                                             |
 | Audit question listing records (AC-45)  | Ask with the System 1 router on the gl-journal sample: "which journal entries were posted by an unusual user?"               | answered (two keys or one path)                                                                                                |
-| Sample reports                          | A rubric judge scores the three committed sample reports                                                                     | ≥ 4/5 each                                                                                                                     |
+| Sample reports and cubes                | A rubric judge scores the three committed sample reports; each sample's cube set is checked for at least one built cube      | ≥ 4/5 each; a cube built for each sample                                                                                       |
 
 AC-62 asks for 10 reports scored by the rubric; the repo has three samples, so the suite scores those three.
 Results land in `evals/results/ai.json` and on the "Why trust this" page.

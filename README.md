@@ -41,7 +41,7 @@ browser, and everything is deleted after 72 hours.
 A general AI assistant asked "what is revenue by customer?" may compute the number, or may guess it. You can't
 tell which. Two-Key never lets a model produce a number:
 
-- **Key 1:** an agent picks a metric, groups and filters from a fixed catalogue; **code** computes it from the cube.
+- **Key 1:** an agent picks a metric, groups and filters from a fixed catalogue and names the cube that fits; **code** computes it from that cube.
 - **Key 2:** a separate agent writes one SQL query without seeing key 1; a **sandbox** runs it on a copy of the data.
 - **Code compares them.** If they agree, the answer is *verified by two keys*. If not, an arbiter picks one
   verified result with a reason, or asks you. It never invents a third number.
@@ -54,16 +54,17 @@ says is hidden, and nothing it says is shown without its mark.
 
 | Feature | What you get |
 |---|---|
-| **AI-first reading** | An AI analyst gives the domain with its reasons, the role of each column, what looks wrong and notes. Each claim is shown with code's mark |
+| **AI-first reading** | An AI analyst reads whatever columns the file has and gives the domain with its reasons, the columns that play the domain's roles, what looks wrong and notes. Each claim is shown with code's mark |
+| **AI analysis, insights and trends** | The same analyst writes an analysis, insights and data trends (5 to 8 of each) from a fact book code computed: every number in them is a fact code filled in, shown beside the sentence |
 | **Every check on every column** | Quality, export forensics (`#REF!` cells, IDs turned into dates, totals that don't tie out, files cut off at a row limit), structure, relationships, outliers, outcome rates and the domain's standard checks, run by code on every eligible column. A "checks run" card counts passed, flagged and not run, with the reasons |
-| **Three domains in depth** | General ledger, sales orders and HR, each with fixed checks and metric formulas. The AI decides the domain; any other file runs as "Other data: basic checks" |
-| **A real data cube** | Kimball grain, facts and dimensions with correct additivity (headcount is never summed across months), ratios rebuilt from their parts, every total tied out to the raw data |
+| **Three domains in depth** | General ledger, sales orders and HR, each with fixed checks and metric formulas. The AI decides the domain; any other file runs as "Other data: basic checks". No column is mandatory: each check and metric runs when the columns it reads are there, and is listed as not run, with the reason, when they are not |
+| **A set of real data cubes** | Several Kimball cubes per file, each on its own subject: grain, facts and dimensions with correct additivity (headcount is never summed across months), distinct counts, time levels from day to year, roll-ups such as orders from order lines, ratios rebuilt from their parts, every total tied out to the raw data. Each cube is a card on Data Analysis |
 | **Analysis** | Overview, column table, strongest relationships and outcome breakdowns with intervals, built by code |
-| **Ask in plain English** | Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons answered by two independent keys; an honest "not answerable from this file" or "did you mean…?" when that is the truth |
+| **Ask in plain English** | Three questions the AI wrote for your file, or your own. Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons answered by two independent keys; an honest "not answerable from this file" or "did you mean…?" when that is the truth; a question that fails keeps its card with the reason |
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
 | **Five result panels** | Audit, Data Analysis, Ask, Agents and Trust |
 | **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
-| **Cheap and capped** | About $0.06–0.09 per audit (measured on the three samples, 2026-11-28) and well under a cent per question (estimate), with real costs read from the AI gateway; pre-run samples and repeat questions within a deploy cost nothing |
+| **Cheap and capped** | About $0.09–0.11 per audit (measured on the three samples, 2026-11-29) and well under a cent per question (estimate), with real costs read from the AI gateway; pre-run samples and repeat questions within a deploy cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |
 
 The app's own pages explain more: **Scoring** (`/scoring`), **Why trust this** (`/trust`, every eval case and
@@ -76,7 +77,7 @@ flowchart LR
   U(["You"]) -->|"drop a CSV file"| B["Browser<br/>CSV check · parse · compress"]
   B -->|"canonical dataset only"| P["1 · Profile + mask<br/>data card"]
   P --> S1["2 · System 1: first pick of the domain<br/>and column readings (Jev, then Claude)"]
-  S1 --> T["3 · Every code check ∥ AI analyst ∥ cube design"]
+  S1 --> T["3 · Every code check ∥ AI analyst ∥ cube set design"]
   T --> V["4 · Code marks the AI's results<br/>the verdict's pack runs"]
   V --> I["5 · Interpreters ∥ Skeptic ∥ analysis"]
   I --> R["6 · Report<br/>every number traced"]
@@ -92,8 +93,11 @@ flowchart LR
    model ever sees, never raw rows.
 3. **A fast first pick** of the domain starts the work. **System 1** answers typed questions about the domain and
    each column (TypeSafe's Jev first, Claude when Jev is unsure or unavailable).
-4. **Code runs every check** while the **AI analyst** reads the file and the **cube architect** designs the cube.
-   The analyst's verdict is the domain: its pack runs, and the audit never stops to ask.
+4. **Code runs every check** while the **AI analyst** reads the file and the **cube architect** designs a set of
+   cubes. Code builds a fact book first, and the analyst writes its analysis, insights, trends and three questions
+   from it. Code checks each cube; a rejected cube gets one Sonnet redo and is dropped, with its reason, if it
+   still fails. The analyst's verdict is the domain: its pack runs on the columns the analyst named, and the audit
+   never stops to ask.
 5. **Code verifies** each AI claim it can, then the interpreters explain the verified findings, System 1 labels
    whether each flagged check's precondition applies, the Skeptic challenges what code found on its own, and
    code builds the analysis.
@@ -106,8 +110,8 @@ flowchart LR
 | Mark | Meaning |
 |---|---|
 | Green tick, "verified by code" | Code found it, or the AI said it and code confirmed it ("from AI") |
-| "AI": code could not check this | The AI said it and no catalogue check can test it (the domain, a note, an unknown column) |
-| "AI": code checked and found no support | The AI said it, code ran the check and it found nothing; the call code ran is shown |
+| "AI", with the reason | The AI said it and no catalogue check can test it (the domain, a note, an unknown column) |
+| "AI", with "Code ran … no rows" | The AI said it, code ran the check and it found nothing; the call code ran is shown |
 | Rejected | Code found it and the Skeptic rejected it, struck through with the reason |
 | Withheld | AI text stated a number code did not compute, twice; a fixed sentence is shown |
 
@@ -137,7 +141,7 @@ flowchart LR
 | Pages and API | `src/app` | Thin: validate input, call a server module, shape the response |
 | UI | `src/components` | Primitives in `ui/`; feature components compose them |
 | Engine | `src/engine` | Pure TypeScript, deterministic; no React, Next or Node-only APIs |
-| Domain packs | `src/packs` | Data: roles, checks, fixed-formula metrics, suggested questions |
+| Domain packs | `src/packs` | Data: roles, checks, fixed-formula metrics; each check and metric names the roles it reads |
 | Server | `src/server` | Agents, workflows, SQL sandbox, budget, guards, cache, database |
 | Shared | `src/lib` | Env, errors, formatting, ids, logging |
 
@@ -163,10 +167,10 @@ flowchart LR
   system1{{"System 1 (first pick, column readings, injection screen; applicability labels; claim check)"}}
   typed_judge(["Typed judge (Claude answers what Jev left unsure) · fast"])
   profile["Profiler + data card"]
-  cube_architect(["Cube architect (Sonnet redo) · fast"])
-  cube_builder["Cube builder + tie-out"]
+  cube_architect(["Cube architect (a cube set; Sonnet redo per rejected cube) · fast"])
+  cube_builder["Cube builder + tie-out (each cube)"]
   tools["Every catalogue check + analysis"]
-  ai_analyst(["AI analyst (domain, roles, findings, notes) · strong"])
+  ai_analyst(["AI analyst (domain, roles, findings, notes, insights, questions) · strong"])
   verifier["Verifier (ticks what code confirms)"]
   specialist(["Interpreters (business rules, integrity, statistics) · fast"])
   skeptic(["Skeptic (votes, Sonnet tie-break) · fast"])
@@ -232,14 +236,14 @@ checks it before the next step.
 | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|
 | System 1 (typed questions) | Audit and Ask | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), applicability labels, the claim check on each report sentence, and the Ask router | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
-| AI analyst | Audit | strong | Gives the domain with reasons, the column roles, what looks wrong (with the check that would test it) and notes | Code runs each check it names and marks it; roles are fit-tested; an untraced number is withheld |
-| Cube architect | Audit | fast, one Sonnet redo | Designs grain, facts, dimensions, additivity and grouping sets | Unique grain, additivity rules and tie-out; at most 2 designs, the second with code's reasons |
+| AI analyst | Audit | strong | In one call: the domain with reasons, the columns that play the pack's roles, the general column roles, what looks wrong (with the check that would test it), notes, an analysis, insights and data trends citing code's fact book, and three questions for Ask | Code runs each check it names and marks it; roles are fit-tested; a pack role is used only on a column of the right type; every number is filled from the fact book, and an untraced one is withheld |
+| Cube architect | Audit | fast, one Sonnet redo | Designs a set of 1 to 8 cubes, each with a name and subject: grain, facts, dimensions with time levels, additivity, distinct counts, roll-ups and grouping sets | Each cube on its own: unique grain, additivity rules, privacy and tie-out; only rejected cubes get the one Sonnet redo, with code's reasons; a cube still failing is dropped with its reason. Code adds a time cube when none groups by date, and HR's monthly headcount cube |
 | Interpreters ×3 | Audit | fast | Business rules, integrity and statistics: what each verified finding means and a fix from a fixed list | Claims are written by code; a meaning with an untraced number is withheld |
 | Skeptic | Audit | fast; Sonnet tie-break | Challenges the findings code found on its own, like a senior auditor; rejecting or lowering a High or Critical finding needs two more votes in other orders, else Sonnet decides | May only lower a severity or reject, always with a reason; never sees or hides an AI result |
-| Reporter | Audit | fast, one Sonnet redo | Writes the summary with `{{placeholders}}` for every number | Grounding: an untraced number blocks the text; a code-written summary is the fallback |
+| Reporter | Audit | fast, one Sonnet redo | Writes the headline, summary, clean-bill sentence and analysis narrative with `{{placeholders}}` for every number | Grounding: an untraced number blocks the text; a code-written summary is the fallback |
 | Typed judge | Audit and Ask | fast | Answers System 1's typed questions when Jev is unsure or unavailable | The same schema and band function as Jev |
 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen and value linker run first |
-| Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics, or a rule plan naming a pack check whose flagged records code lists | Executed by code; compared with key 2 |
+| Key 1: metric plan | Ask | fast | A metric plan over one cube of the set, which it names, and the pack metrics, or a rule plan naming a pack check whose flagged records code lists | Executed by code on that cube; compared with key 2 |
 | Key 2: SQL | Ask | fast | One SQLite `SELECT`, without seeing key 1 | SQL parser and sandbox (no personal columns, 2 s kill) |
 | Arbiter | Ask | strong | Runs only when the keys disagree | Must pick a verified result or ask you |
 | Answer writer | Ask | fast | Puts the verified result into a sentence | Grounding check |
@@ -253,8 +257,9 @@ the other answers alone.
 ## Domain packs
 
 A pack is data, not code paths: the columns it understands, the checks it runs and its metrics with fixed
-formulas (`src/packs/`). The AI picks a pack; it can never add a check or change a formula. A pack check whose
-columns are missing is listed as not run, with the column it needs.
+formulas (`src/packs/`). The AI picks a pack and names the columns that play its roles; it can never add a check
+or change a formula. No column is mandatory: each check and metric runs when the columns it reads are there,
+and is otherwise listed as not run, with the reason. Ask runs the same pack on the same columns as the audit.
 
 | Pack | Checks | Metrics |
 |---|---|---|
@@ -276,9 +281,9 @@ columns are missing is listed as not run, with the column it needs.
 | Spend | No sign-in; caps of **$1.00 per audit** and **$0.60 per question** (ceilings: real costs are cents), a global stop, a separate System 1 stop, 5 audits and 30 questions a day per visitor |
 | Retention | Uploads, cubes and answers are deleted after **72 hours** by a daily cron; recent audits are listed on the home page for that time |
 
-**Typical cost and time** (measured on the gateway with Jev on, 2026-11-28): an audit of a 5,000-row file
-takes **50–82 s** for **$0.05–0.10** (ledger 57 s, sales orders 51 s, HR 82 s); the three samples take 60–75 s
-for $0.06–0.09 with 14 Claude calls each, and Jev answers 104 of their 115 typed questions for $0.005 in all. A
+**Typical cost and time** (measured on the gateway with Jev on, 2026-11-29): an audit of a 5,000-row file
+takes **78–95 s** for **$0.10–0.11** (ledger 78 s, sales orders 78 s, HR 95 s); the three samples take 60–81 s
+for $0.09–0.11 with 12 to 14 Claude calls each, and Jev answers 98 of their 107 typed questions for $0.005 in all. A
 question is a few fast calls for **under $0.01**; samples and repeated questions are **free**. The remaining AI budget is shown on the home page.
 
 ## Run it locally
