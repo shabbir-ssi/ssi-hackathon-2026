@@ -136,14 +136,10 @@ async function build(
   };
   const call = createCaller({ models, budget, onCall });
   const s1 = system1For(call, budget, steps, recorded);
-  const { result, cells, derived } = await auditPipeline(
+  const { result, cubes } = await auditPipeline(
     { call, emit: async () => {}, asOf: new Date().toISOString().slice(0, 10), s1 },
     dataset,
   );
-  const cubes = [
-    ...(result.cube.definition ? [{ definition: result.cube.definition, cells }] : []),
-    ...(derived?.definition ? [{ definition: derived.definition, cells: derived.cells }] : []),
-  ];
   return {
     id: spec.id,
     title: spec.title,

@@ -1,6 +1,8 @@
 import "server-only";
 import { FatalError } from "workflow";
-import { slice, type CubeCell } from "@/engine/cube/build";
+import type { CubeCell } from "@/engine/cube/build";
+import type { CubeDefinition } from "@/engine/cube/definition";
+import type { CubeSetView, DesignAttempt } from "@/engine/cube/view";
 import type { Dataset } from "@/engine/dataset/types";
 import type { Analysis } from "@/engine/profile/analysis";
 import type { Coverage } from "@/engine/tools/candidates";
@@ -13,7 +15,7 @@ import { gatewayModels, createCaller, type ModelSource } from "../ai/provider";
 import { settle } from "../budget/budget";
 import { CAPS, RunBudget } from "../budget/run-budget";
 import { db, type Db } from "../db/client";
-import { saveCube, saveFindings } from "../db/queries/results";
+import { replaceCubes, saveFindings } from "../db/queries/results";
 import { getRun, updateRun } from "../db/queries/runs";
 import { loadDataset, setUploadDetails } from "../db/queries/uploads";
 import { askAnalyst, settleReading } from "./audit-ai";
@@ -27,15 +29,8 @@ import {
   type ToolTotal,
 } from "./audit-checks";
 import { analyse, challenge, interpret } from "./audit-interpret";
-import {
-  designAndBuild,
-  packRunFor,
-  prepare,
-  together,
-  type AuditDeps,
-  type CubeResult,
-  type Start,
-} from "./audit-prepare";
+import { cubeSetViews, designAndBuild } from "./audit-cubes";
+import { packRunFor, prepare, together, type AuditDeps, type Start } from "./audit-prepare";
 import { writeReport, type GroundedReport } from "./audit-review";
 import { labelApplicability, withLabels } from "./audit-claims";
 import {
@@ -63,10 +58,20 @@ export interface AuditResult {
   card: string;
   metrics: MetricResult[];
   notRun: PackRun["notRun"];
-  cube: Omit<CubeResult, "cells" | "derived"> & {
+  /**
+   * The cube step in brief: built when at least one cube of the set was built; `definition` and `sample` are the
+   * set's first cube. Results stored before cube sets hold their one cube here (and HR's headcount in `derived`).
+   */
+  cube: {
+    status: "built" | "failed";
+    definition?: CubeDefinition;
+    attempts: DesignAttempt[];
+    reason?: string;
     sample: CubeCell[];
-    derived?: { definition: CubeResult["definition"]; sample: CubeCell[] };
+    derived?: { definition?: CubeDefinition; sample: CubeCell[] };
   };
+  /** Every cube of the file's set, with a sample of its cells, and every dropped design with its reason. */
+  cubes?: CubeSetView;
   plan: {
     /** The interpreters that ran. */
     specialists: string[];
@@ -94,20 +99,7 @@ export interface AuditResult {
   system1?: S1Judgement[];
 }
 
-const firstSet = (cube: CubeResult) => cube.definition?.groupingSets.find((s) => s.length > 0) ?? [];
-
-function cubeView(cube: CubeResult): AuditResult["cube"] {
-  const { cells, derived, ...info } = cube;
-  return {
-    ...info,
-    sample: slice(cells, firstSet(cube), 12),
-    ...(derived
-      ? { derived: { definition: derived.definition, sample: slice(derived.cells, ["month"], 12) } }
-      : {}),
-  };
-}
-
-type PipelineOut = { result: AuditResult; cells: CubeCell[]; derived?: CubeResult["derived"] };
+type PipelineOut = { result: AuditResult; cubes: { definition: CubeDefinition; cells: CubeCell[] }[] };
 
 /**
  * The whole audit (spec §5.3): it never pauses and never asks for the domain. Live runs, the sample builder and
@@ -183,7 +175,7 @@ async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<Pip
     card: ctx.card,
     metrics: run.metrics,
     notRun: run.notRun,
-    cube: cubeView(cube),
+    ...cubeSetViews(cube),
     plan: { specialists: interpreted.specialists, rationale: "", ...planCalls(checks) },
     findings,
     report,
@@ -201,7 +193,7 @@ async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<Pip
       ...written.judgements,
     ],
   };
-  return { result, cells: cube.cells, derived: cube.derived };
+  return { result, cubes: cube.built.map(({ definition, cells }) => ({ definition, cells })) };
 }
 
 /** What `findings.evidence` keeps: the proof, and the A1 fields that have no column of their own. */
@@ -227,8 +219,8 @@ async function persist(
   out: Awaited<ReturnType<typeof auditPipeline>>,
 ): Promise<void> {
   const { result } = out;
-  if (result.cube.definition) await saveCube(database, uploadId, result.cube.definition, out.cells);
-  if (out.derived?.definition) await saveCube(database, uploadId, out.derived.definition, out.derived.cells);
+  // The upload's cube set is this run's: a re-audit of the same file replaces the earlier set.
+  await replaceCubes(database, uploadId, out.cubes);
   await saveFindings(
     database,
     runId,

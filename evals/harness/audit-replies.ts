@@ -61,11 +61,20 @@ export const REPORT_REPLY = {
   ],
 };
 
+/** The cube architect's reply: a set, each cube named (cube_1, …) and given a subject when the fixture has none. */
+export function cubeSet(...cubes: CubeDefinition[]) {
+  return {
+    cubes: cubes.map((c, i) => ({ name: `cube_${i + 1}`, subject: `Recorded cube ${i + 1}`, ...c })),
+  };
+}
+
 export interface AuditScript {
   /** System 1's first pick (the typed judge answers it in recorded runs); `confidence` is its top probability. */
   pack: string;
   confidence?: number;
+  /** The cube architect's one cube (wrapped as a set of one); `cubes` gives a whole set instead. */
   cube: CubeDefinition;
+  cubes?: CubeDefinition[];
   /** The AI analyst's domain; the first pick when omitted. */
   verdict?: string;
   analyst?: AnalystScript;
@@ -81,7 +90,7 @@ export function auditReplies(script: AuditScript): Responder {
       { pack: script.pack, confidence: script.confidence ?? 0.9 },
       script.system1,
     ),
-    "Design a data cube": script.cube,
+    "Design a data cube": cubeSet(...(script.cubes ?? [script.cube])),
     "Read the file as a senior data analyst": analystReply(script.verdict ?? script.pack, script.analyst),
     "Explain the verified findings": interpretEach,
     "Act as a sceptical senior auditor": { verdicts: [] },

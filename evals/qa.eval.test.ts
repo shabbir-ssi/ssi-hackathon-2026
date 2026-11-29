@@ -37,7 +37,7 @@ describe.each(sets.map((s) => [s.dataset, s] as const))("golden questions on %s"
     const dataset = await load(set);
     const table = dataset.tables.find((t) => t.id === set.table);
     if (!table) throw new Error(`no table ${set.table}`);
-    const plan = executePlan(golden.plan, { table, def: set.cube, packMetrics: [] });
+    const plan = executePlan(golden.plan, { table, cubes: [{ def: set.cube }], packMetrics: [] });
     const sql = await runSql(dataset, golden.sql);
     const planRows = plan.ok ? plan.result.rows : [];
     const checks = [

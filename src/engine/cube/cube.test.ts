@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildCube, dimensionLabels, OTHER, slice } from "./build";
 import { cubeDefinitionSchema, type CubeDefinition } from "./definition";
-import { designCube, MAX_DESIGNS } from "./design-loop";
 import { headcount, headcountCube, table } from "./fixtures";
 import { evaluateFormula, formulaParts, parseFormula } from "./formula";
 import { tieOut } from "./tie-out";
 import { validateCube } from "./validate";
 
-/** T-29 (AC-29): grain, additivity, tie-out, ratios from parts, top-N and the two-attempt limit. */
+/** T-29 (AC-29): grain, additivity, tie-out, ratios from parts and top-N. The design loop is in cube-set.test.ts. */
 
 const deals = table(
   "deals",
@@ -148,35 +147,5 @@ describe("building", () => {
     expect(new Set(labels).size).toBe(50);
     expect(labels.filter((l) => l === OTHER)).toHaveLength(11);
     expect(labels).toContain("v00");
-  });
-});
-
-describe("design loop", () => {
-  it("feeds problems back and accepts the corrected design", async () => {
-    const feedback: (readonly string[])[] = [];
-    const proposals = [{ ...dealsCube, grain: "region" }, dealsCube];
-    const outcome = await designCube(async (f) => {
-      feedback.push(f);
-      return proposals.shift();
-    }, deals);
-    expect(outcome.ok).toBe(true);
-    expect(feedback[1]?.[0]).toMatch(/not unique/);
-    expect(outcome.attempts.map((a) => a.problems.length)).toEqual([1, 0]);
-  });
-
-  it(`fails with a reason after ${MAX_DESIGNS} rejected designs`, async () => {
-    let calls = 0;
-    const outcome = await designCube(async () => {
-      calls += 1;
-      return { ...dealsCube, grain: "region" };
-    }, deals);
-    expect(calls).toBe(MAX_DESIGNS);
-    expect(outcome.ok).toBe(false);
-    if (!outcome.ok) expect(outcome.reason).toMatch(/rejected 2 times: grain \(region\) is not unique/);
-  });
-
-  it("rejects output that is not a cube definition at all", async () => {
-    const outcome = await designCube(async () => ({ hello: "world" }), deals);
-    expect(outcome.ok).toBe(false);
   });
 });

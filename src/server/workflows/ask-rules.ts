@@ -1,6 +1,5 @@
 import "server-only";
-import type { CubeDefinition } from "@/engine/cube/definition";
-import { executePlan, type PlanOutcome } from "@/engine/cube/plan";
+import { executePlan, type PlanCube, type PlanOutcome } from "@/engine/cube/plan";
 import type { Cell, Dataset, Table } from "@/engine/dataset/types";
 import { runTool } from "@/engine/tools/registry";
 import type { ToolName } from "@/engine/tools/types";
@@ -118,7 +117,8 @@ function runRule(dataset: Dataset, table: Table, rule: AuditRule): PlanOutcome {
 export interface PlanInput {
   dataset: Dataset;
   table: Table;
-  def?: CubeDefinition;
+  /** The file's cube set: key 1 picks one of them; code runs its plan there. */
+  cubes: PlanCube[];
   metrics: MetricResult[];
   rules?: AuditRule[];
 }
@@ -128,7 +128,7 @@ export function runPlan(plan: MetricPlan, input: PlanInput): PlanOutcome {
   if (plan.kind !== "rule")
     return executePlan(
       { ...plan, kind: plan.kind },
-      { table: input.table, def: input.def, packMetrics: input.metrics },
+      { table: input.table, cubes: input.cubes, packMetrics: input.metrics },
     );
   const rule = input.rules?.find((r) => r.id === plan.target);
   return rule

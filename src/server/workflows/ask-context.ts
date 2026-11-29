@@ -60,16 +60,17 @@ async function context(database: Db, uploadId: string, asOf: string) {
   ]);
   const table = primaryTable(dataset.tables);
   if (!table) throw new Error("the dataset has no tables");
-  const def = cubes.find((c) => c.definition.table === table.id)?.definition;
+  // Every cube of the upload's set goes to key 1, which picks the one to compute from.
+  const cubeSet = cubes.map((c) => ({ def: c.definition, cells: c.cells }));
   const pack = getPack((upload.domain ?? "generic") as PackId);
   const run = runPack(pack, dataset, table.id, asOf);
   return {
     dataset,
     table,
-    def,
+    cubes: cubeSet,
     metrics: run.metrics,
     rules: auditRules(run, table),
-    privacy: pack.id === "hr" || Boolean(def?.privacy),
+    privacy: pack.id === "hr" || cubeSet.some((c) => c.def.privacy),
   };
 }
 

@@ -1,22 +1,15 @@
 import "server-only";
-import { buildCube, type CubeCell } from "@/engine/cube/build";
-import type { CubeDefinition } from "@/engine/cube/definition";
-import { designCube, type DesignAttempt } from "@/engine/cube/design-loop";
-import { grainCandidates } from "@/engine/cube/grain";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { buildDataCard } from "@/engine/profile/card";
 import { buildFactSheet, type FactSheet } from "@/engine/profile/fact-sheet";
 import { getPack, runPackWith, type PackId, type PackRun } from "@/packs";
-import { headcountSnapshot } from "@/packs/hr/headcount";
 import type { Caller } from "../ai/provider";
-import { ask } from "../agents/agent";
-import { cubeArchitect } from "../agents/cube-architect";
 import type { EventType } from "../db/queries/events";
 import type { System1 } from "../system1/judge";
 import { applyMeasures, readFile, withoutSamples, type FileReading, type StagedDeps } from "./audit-system1";
 import { primaryTable, type FirstPick } from "./domain";
 
-/** Audit stages 1–3 (spec §5.3): profile, System 1's first pick and column readings, then the cube. */
+/** Audit stages 1–3 (spec §5.3): profile, System 1's first pick and column readings; the cube set is in audit-cubes. */
 export interface AuditDeps {
   call: Caller;
   emit: (type: EventType, by: string, data?: Record<string, unknown>) => Promise<void>;
@@ -80,90 +73,6 @@ export async function prepare(deps: StagedDeps, raw: Dataset): Promise<Start> {
     samplesWithheld: reading.withheld.size,
   });
   return { ctx: { dataset: typed, table, sheet, card: card.text, system1: reading }, first: reading.first };
-}
-
-export interface CubeResult {
-  status: "built" | "failed";
-  definition?: CubeDefinition;
-  cells: CubeCell[];
-  attempts: DesignAttempt[];
-  reason?: string;
-  derived?: { definition: CubeDefinition; cells: CubeCell[] };
-}
-
-/** HR's derived monthly headcount snapshot: a fixed, code-defined cube (headcount is semi-additive). */
-function hrHeadcountCube(run: PackRun, ctx: Prepared, asOf: string): CubeResult["derived"] {
-  // Headcount is counted from hire dates; a snapshot file without one has no such cube.
-  if (run.pack !== "hr" || !run.map.hire_date) return undefined;
-  const table = headcountSnapshot({ dataset: ctx.dataset, table: ctx.table, map: run.map, asOf });
-  const definition: CubeDefinition = {
-    table: table.id,
-    grain: "month, department",
-    factType: "periodic_snapshot",
-    dimensions: [
-      { name: "month", column: "month" },
-      { name: "department", column: "department" },
-    ],
-    measures: [
-      {
-        name: "headcount",
-        column: "headcount",
-        agg: "sum",
-        additivity: "semi_additive",
-        semiAdditiveRollup: "period_end",
-      },
-    ],
-    metrics: [],
-    groupingSets: [[], ["month"], ["department"]],
-  };
-  return { definition, cells: buildCube(definition, table) };
-}
-
-export async function designAndBuild(deps: AuditDeps, ctx: Prepared, run: PackRun): Promise<CubeResult> {
-  const pack = getPack(run.pack);
-  const grains = grainCandidates(ctx.table);
-  const outcome = await designCube(async (feedback) => {
-    const input = {
-      card: ctx.card,
-      table: ctx.table.id,
-      pack: {
-        id: pack.id,
-        rowType: pack.rowType,
-        roles: { ...run.map },
-        metrics: pack.metrics.map((m) => m.id),
-      },
-      readings: ctx.system1.readings.map(({ column, measures, packRole }) => ({
-        column,
-        measures,
-        packRole,
-      })),
-      grains,
-      feedback,
-    };
-    // Haiku designs first; a rejected design is redone once by Sonnet with code's reasons (AC-17).
-    return (await ask(deps.call, cubeArchitect, input, feedback.length > 0 ? "strong" : undefined)).output;
-  }, ctx.table);
-  const shape = outcome.ok
-    ? { dimensions: outcome.definition.dimensions.length, measures: outcome.definition.measures.length }
-    : {};
-  for (const a of outcome.attempts) {
-    const built = a.problems.length === 0;
-    await deps.emit(built ? "cube.built" : "cube.rejected", "cube_builder", {
-      attempt: a.attempt,
-      problems: a.problems,
-      ...(built ? shape : {}),
-    });
-  }
-  const derived = hrHeadcountCube(run, ctx, deps.asOf);
-  if (!outcome.ok)
-    return { status: "failed", cells: [], attempts: outcome.attempts, reason: outcome.reason, derived };
-  return {
-    status: "built",
-    definition: outcome.definition,
-    cells: outcome.cells,
-    attempts: outcome.attempts,
-    derived,
-  };
 }
 
 /**

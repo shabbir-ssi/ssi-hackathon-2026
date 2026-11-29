@@ -70,7 +70,10 @@ describe("audit workflow on recorded agents", () => {
     expect((steps.at(-1)?.event as { type: string }).type).toBe("run.finished");
 
     expect((await listFindings(database, runId)).length).toBe(report.findings.length);
-    expect(await listCubes(database, uploadId)).toHaveLength(1);
+    // The recorded design has no date dimension, so code adds the set's time cube beside it.
+    const stored = await listCubes(database, uploadId);
+    expect(stored.map((c) => c.definition.name).sort()).toEqual(["by_time", "cube_1"]);
+    expect(report.cubes?.built.map((c) => c.definition.name)).toEqual(["cube_1", "by_time"]);
     const budget = await budgetState(database);
     expect(budget.reserved).toBe(0);
     expect(budget.spent).toBeCloseTo(Number(run.costUsd), 6);

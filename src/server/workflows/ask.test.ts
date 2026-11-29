@@ -19,7 +19,7 @@ async function askWith(question: string, script: AskScript = {}) {
     question,
     dataset,
     table,
-    def: ORDERS_CUBE,
+    cubes: [{ def: ORDERS_CUBE }],
     metrics: [],
     privacy: false,
   });

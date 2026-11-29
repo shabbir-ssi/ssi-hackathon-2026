@@ -4,60 +4,30 @@ import { mannKendall, pettitt, theilSen } from "../stats/trend";
 import { aggregate } from "./additivity";
 import { buildCube, dimensionLabels } from "./build";
 import type { CubeDefinition } from "./definition";
+import { pickCube } from "./pick";
+import { cellSeries, fromCells } from "./plan-cells";
+import {
+  cubeName,
+  fail,
+  present,
+  valueNames,
+  type MetricPlan,
+  type PlanContext,
+  type PlanCube,
+  type PlanOutcome,
+  type TrendResult,
+} from "./plan-result";
+import { cubeSource } from "./rollup";
 import { suppressSmallGroups } from "./suppress";
 
+export type { MetricPlan, PlanContext, PlanCube, PlanOutcome, ResultTable, TrendResult } from "./plan-result";
+
 /**
- * Executes key 1's metric plan (spec §5.3 Ask step 5) with the cube engine: filters, groups, orders and
- * limits, recomputing ratios from parts and hiding small groups when the cube has a privacy floor.
+ * Executes key 1's metric plan (spec §5.3 Ask step 5) with the cube engine, on the cube of the set the plan
+ * names: filters, groups, orders and limits, recomputing ratios from parts and hiding small groups when the cube
+ * has a privacy floor. A cube over the file's table (or its roll-up) is rebuilt from the rows; a derived cube is
+ * read from its stored cells.
  */
-export interface MetricPlan {
-  kind: "pack_metric" | "cube" | "trend" | "none";
-  target: string | null;
-  groupBy: string[];
-  filters: { dimension: string; values: string[] }[];
-  order: "desc" | "asc" | null;
-  limit: number | null;
-  over: string | null;
-  missing: string[];
-}
-
-export interface ResultTable {
-  columns: string[];
-  rows: Record<string, Cell>[];
-  suppressed: number;
-}
-
-export interface TrendResult {
-  direction: string;
-  p: number;
-  slope: number | null;
-  changeAfter: string | null;
-}
-
-export type PlanOutcome =
-  | {
-      ok: true;
-      result: ResultTable;
-      formula: string;
-      rowsUsed: number;
-      interpretation: Record<string, string>;
-      trend?: TrendResult;
-    }
-  | { ok: false; reason: string; missing: string[] };
-
-export interface PlanContext {
-  table: Table;
-  def?: CubeDefinition;
-  packMetrics: {
-    id: string;
-    label: string;
-    formula: string;
-    value: number | Record<string, number> | null;
-  }[];
-}
-
-const fail = (reason: string, missing: string[] = []): PlanOutcome => ({ ok: false, reason, missing });
-
 function packMetric(plan: MetricPlan, ctx: PlanContext): PlanOutcome {
   const metric = ctx.packMetrics.find((m) => m.id === plan.target);
   if (!metric || metric.value === null)
@@ -91,51 +61,23 @@ function filtered(table: Table, def: CubeDefinition, filters: MetricPlan["filter
   return { ...table, rows: rows.length, values: table.values.map((col) => rows.map((r) => col[r] ?? null)) };
 }
 
-/** Orders cells by value when an order is asked for; ties (and unordered results) break on the group label. */
-function rank<C extends { key: Record<string, string> }>(
-  cells: C[],
-  order: MetricPlan["order"],
-  value: (c: C) => number | null,
-): C[] {
-  const sign = order === "asc" ? 1 : -1;
-  const label = (c: C) => JSON.stringify(c.key);
-  return [...cells].sort((a, b) => {
-    const gap = Number(value(a) ?? -Infinity) - Number(value(b) ?? -Infinity);
-    return order && gap !== 0 ? sign * gap : label(a) < label(b) ? -1 : 1;
-  });
+/** The cube's rows after the plan's filters: the file's table, or its roll-up, filtered. */
+function rowsFor(plan: MetricPlan, def: CubeDefinition, table: Table): Table | string {
+  const source = cubeSource(def, table);
+  return "problems" in source ? source.problems.join("; ") : filtered(source.table, def, plan.filters);
 }
 
-function cubeQuery(plan: MetricPlan, ctx: PlanContext): PlanOutcome {
-  const def = ctx.def;
-  if (!def) return fail("this file has no cube yet");
+function cubeQuery(plan: MetricPlan, def: CubeDefinition, table: Table): PlanOutcome {
   const target = plan.target ?? "";
-  const known = [...def.measures.map((m) => m.name), ...def.metrics.map((m) => m.name)];
-  if (!known.includes(target)) return fail(`${target} is not a measure of this cube`, [target]);
+  if (!valueNames(def).includes(target)) return fail(`${target} is not a measure of this cube`, [target]);
   const groupBy = plan.groupBy.filter((g) => def.dimensions.some((d) => d.name === g));
-  const table = filtered(ctx.table, def, plan.filters);
-  const raw = buildCube({ ...def, groupingSets: [groupBy] }, table).filter(
+  const rows = rowsFor(plan, def, table);
+  if (typeof rows === "string") return fail(rows);
+  const raw = buildCube({ ...def, groupingSets: [groupBy] }, rows).filter(
     (c) => c.set.length === groupBy.length && groupBy.every((g) => c.set.includes(g)),
   );
   const cells = def.privacy ? suppressSmallGroups(raw, def.privacy.minGroupSize) : raw;
-  const value = (c: (typeof cells)[number]) => c.measures[target] ?? c.metrics[target] ?? null;
-  const sorted = rank(cells, plan.order, value);
-  const shown = sorted.slice(0, plan.limit ?? 50);
-  const rows = shown.map((c) => ({ ...c.key, [target]: c.suppressed ? null : value(c) }));
-  const metric = def.metrics.find((m) => m.name === target);
-  const interpretation = {
-    measure: target,
-    ...(groupBy.length ? { by: groupBy.join(", ") } : {}),
-    ...Object.fromEntries(plan.filters.map((f) => [f.dimension, f.values.join(", ")])),
-  };
-  return {
-    ok: true,
-    result: { columns: [...groupBy, target], rows, suppressed: shown.filter((c) => c.suppressed).length },
-    formula: metric
-      ? metric.formula
-      : `${def.measures.find((m) => m.name === target)?.agg ?? "sum"}(${target})`,
-    rowsUsed: table.rows,
-    interpretation,
-  };
+  return present(plan, cells, { def, groupBy, target, rowsUsed: rows.rows });
 }
 
 /** Monthly totals of one measure (its own aggregation), ordered by month. */
@@ -165,34 +107,55 @@ function trendStats(series: { month: string; value: number }[]): TrendResult {
   };
 }
 
-function trend(plan: MetricPlan, ctx: PlanContext): PlanOutcome {
-  const def = ctx.def;
-  const measure = def?.measures.find((m) => m.name === plan.target);
-  const over = def?.dimensions.find((d) => d.name === plan.over);
-  if (!def || !measure || !over)
-    return fail("a trend needs a cube measure and a date dimension", [
-      plan.target ?? "measure",
-      plan.over ?? "date",
-    ]);
-  const table = filtered(ctx.table, def, plan.filters);
-  const series = monthlySeries(table, over.column, measure);
+type Series = { series: { month: string; value: number }[]; rowsUsed: number } | string;
+
+function seriesFor(plan: MetricPlan, cube: PlanCube, table: Table): Series {
+  const { def } = cube;
+  const measure = def.measures.find((m) => m.name === plan.target);
+  const over = def.dimensions.find((d) => d.name === plan.over);
+  if (!measure || !over) return "a trend needs a cube measure and a date dimension";
+  if (def.table !== table.id) {
+    const series = cube.cells ? cellSeries(plan, { ...cube, cells: cube.cells }, over.name) : [];
+    return { series, rowsUsed: (cube.cells ?? []).filter((c) => c.set.length === 0)[0]?.rows ?? 0 };
+  }
+  const rows = rowsFor(plan, def, table);
+  return typeof rows === "string"
+    ? rows
+    : { series: monthlySeries(rows, over.column, measure), rowsUsed: rows.rows };
+}
+
+function trend(plan: MetricPlan, cube: PlanCube, table: Table): PlanOutcome {
+  const built = seriesFor(plan, cube, table);
+  if (typeof built === "string") return fail(built, [plan.target ?? "measure", plan.over ?? "date"]);
+  const target = plan.target ?? "";
+  const agg = cube.def.measures.find((m) => m.name === target)?.agg ?? "sum";
   return {
     ok: true,
     result: {
-      columns: ["month", measure.name],
-      rows: series.map((s) => ({ month: s.month, [measure.name]: s.value })),
+      columns: ["month", target],
+      rows: built.series.map((s) => ({ month: s.month, [target]: s.value })),
       suppressed: 0,
     },
-    formula: `Mann-Kendall, Theil–Sen and Pettitt on monthly ${measure.agg}(${measure.name})`,
-    rowsUsed: table.rows,
-    interpretation: { measure: measure.name, over: "month" },
-    trend: trendStats(series),
+    formula: `Mann-Kendall, Theil–Sen and Pettitt on monthly ${agg}(${target})`,
+    rowsUsed: built.rowsUsed,
+    interpretation: { cube: cubeName(cube.def), measure: target, over: "month" },
+    trend: trendStats(built.series),
   };
+}
+
+function onCube(plan: MetricPlan, ctx: PlanContext): PlanOutcome {
+  const picked = pickCube(plan, ctx.cubes);
+  if ("reason" in picked) return fail(picked.reason, picked.missing);
+  const { cube } = picked;
+  if (plan.kind === "trend") return trend(plan, cube, ctx.table);
+  if (cube.def.table === ctx.table.id) return cubeQuery(plan, cube.def, ctx.table);
+  return cube.cells
+    ? fromCells(plan, { ...cube, cells: cube.cells })
+    : fail(`the cube ${cubeName(cube.def)} is not stored`);
 }
 
 export function executePlan(plan: MetricPlan, ctx: PlanContext): PlanOutcome {
   if (plan.kind === "pack_metric") return packMetric(plan, ctx);
-  if (plan.kind === "cube") return cubeQuery(plan, ctx);
-  if (plan.kind === "trend") return trend(plan, ctx);
+  if (plan.kind === "cube" || plan.kind === "trend") return onCube(plan, ctx);
   return fail("no catalogue measure answers this question", plan.missing);
 }
