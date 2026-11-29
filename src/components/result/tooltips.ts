@@ -9,6 +9,9 @@ export const TIPS = {
   resultHeading: "The main result of this audit in one line, written by the AI from numbers code computed.",
   domainChip:
     "The kind of data the AI decided this file holds, with its reasons and the columns it recognised.",
+  domainFirstPick: "The quick first guess at the domain, how sure it was, and whether the AI analyst agreed.",
+  writtenSummary:
+    "The AI's written summary of this audit. Every number in it comes from code, and sentences are fact-checked.",
   highSeverity: "How many confirmed problems are high severity, out of every problem code confirmed.",
   topFindings: "The most serious problems code confirmed, with how many rows each one touches.",
   aiUnticked:
@@ -29,6 +32,7 @@ export const TIPS = {
     "Everything the AI said about this file, in its own words, each marked with what code could confirm.",
   verifiedFindings:
     "Problems code re-ran and confirmed, with where they are, what they mean and a suggested fix.",
+  skepticVotes: "How the Skeptic's quick votes went on each problem, and when a stronger model broke a tie.",
   rejectedFindings:
     "Problems the AI suggested that a second AI reviewer or code turned down, with the reason.",
   checksRun: "Every check code ran on this file: what passed, what it flagged, and what it could not run.",
@@ -38,8 +42,10 @@ export const TIPS = {
   columnCount: "How many columns the file has, grouped by the kind of value each one holds.",
   emptyCells: "How many cells in the whole file are blank.",
   relatedPairs: "How many pairs of number columns tend to rise or fall together.",
+  analysisNarrative: "A short written reading of the file by the AI, using only numbers that code computed.",
   columns:
     "One line per column: its type, how many different values, its range, middle value and most common values.",
+  columnReading: "What System 1 decided each column holds and its role, with a chip when it was unsure.",
   relationships:
     "Pairs of number columns that move together most strongly. Nearer 1 or -1 means a stronger link.",
   outcomeRates:
@@ -52,24 +58,29 @@ export const TIPS = {
   // Ask tab
   askInput:
     "Type a question about this file. Code works out the answer; the AI only helps read the question.",
-  askSuggestions: "Questions that suit this kind of file. Tap one to ask it.",
+  reporterSuggests: "Three questions the AI wrote for this particular file. Tap one to ask it.",
+  askSuggestions: "Standard questions that suit this kind of file. Tap one to ask it.",
   answerCard: "One answer with its proof: how it was checked, the result, and how it was worked out.",
   askVerdict:
     "Whether two separate methods reached the same answer. Two agreeing methods give the strongest answer.",
   bothKeys: "The two separate ways the answer was worked out, side by side, and whether they agree.",
   routeChip:
     "How the question was first sorted: sent straight to both methods, or checked again before answering.",
+  answerDecision:
+    "Who settled this answer when the two methods did not simply agree, and the reason they gave.",
   askWorking:
     "The fixed formula used, how many rows it read, and what the answer cost in AI calls, money and time.",
 
   // Agents tab
   auditFlow: "Every step of this audit from start to end. Hover over or tap a step to see its details.",
   steps: "Each AI call in this run with who answered, its size, cost and time. Open one for the full detail.",
+  bandLegend: "What each System 1 chip means: act when Jev was sure, review or hand off when it was not.",
   claudeCalls: "How many times this audit asked a Claude model something.",
+  jevRequests: "How many quick typed questions Jev answered for this audit, and what they cost in total.",
   inputTokens: "How much text was sent to the AI models, counted in tokens, which are word pieces.",
   outputTokens: "How much text the AI models wrote back, counted in tokens, which are word pieces.",
   auditCost: "What the AI calls for this audit cost in US dollars. Every audit has a firm spending limit.",
-  costByAgent: "How the AI cost of this audit splits across the agents that worked on it.",
+  costByAgent: "Each agent's share of this audit's AI cost as a bar, with Jev's requests summed as one line.",
   aiBudget: "How much of this app's shared AI budget has been spent so far, and how much is left.",
 
   // Trust tab
@@ -105,6 +116,8 @@ export type TipId = keyof typeof TIPS;
 export const TIP_TOPICS: Record<TipId, string> = {
   resultHeading: "the result",
   domainChip: "the domain",
+  domainFirstPick: "the first pick",
+  writtenSummary: "the written summary",
   highSeverity: "high severity",
   topFindings: "top findings",
   aiUnticked: "AI results without a tick",
@@ -117,28 +130,35 @@ export const TIP_TOPICS: Record<TipId, string> = {
   tabTrust: "the Trust tab",
   aiReading: "the AI's reading",
   verifiedFindings: "verified findings",
+  skepticVotes: "the Skeptic's votes",
   rejectedFindings: "rejected findings",
   checksRun: "checks run",
   rows: "rows",
   columnCount: "column count",
   emptyCells: "empty cells",
   relatedPairs: "related pairs",
+  analysisNarrative: "the analysis narrative",
   columns: "the column table",
+  columnReading: "the System 1 reading",
   relationships: "relationships",
   outcomeRates: "outcome rates",
   dataCube: "the data cube",
   cubeTable: "this cube table",
   cubeRejected: "rejected cube designs",
   askInput: "asking a question",
-  askSuggestions: "suggested questions",
+  reporterSuggests: "the Reporter's questions",
+  askSuggestions: "standard questions",
   answerCard: "this answer",
   askVerdict: "the verdict",
   bothKeys: "the two keys",
   routeChip: "the route",
+  answerDecision: "who decided",
   askWorking: "how it was worked out",
   auditFlow: "how this audit ran",
   steps: "steps in this run",
+  bandLegend: "the System 1 chips",
   claudeCalls: "Claude calls",
+  jevRequests: "Jev requests",
   inputTokens: "input tokens",
   outputTokens: "output tokens",
   auditCost: "the cost of this audit",

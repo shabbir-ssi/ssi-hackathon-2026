@@ -145,7 +145,11 @@ export function FindingsPanel({ audit, steps, exportHref }: Props) {
           </h3>
           <Tip id="verifiedFindings" />
         </div>
-        {skeptic ? <p className="text-xs text-muted">{skeptic}</p> : null}
+        {skeptic ? (
+          <p className="text-xs text-muted">
+            {skeptic} <Tip id="skepticVotes" />
+          </p>
+        ) : null}
         {verified.length === 0 ? (
           <p className="rounded-md bg-accent-soft p-3 text-sm text-accent">
             Code found no problems in this file.

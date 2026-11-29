@@ -5,6 +5,8 @@ export interface Column<R> {
   key: string;
   label: string;
   numeric?: boolean;
+  /** A tooltip beside the header label. */
+  tip?: ReactNode;
   render?: (row: R) => ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function Table<R extends Record<string, unknown>>({
                 className={`px-3 py-2 font-medium ${c.numeric ? "text-right" : ""}`}
               >
                 {c.label}
+                {c.tip ? <span className="ml-1 inline-flex align-middle">{c.tip}</span> : null}
               </th>
             ))}
           </tr>

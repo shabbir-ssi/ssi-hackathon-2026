@@ -43,7 +43,7 @@ export function ResultHeading({
             <span className="mr-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs text-fg">{note}</span>
           ) : null}
           {summary}
-          {cleanBill ? ` ${cleanBill}` : ""}
+          {cleanBill ? ` ${cleanBill}` : ""} <Tip id="writtenSummary" />
         </p>
         {flagged.length > 0 ? (
           <ul className="space-y-1 text-xs">

@@ -79,6 +79,7 @@ function Columns({ a, readings }: { a: Analysis; readings: Map<string, ColumnRea
               {
                 key: "reading",
                 label: "System 1 reading",
+                tip: <Tip id="columnReading" />,
                 render: (row: { reading?: ColumnReading }) => <Reading r={row.reading} />,
               },
             ]
@@ -145,7 +146,7 @@ function Narrative({ text }: { text?: string }) {
   return (
     <p className="text-sm">
       <span className="mr-1.5 text-xs font-medium text-muted">Reporter (Claude) · numbers from code:</span>
-      {text}
+      {text} <Tip id="analysisNarrative" />
     </p>
   );
 }

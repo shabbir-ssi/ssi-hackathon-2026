@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Tip } from "@/components/result/Tip";
+import type { TipId } from "@/components/result/tooltips";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
@@ -45,11 +46,13 @@ export interface SuggestionSets {
 
 function Suggestions({
   label,
+  tip,
   items,
   disabled,
   onPick,
 }: {
   label: string;
+  tip: TipId;
   items: string[];
   disabled: boolean;
   onPick: (q: string) => void;
@@ -57,8 +60,10 @@ function Suggestions({
   if (items.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Tip id="askSuggestions" />
-      <span className="text-xs text-muted">{label}</span>
+      <span className="inline-flex items-center gap-1 text-xs text-muted">
+        {label}
+        <Tip id={tip} />
+      </span>
       {items.map((s) => (
         <button
           key={s}
@@ -108,12 +113,14 @@ export function AskPanel({ target, suggestions }: { target: AskTarget; suggestio
       </form>
       <Suggestions
         label="Reporter (AI) suggests:"
+        tip="reporterSuggests"
         items={suggestions.reporter}
         disabled={busy}
         onPick={(q) => void ask(q)}
       />
       <Suggestions
         label="Standard questions:"
+        tip="askSuggestions"
         items={suggestions.pack}
         disabled={busy}
         onPick={(q) => void ask(q)}

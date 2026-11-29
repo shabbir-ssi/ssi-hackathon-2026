@@ -25,6 +25,7 @@ function FirstPick({ pick, note }: { pick?: Props["firstPick"]; note: string }) 
       first pick by {pick.byClaude ? "Claude (typed judge)" : "Jev"}: {pick.label}
       <BandChip band={pick.byClaude && pick.band === "act" ? "review" : pick.band} />
       {note}
+      <Tip id="domainFirstPick" />
     </span>
   );
 }

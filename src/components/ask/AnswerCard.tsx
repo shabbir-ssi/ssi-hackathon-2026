@@ -73,7 +73,11 @@ function decisionText(answer: AnswerResponse): string | null {
 
 function Decision({ answer }: { answer: AnswerResponse }) {
   const text = decisionText(answer);
-  return text ? <p className="text-xs text-muted">{text}</p> : null;
+  return text ? (
+    <p className="text-xs text-muted">
+      <Tip id="answerDecision" /> {text}
+    </p>
+  ) : null;
 }
 
 function ResultRows({ result }: { result: AnswerResponse["result"] }) {
