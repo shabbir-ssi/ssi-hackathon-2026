@@ -88,8 +88,8 @@ export const share = (part: number, whole: number) => (whole > 0 ? (part / whole
 /** The words beside each mark (spec §5.3 "How a result is shown"). */
 export const MARK_LABEL: Record<NonNullable<Finding["mark"]>, string> = {
   verified: "verified by code",
-  not_checkable: "code could not check this",
-  no_support: "code checked and found no support",
+  not_checkable: "AI",
+  no_support: "AI",
   withheld: "withheld: it stated a number code did not compute",
 };
 

@@ -21,7 +21,7 @@ function Mark({ mark }: { mark: Finding["mark"] }) {
   if (!mark) return null;
   return (
     <Badge tone={MARK_TONE[mark]}>
-      {mark === "verified" ? "✓ " : "AI · "}
+      {mark === "verified" ? "✓ " : mark === "withheld" ? "AI · " : ""}
       {MARK_LABEL[mark]}
     </Badge>
   );
@@ -46,6 +46,21 @@ function AiFindingItem({ f }: { f: Finding }) {
   );
 }
 
+/** The columns the AI named for the pack's roles; "used" when the pack's checks and metrics ran on them. */
+function PackRoles({ readings }: { readings?: AuditResult["packRoles"] }) {
+  if (!readings || readings.length === 0) return null;
+  return (
+    <ul aria-label="Pack roles" className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
+      {readings.map((r) => (
+        <li key={`${r.role}-${r.column}`} className="rounded bg-sunken px-2 py-0.5 text-muted">
+          {r.label}: <span className="font-mono">{r.column}</span>
+          {r.used ? " · used" : " · not used: the column is missing or of another type"}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function NoteItem({ note }: { note: Note }) {
   return (
     <li className="rounded-md border border-line p-3">
@@ -65,7 +80,7 @@ export function AiReading({ audit, findings }: { audit: AuditResult; findings: F
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">Domain: {audit.domain.label}</span>
-            <Badge tone="neutral">AI · {MARK_LABEL.not_checkable}</Badge>
+            <Badge tone="neutral">{MARK_LABEL.not_checkable}</Badge>
           </div>
           {verdict && verdict.reasons.length > 0 ? (
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
@@ -74,6 +89,7 @@ export function AiReading({ audit, findings }: { audit: AuditResult; findings: F
               ))}
             </ul>
           ) : null}
+          <PackRoles readings={audit.packRoles} />
         </div>
         {findings.length > 0 ? (
           <ul aria-label="AI findings" className="space-y-2">

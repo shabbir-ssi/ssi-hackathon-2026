@@ -36,6 +36,10 @@ export const TIPS = {
   rejectedFindings:
     "Problems code found that the Skeptic, a second AI reviewer, turned down as expected for this data, with the reason.",
   checksRun: "Every check code ran on this file: what passed, what it flagged, and what it could not run.",
+  aiAnalysisPoints: "What the AI analyst reads in this file. Every number in it is a fact code computed.",
+  aiInsights:
+    "What the AI analyst thinks matters most here, each resting on facts code computed from the file.",
+  aiTrends: "How values move month by month, or patterns when the file has no dates. Facts computed by code.",
 
   // Data Analysis tab
   rows: "How many data rows the file has, not counting the header row.",
@@ -58,8 +62,9 @@ export const TIPS = {
   // Ask tab
   askInput:
     "Type a question about this file. Code works out the answer; the AI only helps read the question.",
-  reporterSuggests: "Three questions the AI wrote for this particular file. Tap one to ask it.",
-  askSuggestions: "Standard questions that suit this kind of file. Tap one to ask it.",
+  askSuggestions:
+    "Three questions the AI analyst wrote for this file, answerable from its own columns. Tap one to ask it.",
+  askFailed: "This question got no answer. The reason is shown; you can ask it again or reword it.",
   answerCard: "One answer with its proof: how it was checked, the result, and how it was worked out.",
   askVerdict:
     "Whether two separate methods reached the same answer. Two agreeing methods give the strongest answer.",
@@ -133,6 +138,9 @@ export const TIP_TOPICS: Record<TipId, string> = {
   skepticVotes: "the Skeptic's votes",
   rejectedFindings: "rejected findings",
   checksRun: "checks run",
+  aiAnalysisPoints: "the AI's analysis",
+  aiInsights: "the AI's insights",
+  aiTrends: "the data trends",
   rows: "rows",
   columnCount: "column count",
   emptyCells: "empty cells",
@@ -146,8 +154,8 @@ export const TIP_TOPICS: Record<TipId, string> = {
   cubeTable: "this cube table",
   cubeRejected: "rejected cube designs",
   askInput: "asking a question",
-  reporterSuggests: "the Reporter's questions",
-  askSuggestions: "standard questions",
+  askSuggestions: "the suggested questions",
+  askFailed: "an unanswered question",
   answerCard: "this answer",
   askVerdict: "the verdict",
   bothKeys: "the two keys",
