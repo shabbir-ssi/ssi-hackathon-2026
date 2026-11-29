@@ -9,6 +9,7 @@ import { DomainChip } from "./DomainChip";
 import { FailureMessage } from "./FailureMessage";
 import { auditFlow, flowSummary } from "./flow-data";
 import { FindingsPanel } from "./FindingsPanel";
+import { FreshAuditButton } from "./FreshAuditButton";
 import { LiveProgress } from "./LiveProgress";
 import { ResultHeading } from "./ResultHeading";
 import { SummaryCards } from "./SummaryCards";
@@ -93,12 +94,24 @@ function liveView(data: ResultData, run: Run) {
   if (!run) return pending ? null : undefined;
   const failedError = data.status === "failed" ? (data.error ?? "the audit failed") : undefined;
   return (
-    <LiveProgress
-      runId={run.runId}
-      startedAt={data.startedAt}
-      packLabels={Object.fromEntries([...PACKS.values()].map((p) => [p.id, p.label]))}
-      failedError={failedError}
-    />
+    <div className="space-y-3">
+      <LiveProgress
+        runId={run.runId}
+        startedAt={data.startedAt}
+        packLabels={Object.fromEntries([...PACKS.values()].map((p) => [p.id, p.label]))}
+        failedError={failedError}
+      />
+      {ended ? <FreshRow uploadId={run.uploadId} /> : null}
+    </div>
+  );
+}
+
+/** "Run a fresh audit" for an uploaded file (never on the pre-run samples), right-aligned. */
+function FreshRow({ uploadId }: { uploadId: string }) {
+  return (
+    <div className="flex justify-end">
+      <FreshAuditButton uploadId={uploadId} />
+    </div>
   );
 }
 
@@ -132,6 +145,7 @@ export function ResultView({ data }: { data: ResultData }) {
   const audit = data.audit;
   return (
     <div className="space-y-3">
+      {run ? <FreshRow uploadId={run.uploadId} /> : null}
       <ResultHeading
         chip={
           <DomainChip
