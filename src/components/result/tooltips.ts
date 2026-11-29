@@ -34,7 +34,7 @@ export const TIPS = {
     "Problems code re-ran and confirmed, with where they are, what they mean and a suggested fix.",
   skepticVotes: "How the Skeptic's quick votes went on each problem, and when a stronger model broke a tie.",
   rejectedFindings:
-    "Problems the AI suggested that a second AI reviewer or code turned down, with the reason.",
+    "Problems code found that the Skeptic, a second AI reviewer, turned down as expected for this data, with the reason.",
   checksRun: "Every check code ran on this file: what passed, what it flagged, and what it could not run.",
 
   // Data Analysis tab

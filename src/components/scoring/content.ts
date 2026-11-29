@@ -2,7 +2,7 @@ import { CLAUDE_AGENT_COUNT } from "@/server/workflows/graph";
 
 /**
  * Scoring page content: how the app meets each judging criterion, with the evidence for each claim.
- * Evidence points at the app page or document that shows it (the repo is private, so no code links);
+ * Evidence points at the app page or document that shows it (the public repo, an app page or a document);
  * nothing here is a self-assigned score.
  */
 export interface EvidenceLink {
@@ -148,7 +148,7 @@ export const FILTER: FilterCheck[] = [
         link: page("/runs/gl-journal", "Agents panel"),
       },
       {
-        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template) on Haiku, with Sonnet on escalation, each with its own prompt, model and limits.`,
+        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template): the AI analyst and the Arbiter on Sonnet, the rest on Haiku with a Sonnet redo when code rejects their work, each with its own prompt, model and limits.`,
       },
       {
         text: "Agents hand work on through two flows; code verifies every result and computes every number.",
@@ -176,10 +176,13 @@ export const FILTER: FilterCheck[] = [
   },
   {
     title: "Public GitHub repo that matches the app",
-    state: "pending",
-    badge: "Private repo",
+    state: "passed",
+    badge: "Passed",
     evidence: [
-      { text: "The repo is private; the spec is published in the app.", link: page("/spec", "Spec") },
+      {
+        text: "The repo is public and holds the deployed code, the spec and both design documents.",
+        link: page("https://github.com/shabbir-ssi/ssi-hackathon-2026", "GitHub repo"),
+      },
       {
         text: "The technical design, with diagrams matching the code that runs.",
         link: page("/artifacts/technical.html", "Technical Artifact"),
