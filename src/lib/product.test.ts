@@ -10,7 +10,8 @@ describe("home key points", () => {
   });
 
   it("states the Claude agent count the code actually runs", () => {
-    expect(KEY_POINTS[1].title).toContain(`${CLAUDE_AGENT_COUNT} Claude agents`);
+    expect(KEY_POINTS[1].title).toBe(`System 2 · ${CLAUDE_AGENT_COUNT} orchestrated Claude agents`);
+    expect(KEY_POINTS[1].text).toContain("Vercel AI SDK");
     expect(CLAUDE_AGENT_COUNT).toBe(NODES.filter((n) => n.kind === "agent").length + 2);
   });
 
@@ -20,6 +21,10 @@ describe("home key points", () => {
       expect(followed).toContain(name);
       expect(KEY_FACTS).toContain(name);
     }
+  });
+
+  it("states that personal data is masked and secrets stay on the server", () => {
+    expect(KEY_FACTS).toContain("personal data masked; secrets stay server-side");
   });
 });
 
