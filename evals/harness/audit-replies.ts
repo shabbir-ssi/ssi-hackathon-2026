@@ -26,14 +26,51 @@ export interface AnalystScript {
   }[];
   findings?: { statement: string; call: { tool: string; args: Record<string, unknown> } | null }[];
   notes?: { text: string; about?: string | null }[];
+  packRoles?: { role: string; column: string }[];
+  analysis?: InsightScript[];
+  insights?: InsightScript[];
+  trends?: InsightScript[];
+  questions?: string[];
 }
 
+export interface InsightScript {
+  text: string;
+  facts: string[];
+}
+
+/** Five items citing facts every fact book has, so a recorded audit always gives each list its minimum. */
+export const BASIC_ITEMS: InsightScript[] = [
+  { text: "The file holds {{file.rows}} rows.", facts: ["file.rows"] },
+  { text: "It has {{file.columns}} columns.", facts: ["file.columns"] },
+  { text: "{{file.empty_cells}} cells are empty.", facts: ["file.empty_cells"] },
+  { text: "Empty cells are {{file.empty_pct}} percent of the file.", facts: ["file.empty_pct"] },
+  { text: "Each row is read as one record.", facts: ["file.rows"] },
+];
+
+export const ANALYST_QUESTIONS = [
+  "Which values appear most often?",
+  "What is the total by category?",
+  "Which column has the most empty cells?",
+];
+
+/** The analyst's three lists and questions when a script states none. */
+const READING_DEFAULTS = {
+  packRoles: [],
+  analysis: BASIC_ITEMS,
+  insights: BASIC_ITEMS,
+  trends: BASIC_ITEMS,
+  questions: ANALYST_QUESTIONS,
+};
+
 export function analystReply(pack: string, script: AnalystScript = {}) {
+  const { reasons, roles = [], findings = [], notes = [], ...lists } = script;
   return {
-    domain: { pack, reasons: script.reasons ?? ["The column names match this kind of file."] },
-    roles: (script.roles ?? []).map((r) => ({ positive: null, polarity: null, ...r })),
-    findings: script.findings ?? [],
-    notes: (script.notes ?? []).map((n) => ({ about: null, ...n })),
+    domain: { pack, reasons: reasons ?? ["The column names match this kind of file."] },
+    ...READING_DEFAULTS,
+    ...lists,
+    roles: roles.map((r) => ({ positive: null, polarity: null, ...r })),
+    findings,
+    notes: notes.map((n) => ({ about: null, ...n })),
   };
 }
 
@@ -54,11 +91,6 @@ export const REPORT_REPLY = {
   summary: "The audit found {{count.findings}} verified problems; the most serious are listed first.",
   cleanBill: "Code ran {{coverage.checks}} checks and {{coverage.passed}} of them found nothing.",
   analysis: "The file holds {{analysis.rows}} rows in {{analysis.columns}} columns.",
-  questions: [
-    "Which customers bring the most revenue?",
-    "Are there orders with negative quantities?",
-    "What is revenue by product?",
-  ],
 };
 
 export interface AuditScript {

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { decodeDataset } from "@/engine/dataset/codec";
 import { ground } from "@/engine/grounding/grounding";
 import { RefusedError } from "@/lib/errors";
-import { getPack, runPack, type PackId } from "@/packs";
+import { getPack, runPackAvailable, type PackId } from "@/packs";
 import { createCaller, gatewayModels, type Caller } from "@/server/ai/provider";
 import { data, system } from "@/server/agents/agent";
 import { CAPS, RunBudget } from "@/server/budget/run-budget";
@@ -13,7 +13,7 @@ import { createSystem1 } from "@/server/system1/judge";
 import { askPipeline } from "@/server/workflows/ask";
 import { auditPipeline, type AuditResult } from "@/server/workflows/audit";
 import { askAnalyst } from "@/server/workflows/audit-ai";
-import { prepare, type AuditDeps } from "@/server/workflows/audit-prepare";
+import { packRunFor, prepare, type AuditDeps } from "@/server/workflows/audit-prepare";
 import { withSystem1 } from "@/server/workflows/audit-system1";
 import { primaryTable } from "@/server/workflows/domain";
 import { ORDERS_CUBE, ordersDataset } from "../harness/ask-fixture";
@@ -54,7 +54,8 @@ describe("AI analyst: the domain of each labelled file (stages 1 to 3, real agen
   it.each(domainCases().map((c) => [c.name, c] as const))("%s", async (name, c) => {
     const deps = auditDeps(caller(CAPS.audit));
     const { ctx, first } = await prepare(withSystem1(deps), await c.dataset);
-    const asked = await askAnalyst(deps, ctx, { pack: first.pack, reasons: first.reasons });
+    const start = packRunFor(ctx, first.pack, { asOf: deps.asOf });
+    const asked = await askAnalyst(deps, ctx, { pack: first.pack, reasons: first.reasons }, start);
     expect(asked.unavailable).toBe(false);
     scoreDomain(name, asked.reading.domain.pack, c.pack);
   });
@@ -149,7 +150,7 @@ describe("Ask with the System 1 router: an audit question listing records (AC-45
       config: { apiKey: null, model: "jev-1.14.0", disabled: "missing_key" },
     });
     const pack = getPack(sample.audit.domain.pack as PackId);
-    const metrics = runPack(pack, dataset, table.id, new Date().toISOString().slice(0, 10)).metrics;
+    const metrics = runPackAvailable(pack, dataset, table.id, new Date().toISOString().slice(0, 10)).metrics;
     const def = sample.cubes.find((c) => c.definition.table === table.id)?.definition;
     const question = "Which journal entries were posted by an unusual user?";
     const answer = await askPipeline(call, { question, dataset, table, def, metrics, privacy: false }, s1);

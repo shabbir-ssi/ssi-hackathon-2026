@@ -3,6 +3,7 @@ import { FatalError } from "workflow";
 import { slice, type CubeCell } from "@/engine/cube/build";
 import type { Dataset } from "@/engine/dataset/types";
 import type { Analysis } from "@/engine/profile/analysis";
+import type { AiInsights } from "@/engine/facts/types";
 import type { Coverage } from "@/engine/tools/candidates";
 import type { Finding } from "@/engine/verify/findings";
 import type { Note } from "@/engine/verify/notes";
@@ -16,7 +17,8 @@ import { db, type Db } from "../db/client";
 import { saveCube, saveFindings } from "../db/queries/results";
 import { getRun, updateRun } from "../db/queries/runs";
 import { loadDataset, setUploadDetails } from "../db/queries/uploads";
-import { askAnalyst, settleReading } from "./audit-ai";
+import { askAnalyst, settleReading, type AiReading } from "./audit-ai";
+import { withAnalystRoles, type PackRoleReading } from "./audit-insights";
 import { recorder, type Recorder } from "./audit-recorder";
 import {
   everyCheck,
@@ -92,6 +94,14 @@ export interface AuditResult {
   analysis?: Analysis;
   /** System 1's judgements (§5.5): stage 2 readings, applicability labels and claim checks. */
   system1?: S1Judgement[];
+  /** The AI analyst's analysis points, insights and data trends, each with the facts code computed. */
+  insights?: AiInsights;
+  /** The analyst's three suggested questions: the only ones the Ask tab offers. */
+  questions?: string[];
+  /** The analyst's pack-role readings, each marked used when the pack ran on that column. */
+  packRoles?: PackRoleReading[];
+  /** Role id → column id the verdict's pack ran on; Ask runs the same pack on the same columns. */
+  packMap?: Record<string, string>;
 }
 
 const firstSet = (cube: CubeResult) => cube.definition?.groupingSets.find((s) => s.length > 0) ?? [];
@@ -141,26 +151,75 @@ function claimsOf(ctx: Start["ctx"], asked: { reading: { roles: RoleClaim[] }; u
   return asked.unavailable ? [] : [...asked.reading.roles, ...roleClaims(ctx.system1.judgements)];
 }
 
+/** What the analyst added to the result: its three lists, its questions and its pack-role readings. */
+function analystExtras(ai: AiReading, packed: ReturnType<typeof withAnalystRoles>) {
+  return {
+    insights: ai.insights,
+    questions: ai.questions,
+    packRoles: packed.packRoles,
+    packMap: { ...packed.run.map },
+  };
+}
+
+interface Assembly {
+  ctx: Start["ctx"];
+  first: Start["first"];
+  ai: AiReading;
+  run: PackRun;
+  cube: CubeResult;
+  checks: Awaited<ReturnType<typeof finishChecks>>;
+  analysis: Analysis;
+  findings: Finding[];
+  specialists: string[];
+  report: GroundedReport;
+  system1: S1Judgement[];
+}
+
+function assemble(a: Assembly): Omit<AuditResult, "insights" | "questions" | "packRoles" | "packMap"> {
+  return {
+    domain: { ...decisionOf(a.ai.verdict, a.first), label: getPack(a.ai.verdict.pack).label },
+    profile: {
+      hash: a.ctx.sheet.hash,
+      tables: a.ctx.dataset.tables.map((t) => ({ id: t.id, rows: t.rows, columns: t.columns.length })),
+    },
+    card: a.ctx.card,
+    metrics: a.run.metrics,
+    notRun: a.run.notRun,
+    cube: cubeView(a.cube),
+    plan: { specialists: a.specialists, rationale: "", ...planCalls(a.checks) },
+    findings: a.findings,
+    report: a.report,
+    domainVerdict: a.ai.verdict,
+    roles: a.ai.roles,
+    coverage: a.checks.coverage,
+    notes: a.ai.notes,
+    analysis: a.analysis,
+    system1: a.system1,
+  };
+}
+
 /** Stages 3–6: the first pick starts the work; the AI analyst's verdict decides the domain (AC-27). */
 async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<PipelineOut> {
   const startRun = packRunFor(ctx, first.pack, { asOf: deps.asOf });
   // Stage 3: every code check, the AI analyst and the cube design start together.
   const [checked, asked, startCube] = await together([
     everyCheck(deps, ctx),
-    askAnalyst(deps, ctx, { pack: startRun.pack, reasons: first.reasons }),
+    askAnalyst(deps, ctx, { pack: startRun.pack, reasons: first.reasons }, startRun),
     designAndBuild(deps, ctx, startRun),
   ]);
-  const { reading, unavailable } = asked;
+  const { reading, unavailable, facts } = asked;
   // Stage 4: code verifies the AI's roles and findings; the verdict's pack and the outcome checks run.
   const verdict = aiVerdict(first, reading.domain);
   const roles = readRoles(ctx.table, claimsOf(ctx, asked));
   const confirmed = confirmedRoles(ctx.table, roles);
   const run = await verdictRun(deps, ctx, startRun, verdict.pack);
+  // The pack's checks and metrics run on the columns the analyst named for its roles (no column requirements).
+  const packed = withAnalystRoles(ctx, run, reading.packRoles, deps.asOf);
   const [ai, cube, checks] = await together([
-    settleReading(deps, ctx, { reading, verdict, roles, unavailable }),
+    settleReading(deps, ctx, { reading, verdict, roles, unavailable, facts }),
     // The cube is designed again once, and only when the AI corrected the domain.
     run === startRun ? Promise.resolve(startCube) : designAndBuild(deps, ctx, run),
-    finishChecks(ctx, checked, run, confirmed),
+    finishChecks(ctx, checked, packed.run, confirmed),
   ]);
   const coded = await verifyCode(deps, ctx, checks);
   // Stage 5: interpreters, the Skeptic and the analysis block together.
@@ -172,34 +231,20 @@ async function finishAudit(deps: StagedDeps, { ctx, first }: Start): Promise<Pip
   ]);
   const findings = withLabels(reviewed.judge(interpreted.apply(all)), reviewed.labels);
   // Stage 6: the report, its claim check (System 1) and the grounding check.
-  const written = await writeReport(deps, ctx, { findings, run, coverage: checks.coverage, analysis });
-  const report = written.report;
+  const coverage = checks.coverage;
+  const written = await writeReport(deps, ctx, { findings, run: packed.run, coverage, analysis });
+  const system1 = [
+    ...resolveHandOffs(ctx.system1.judgements, {
+      available: !unavailable,
+      columns: new Set(reading.roles.map((r) => r.column)),
+    }),
+    ...reviewed.judgements,
+    ...written.judgements,
+  ];
+  const parts = { ctx, first, ai, run: packed.run, cube, checks, analysis, findings, system1 };
   const result: AuditResult = {
-    domain: { ...decisionOf(ai.verdict, first, ctx.table), label: getPack(ai.verdict.pack).label },
-    profile: {
-      hash: ctx.sheet.hash,
-      tables: ctx.dataset.tables.map((t) => ({ id: t.id, rows: t.rows, columns: t.columns.length })),
-    },
-    card: ctx.card,
-    metrics: run.metrics,
-    notRun: run.notRun,
-    cube: cubeView(cube),
-    plan: { specialists: interpreted.specialists, rationale: "", ...planCalls(checks) },
-    findings,
-    report,
-    domainVerdict: ai.verdict,
-    roles: ai.roles,
-    coverage: checks.coverage,
-    notes: ai.notes,
-    analysis,
-    system1: [
-      ...resolveHandOffs(ctx.system1.judgements, {
-        available: !unavailable,
-        columns: new Set(reading.roles.map((r) => r.column)),
-      }),
-      ...reviewed.judgements,
-      ...written.judgements,
-    ],
+    ...assemble({ ...parts, specialists: interpreted.specialists, report: written.report }),
+    ...analystExtras(ai, packed),
   };
   return { result, cells: cube.cells, derived: cube.derived };
 }
