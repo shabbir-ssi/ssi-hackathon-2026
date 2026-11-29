@@ -1,7 +1,6 @@
 import "server-only";
 import { isSystem1, system1Facts } from "@/components/result/badges";
 import type { ResultData, StepRow } from "@/components/result/types";
-import { getPack, type PackId } from "@/packs";
 import type { AuditResult } from "../../workflows/audit";
 import { budgetState } from "../../budget/budget";
 import { loadEvalSuites } from "../../cache/evals";
@@ -71,7 +70,6 @@ export async function loadRunResult(database: Db, runId: string): Promise<Result
     startedAt: run.createdAt.toISOString(),
     elapsedMs: last ? Math.max(0, Date.parse(last.timestamp) - run.createdAt.getTime()) : 0,
     cubes: cubes.map((c) => ({ id: c.id, table: c.definition.table })),
-    packQuestions: audit ? getPack(audit.domain.pack as PackId).questions : [],
     budget: { spent: budget.spent, stopAt: budget.stopAt },
     evals: evals.map((e) => ({ suite: e.suite, passed: e.passed, summary: e.summary })),
   };

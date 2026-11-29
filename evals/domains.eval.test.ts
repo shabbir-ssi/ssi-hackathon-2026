@@ -5,7 +5,7 @@ import { parseFile } from "@/engine/parse";
 import { auditCalls, outcomeCalls, type CheckPlan } from "@/engine/tools/candidates";
 import { runTool } from "@/engine/tools/registry";
 import type { ToolName, ToolOutput } from "@/engine/tools/types";
-import { getPack, runPack } from "@/packs";
+import { getPack, runPackAvailable } from "@/packs";
 import type { PackRun } from "@/packs/run";
 import { HR_SNAPSHOT, hrSnapshot, type HrSnapshotExpected } from "./generators/hr-snapshot";
 import { groupRow, medianByHand, ratesByHand, readPlainCsv } from "./harness/by-hand";
@@ -77,7 +77,7 @@ describe("domain packs on labelled files", () => {
     const expected = JSON.parse(readFileSync(join(DIR, id, "expected.json"), "utf8")) as Expected;
     const bytes = readFileSync(join(DIR, id, `${expected.table}.csv`));
     const dataset = await parseFile(new Uint8Array(bytes), `${expected.table}.csv`);
-    const run = runPack(getPack(id), dataset, expected.table, expected.asOf);
+    const run = runPackAvailable(getPack(id), dataset, expected.table, expected.asOf);
     const problems = [...checkProblems(run, expected), ...metricProblems(run, expected)];
     cases.push({
       name: id,
@@ -287,11 +287,9 @@ describe("HR snapshot audited end to end with recorded agents (§5.9.11)", async
         source: "ai",
       });
       expect(result.domainVerdict?.reasons).toHaveLength(1);
-      expect(result.domain).toMatchObject({
-        pack: "hr",
-        label: "HR",
-        missing: ["Hire date"],
-      });
+      expect(result.domain).toMatchObject({ pack: "hr", label: "HR" });
+      // No column requirements (owner, 2026-11-29): the domain lists no "missing" columns.
+      expect(result.domain).not.toHaveProperty("missing");
       // The HR pack's date checks cannot run on a snapshot: each is listed, none stops the audit.
       expect(result.notRun.map((n) => n.title)).toEqual(
         expect.arrayContaining(["Left before joining", "Headcount"]),

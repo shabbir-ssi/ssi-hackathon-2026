@@ -10,7 +10,6 @@ export const reportSchema = z.strictObject({
   cleanBill: z.string().max(300),
   /** What the analysis block shows, in at most 120 words. */
   analysis: z.string().max(1200),
-  questions: z.array(z.string().max(240)).length(3),
 });
 export type Report = z.infer<typeof reportSchema>;
 
@@ -33,7 +32,6 @@ export const reporter = defineAgent<ReporterInput, Report>({
 - summary: at most 120 words on the verified results only (mark "verified"), most severe first; results are listed in that order. Name at most the ten most severe; give any others as counts by severity with the count placeholders. No sentences about the report itself. Say what each one means for the business ("one journal entry is out of balance", "two orders were entered twice"), never the check's wording such as "row(s) break the rule". Use a finding's hits placeholder only as a count of rows or records. When a metric shows the size of a problem (for example the net balance of a ledger that does not balance), give it. Results whose mark is not "verified" are shown to the reader on their own, so leave them out of the summary. Say plainly when there are no verified findings.
 - cleanBill: one sentence from the coverage placeholders, in this form: "Code planned {{coverage.checks}} checks: {{coverage.passed}} ran and found nothing, {{coverage.flagged}} flagged something and {{coverage.not_run}} could not run."
 - analysis: at most 80 words on what the analysis placeholders show (the file's size, the outcome, the most related pair). A relationship is an association, never a cause. State only what a placeholder shows; no general remarks.
-- questions: three questions worth asking about this data next.
 Every sentence must follow from the results and placeholders given: no causes, no guesses, no judgement of a person. When you need a number use one of the offered placeholders exactly, never digits. Describe results by what they are, never by their ids (f1, a1…). If feedback is given, fix what it lists.`,
   ),
   prompt: ({ domain, results, placeholders, feedback }) =>

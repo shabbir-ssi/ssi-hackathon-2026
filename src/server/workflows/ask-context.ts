@@ -1,20 +1,24 @@
 import "server-only";
-import { getPack, runPack, type PackId } from "@/packs";
+import type { PlanCube } from "@/engine/cube/plan";
+import type { Dataset, Table } from "@/engine/dataset/types";
+import { getPack, PACK_IDS, runPackWith, type PackId } from "@/packs";
 import { createCaller, type CallRecord, type ModelSource } from "../ai/provider";
 import { settle } from "../budget/budget";
 import { CAPS, RunBudget } from "../budget/run-budget";
 import { answerCacheKey } from "../cache/answer-key";
 import { findCachedAnswer, saveAnswer } from "../cache/answers";
-import { ensureSampleUpload, sampleIdSchema, SAMPLES_DIR } from "../cache/samples";
+import { ensureSampleUpload, isSampleId, loadSample, sampleIdSchema, SAMPLES_DIR } from "../cache/samples";
 import type { Db } from "../db/client";
 import { listCubes } from "../db/queries/results";
-import { getUpload, loadDataset } from "../db/queries/uploads";
+import { getRun } from "../db/queries/runs";
+import { getUpload, latestFinishedRun, loadDataset } from "../db/queries/uploads";
 import { normalizeQuestion, screenQuestion } from "../guards/question";
 import { admit } from "../guards/quotas";
 import { createSystem1 } from "../system1/judge";
 import { dbGate } from "../system1/run-state";
 import { askPipeline, type Answer } from "./ask";
 import { auditRules } from "./ask-rules";
+import type { AuditResult } from "./audit";
 import { primaryTable } from "./domain";
 
 /** Everything around one question: sample loading, cache, admission, the pipeline, saving and settling. */
@@ -52,7 +56,57 @@ async function resolveUpload(database: Db, req: QuestionRequest): Promise<string
   return getUpload(database, req.uploadId ?? "").then((u) => u.id);
 }
 
-async function context(database: Db, uploadId: string, asOf: string) {
+/** What Ask keeps of the stored audit: the verdict's pack and the columns it ran on (AI and System 1 readings). */
+export type StoredAudit = Pick<AuditResult, "packMap"> & { domain?: { pack: string } };
+
+const packIdOf = (id: string | null | undefined): PackId =>
+  (PACK_IDS as readonly string[]).includes(id ?? "") ? (id as PackId) : "generic";
+
+/**
+ * The pack run Ask answers with: the same pack as the audit, on the same columns (owner, 2026-11-29). There are
+ * no column requirements: whatever the file allows runs, the rest is simply not offered, and nothing throws.
+ * Every cube of the upload's set goes to key 1, which picks the one to compute from.
+ */
+export function askPackContext(input: {
+  dataset: Dataset;
+  table: Table;
+  cubes?: PlanCube[];
+  audit: StoredAudit | null;
+  domain?: string | null;
+  asOf: string;
+}) {
+  const { dataset, table, audit } = input;
+  const cubeSet = input.cubes ?? [];
+  const pack = getPack(packIdOf(audit?.domain?.pack ?? input.domain));
+  const readings = audit?.packMap;
+  const run = runPackWith(pack, dataset, {
+    tableId: table.id,
+    asOf: input.asOf,
+    ...(readings ? { readings } : {}),
+  });
+  return {
+    dataset,
+    table,
+    cubes: cubeSet,
+    metrics: run.metrics,
+    rules: auditRules(run, table),
+    privacy: pack.id === "hr" || cubeSet.some((c) => c.def.privacy),
+  };
+}
+
+/** The audit stored for an upload: the sample's committed one, else the upload's latest finished run, if any. */
+async function storedAudit(
+  database: Db,
+  upload: { id: string; sampleId: string | null },
+  samplesDir?: string,
+): Promise<StoredAudit | null> {
+  if (upload.sampleId && isSampleId(upload.sampleId))
+    return loadSample(upload.sampleId, samplesDir ?? SAMPLES_DIR).then((s) => s.audit as StoredAudit);
+  const run = await latestFinishedRun(database, upload.id);
+  return run ? ((await getRun(database, run.id)).report as StoredAudit | null) : null;
+}
+
+async function context(database: Db, uploadId: string, asOf: string, samplesDir?: string) {
   const [upload, dataset, cubes] = await Promise.all([
     getUpload(database, uploadId),
     loadDataset(database, uploadId),
@@ -60,17 +114,9 @@ async function context(database: Db, uploadId: string, asOf: string) {
   ]);
   const table = primaryTable(dataset.tables);
   if (!table) throw new Error("the dataset has no tables");
-  const def = cubes.find((c) => c.definition.table === table.id)?.definition;
-  const pack = getPack((upload.domain ?? "generic") as PackId);
-  const run = runPack(pack, dataset, table.id, asOf);
-  return {
-    dataset,
-    table,
-    def,
-    metrics: run.metrics,
-    rules: auditRules(run, table),
-    privacy: pack.id === "hr" || Boolean(def?.privacy),
-  };
+  const cubeSet = cubes.map((c) => ({ def: c.definition, cells: c.cells }));
+  const audit = await storedAudit(database, upload, samplesDir);
+  return askPackContext({ dataset, table, cubes: cubeSet, audit, domain: upload.domain, asOf });
 }
 
 /**
@@ -91,7 +137,7 @@ export async function answerQuestion(database: Db, req: QuestionRequest): Promis
   const budget = new RunBudget(CAPS.question);
   const records: CallRecord[] = [];
   try {
-    const ctx = await context(database, uploadId, req.now.toISOString().slice(0, 10));
+    const ctx = await context(database, uploadId, req.now.toISOString().slice(0, 10), req.samplesDir);
     const call = createCaller({ models: req.models(), budget, onCall: (r) => void records.push(r) });
     // The router's Jev cost goes on this question's budget; the typed judge's call is one of its records.
     const s1 = createSystem1({ call, budget, gate: dbGate(database) });

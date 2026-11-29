@@ -36,6 +36,10 @@ export const TIPS = {
   rejectedFindings:
     "Problems code found that the Skeptic, a second AI reviewer, turned down as expected for this data, with the reason.",
   checksRun: "Every check code ran on this file: what passed, what it flagged, and what it could not run.",
+  aiAnalysisPoints: "What the AI analyst reads in this file. Every number in it is a fact code computed.",
+  aiInsights:
+    "What the AI analyst thinks matters most here, each resting on facts code computed from the file.",
+  aiTrends: "How values move month by month, or patterns when the file has no dates. Facts computed by code.",
 
   // Data Analysis tab
   rows: "How many data rows the file has, not counting the header row.",
@@ -50,16 +54,21 @@ export const TIPS = {
     "Pairs of number columns that move together most strongly. Nearer 1 or -1 means a stronger link.",
   outcomeRates:
     "How often the outcome happens in each group, with its likely range. This shows links, not causes.",
-  dataCube: "A summary table the AI designed and code checked, so totals by any grouping add up correctly.",
-  cubeTable: "What each row of this summary table stands for, how to group it, what it totals, and a sample.",
-  cubeRejected:
-    "Summary table designs that failed code's checks, and why, before a working design was found.",
+  dataCube:
+    "Summary tables the AI designed and code checked, each on its own subject, so totals by any grouping add up.",
+  cubeTable: "One summary table: what a row stands for, how it groups, what it totals, and a sample.",
+  cubeGroupings:
+    "The groupings code worked out ahead; Ask can also group this cube by any of its dimensions.",
+  cubeMeasures:
+    "What the cube totals. Sums and counts add up across groups; averages and distinct counts are rebuilt per group.",
+  cubeRejected: "Designs that still failed code's checks after one redo, and why. The other cubes stand.",
 
   // Ask tab
   askInput:
     "Type a question about this file. Code works out the answer; the AI only helps read the question.",
-  reporterSuggests: "Three questions the AI wrote for this particular file. Tap one to ask it.",
-  askSuggestions: "Standard questions that suit this kind of file. Tap one to ask it.",
+  askSuggestions:
+    "Three questions the AI analyst wrote for this file, answerable from its own columns. Tap one to ask it.",
+  askFailed: "This question got no answer. The reason is shown; you can ask it again or reword it.",
   answerCard: "One answer with its proof: how it was checked, the result, and how it was worked out.",
   askVerdict:
     "Whether two separate methods reached the same answer. Two agreeing methods give the strongest answer.",
@@ -133,6 +142,9 @@ export const TIP_TOPICS: Record<TipId, string> = {
   skepticVotes: "the Skeptic's votes",
   rejectedFindings: "rejected findings",
   checksRun: "checks run",
+  aiAnalysisPoints: "the AI's analysis",
+  aiInsights: "the AI's insights",
+  aiTrends: "the data trends",
   rows: "rows",
   columnCount: "column count",
   emptyCells: "empty cells",
@@ -142,12 +154,14 @@ export const TIP_TOPICS: Record<TipId, string> = {
   columnReading: "the System 1 reading",
   relationships: "relationships",
   outcomeRates: "outcome rates",
-  dataCube: "the data cube",
-  cubeTable: "this cube table",
-  cubeRejected: "rejected cube designs",
+  dataCube: "the data cubes",
+  cubeTable: "this cube",
+  cubeGroupings: "the cube's groupings",
+  cubeMeasures: "the cube's measures",
+  cubeRejected: "dropped cube designs",
   askInput: "asking a question",
-  reporterSuggests: "the Reporter's questions",
-  askSuggestions: "standard questions",
+  askSuggestions: "the suggested questions",
+  askFailed: "an unanswered question",
   answerCard: "this answer",
   askVerdict: "the verdict",
   bothKeys: "the two keys",

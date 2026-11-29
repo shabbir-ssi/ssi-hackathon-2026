@@ -132,8 +132,8 @@ describe("the Findings panel's order and marks (T-57, AC-57)", () => {
   it("names every mark in plain words, and counts unticked AI results apart from severity", () => {
     expect(MARK_LABEL).toEqual({
       verified: "verified by code",
-      not_checkable: "code could not check this",
-      no_support: "code checked and found no support",
+      not_checkable: "AI",
+      no_support: "AI",
       withheld: "withheld: it stated a number code did not compute",
     });
     const findings = [ai("verified", "proven"), ai("no_support"), ai("not_checkable"), finding({})];

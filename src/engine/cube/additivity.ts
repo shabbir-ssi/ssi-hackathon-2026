@@ -12,15 +12,21 @@ import type { Measure } from "./definition";
 const AGGREGATE: Record<Measure["agg"], (xs: number[]) => number | null> = {
   sum: (xs) => sum(xs),
   count: (xs) => xs.length,
+  count_distinct: (xs) => new Set(xs).size,
   avg: (xs) => (xs.length ? mean(xs) : null),
   median: (xs) => (xs.length ? median(xs) : null),
   min: (xs) => (xs.length ? Math.min(...xs) : null),
   max: (xs) => (xs.length ? Math.max(...xs) : null),
 };
 
-/** Aggregates one measure over raw cells (count counts non-empty cells; the rest use numbers only). */
+/**
+ * Aggregates one measure over raw cells: count counts non-empty cells and count_distinct their distinct values
+ * (of any type); the rest use numbers only. A distinct count never adds up across groups: it is non-additive.
+ */
 export function aggregate(measure: Pick<Measure, "agg">, cells: readonly Cell[]): number | null {
-  if (measure.agg === "count") return cells.filter((c) => c !== null && c !== "").length;
+  const filled = () => cells.filter((c) => c !== null && c !== "");
+  if (measure.agg === "count") return filled().length;
+  if (measure.agg === "count_distinct") return new Set(filled().map((c) => JSON.stringify(c))).size;
   const xs = cells.filter((c): c is number => typeof c === "number" && Number.isFinite(c));
   return AGGREGATE[measure.agg](xs);
 }

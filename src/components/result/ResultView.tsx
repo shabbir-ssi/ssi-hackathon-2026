@@ -43,10 +43,8 @@ function agentGraph(data: ResultData, audit: AuditResult) {
 function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
   const target =
     data.source.kind === "run" ? { uploadId: data.source.uploadId } : { sampleId: data.source.sampleId };
-  const reporter = audit.report.questions.slice(0, 3);
-  const pack = data.packQuestions
-    .filter((q) => !reporter.includes(q))
-    .slice(0, Math.max(0, 6 - reporter.length));
+  // Only the AI analyst's three questions (owner, 2026-11-29); results stored before then kept the Reporter's.
+  const suggestions = (audit.questions ?? audit.report.questions ?? []).slice(0, 3);
   const exportHref = run ? `/api/runs/${run.runId}/export` : null;
   const steps = withSubjects(data.steps, audit.system1 ?? []);
   return [
@@ -60,7 +58,7 @@ function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
     {
       id: "ask",
       label: "Ask",
-      content: <AskPanel target={target} suggestions={{ reporter, pack }} />,
+      content: <AskPanel target={target} suggestions={suggestions} />,
     },
     {
       id: "agents",

@@ -46,11 +46,4 @@ export const generic: Pack = {
       compute: (c) => c.table.columns.length,
     },
   ],
-  questions: [
-    "How many rows are there?",
-    "Which columns have missing values?",
-    "What are the totals by category?",
-    "Are there duplicate rows?",
-    "What is the average of each numeric column?",
-  ],
 };

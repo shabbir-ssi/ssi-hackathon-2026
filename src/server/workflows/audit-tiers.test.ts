@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Dataset } from "@/engine/dataset/types";
 import { parseFile } from "@/engine/parse";
-import { auditReplies, REPORT_REPLY, SALES_CUBE } from "../../../evals/harness/audit-replies";
+import {
+  auditReplies,
+  cubeSet,
+  dataBlock,
+  REPORT_REPLY,
+  SALES_CUBE,
+} from "../../../evals/harness/audit-replies";
 import { auditRecorded } from "../../../evals/harness/hr-snapshot-audit";
 import { recordedModels, type Turn } from "../../../evals/harness/recorded";
 import { TYPED_JUDGE_TASK } from "../../../evals/harness/typed-judge";
@@ -56,7 +62,7 @@ describe("Haiku first, one Sonnet redo (T-17, T-31)", () => {
     const replies = auditReplies({
       pack: "sales-orders",
       cube: SALES_CUBE,
-      extra: { [CUBE]: () => (designs++ === 0 ? badCube : SALES_CUBE) },
+      extra: { [CUBE]: () => cubeSet(designs++ === 0 ? badCube : SALES_CUBE) },
     });
     const { result, turns } = await auditRecorded(await ordersFile(), replies);
     const [first, second] = of(turns, CUBE);
@@ -66,12 +72,43 @@ describe("Haiku first, one Sonnet redo (T-17, T-31)", () => {
     expect(result.cube.status).toBe("built");
   });
 
+  it("sends only the rejected cube of a set to the Sonnet redo; the others stand (T-17)", async () => {
+    const one = (name: string, column: string) => ({
+      ...SALES_CUBE,
+      name,
+      dimensions: [{ name: column, column }],
+      groupingSets: [[], [column]],
+    });
+    let designs = 0;
+    const replies = auditReplies({
+      pack: "sales-orders",
+      cube: SALES_CUBE,
+      extra: {
+        [CUBE]: () =>
+          designs++ === 0
+            ? cubeSet(one("by_product", "product"), { ...one("by_customer", "customer"), grain: "customer" })
+            : cubeSet(one("by_customer", "customer")),
+      },
+    });
+    const { result, turns } = await auditRecorded(await ordersFile(), replies);
+    const redo = dataBlock(of(turns, CUBE)[1]?.prompt ?? "", "redo") as { name: string }[];
+    expect(redo.map((r) => r.name)).toEqual(["by_customer"]);
+    expect(result.cubes?.built.slice(0, 2).map((c) => [c.definition.name, c.design])).toEqual([
+      ["by_product", 1],
+      ["by_customer", 2],
+    ]);
+    expect(result.cubes?.dropped).toEqual([]);
+  });
+
   it("completes without a cube after two rejected designs, with the reason (T-17)", async () => {
     const replies = auditReplies({ pack: "sales-orders", cube: badCube });
     const { result, turns } = await auditRecorded(await ordersFile(), replies);
     expect(of(turns, CUBE)).toHaveLength(2);
     expect(result.cube).toMatchObject({ status: "failed" });
-    expect(result.cube.reason).toMatch(/rejected 2 times/);
+    expect(result.cube.reason).toMatch(
+      /no cube passed code.s checks: cube_1: grain \(customer\) is not unique/,
+    );
+    expect(result.cubes?.dropped).toEqual([expect.objectContaining({ name: "cube_1" })]);
     expect(result.report.ok).toBe(true);
   });
 

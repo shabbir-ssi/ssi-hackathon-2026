@@ -95,11 +95,4 @@ export const ledger: Pack = {
       compute: (c) => distinct(c, "account"),
     },
   ],
-  questions: [
-    "Which accounts have the largest debits?",
-    "Do debits equal credits for every entry?",
-    "How many entries were posted in the last three days of each month?",
-    "Who posted the most journal lines?",
-    "What is the total by account and month?",
-  ],
 };

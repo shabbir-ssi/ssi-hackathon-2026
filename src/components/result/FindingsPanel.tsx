@@ -4,6 +4,7 @@ import { buttonClass } from "@/components/ui/Button";
 import type { AuditResult } from "@/server/workflows/audit";
 import { AiReading } from "./AiReading";
 import { ChecksRunCard } from "./ChecksRunCard";
+import { InsightsPanel } from "./InsightsPanel";
 import { loweredReason, rejectedReason, skepticLine } from "./skeptic-view";
 import { findingSections } from "./summary-data";
 import { Tip } from "./Tip";
@@ -138,6 +139,7 @@ export function FindingsPanel({ audit, steps, exportHref }: Props) {
         ) : null}
       </div>
       <AiReading audit={audit} findings={ai} />
+      <InsightsPanel insights={audit.insights} />
       <section aria-labelledby="verified-title" className="space-y-2">
         <div className="flex items-center gap-1.5">
           <h3 id="verified-title" className="font-heading text-base font-semibold">

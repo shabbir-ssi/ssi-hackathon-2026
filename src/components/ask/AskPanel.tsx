@@ -2,57 +2,55 @@
 
 import { useState, type FormEvent } from "react";
 import { Tip } from "@/components/result/Tip";
-import type { TipId } from "@/components/result/tooltips";
 import { Button } from "@/components/ui/Button";
-import { Toast } from "@/components/ui/Toast";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
 import { AnswerCard } from "./AnswerCard";
+import { askItems, failureReason, NETWORK_REASON, type FailedQuestion } from "./ask-failure";
 import type { AskTarget } from "./ask-history";
+import { FailedCard } from "./FailedCard";
 import { useAskHistory } from "./use-ask-history";
 
 /**
- * Ask the data: suggested questions, a box for your own, and every answer with its proof. Answers are kept
- * in this browser (localStorage, 72 hours) so they are still listed after a refresh.
+ * Ask the data: the AI analyst's three questions about this file, a box for your own, and every answer with its
+ * proof. Answers are kept in this browser (localStorage, 72 hours) so they are still listed after a refresh. A
+ * question that got no answer, for any reason including a network error, stays listed with the reason.
  */
 
 function useAsk(target: AskTarget) {
   const { entries, add } = useAskHistory(target);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failures, setFailures] = useState<FailedQuestion[]>([]);
+  const fail = (question: string, reason: string) =>
+    setFailures((current) => [{ question, reason, at: Date.now() }, ...current]);
 
   async function ask(text: string): Promise<boolean> {
     setBusy(true);
-    setError(null);
-    const res = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...target, question: text }),
-    });
-    setBusy(false);
-    const body = (await res.json()) as AnswerResponse & { error?: { message: string } };
-    if (!res.ok) return (setError(body.error?.message ?? "That question couldn't be answered."), false);
-    add(body);
-    return true;
+    try {
+      const res = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...target, question: text }),
+      });
+      const body = (await res.json().catch(() => null)) as AnswerResponse | null;
+      if (!res.ok || !body) return (fail(text, failureReason(body)), false);
+      add(body);
+      return true;
+    } catch {
+      fail(text, NETWORK_REASON);
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
 
-  return { entries, busy, error, ask };
-}
-
-/** The Reporter's three questions about this file, then the pack's standing ones (spec §5.6). */
-export interface SuggestionSets {
-  reporter: string[];
-  pack: string[];
+  return { items: askItems(entries, failures), busy, ask };
 }
 
 function Suggestions({
-  label,
-  tip,
   items,
   disabled,
   onPick,
 }: {
-  label: string;
-  tip: TipId;
   items: string[];
   disabled: boolean;
   onPick: (q: string) => void;
@@ -61,8 +59,8 @@ function Suggestions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="inline-flex items-center gap-1 text-xs text-muted">
-        {label}
-        <Tip id={tip} />
+        Suggested by the AI analyst:
+        <Tip id="askSuggestions" />
       </span>
       {items.map((s) => (
         <button
@@ -79,9 +77,9 @@ function Suggestions({
   );
 }
 
-export function AskPanel({ target, suggestions }: { target: AskTarget; suggestions: SuggestionSets }) {
+export function AskPanel({ target, suggestions }: { target: AskTarget; suggestions: string[] }) {
   const [question, setQuestion] = useState("");
-  const { entries, busy, error, ask } = useAsk(target);
+  const { items, busy, ask } = useAsk(target);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -111,25 +109,15 @@ export function AskPanel({ target, suggestions }: { target: AskTarget; suggestio
           {busy ? "Working…" : "Ask"}
         </Button>
       </form>
-      <Suggestions
-        label="Reporter (AI) suggests:"
-        tip="reporterSuggests"
-        items={suggestions.reporter}
-        disabled={busy}
-        onPick={(q) => void ask(q)}
-      />
-      <Suggestions
-        label="Standard questions:"
-        tip="askSuggestions"
-        items={suggestions.pack}
-        disabled={busy}
-        onPick={(q) => void ask(q)}
-      />
-      <Toast message={error} tone="bad" />
+      <Suggestions items={suggestions} disabled={busy} onPick={(q) => void ask(q)} />
       <div className="space-y-3">
-        {entries.map((e) => (
-          <AnswerCard key={`${e.savedAt}-${e.answer.question}`} answer={e.answer} />
-        ))}
+        {items.map((item) =>
+          item.kind === "answer" ? (
+            <AnswerCard key={`a-${item.at}-${item.entry.answer.question}`} answer={item.entry.answer} />
+          ) : (
+            <FailedCard key={`f-${item.at}-${item.failed.question}`} failed={item.failed} />
+          ),
+        )}
       </div>
     </div>
   );

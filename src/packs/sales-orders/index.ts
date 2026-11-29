@@ -117,11 +117,4 @@ export const salesOrders: Pack = {
       },
     },
   ],
-  questions: [
-    "What was revenue by month this year?",
-    "Who are our top 10 customers?",
-    "What is our average order value?",
-    "How did last month compare with the month before?",
-    "Are there orders with negative quantities?",
-  ],
 };

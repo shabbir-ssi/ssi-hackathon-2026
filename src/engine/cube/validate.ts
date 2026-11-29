@@ -1,6 +1,7 @@
 import { LEVEL_NAME, RATE_NAME } from "../dataset/names";
 import type { Column, Table } from "../dataset/types";
 import { grainColumns, type CubeDefinition, type Measure } from "./definition";
+import { timeRank } from "./time";
 
 /**
  * Checks a valid-shaped CubeDefinition against the actual table (AC-29). Every problem is returned as a
@@ -8,8 +9,11 @@ import { grainColumns, type CubeDefinition, type Measure } from "./definition";
  * the Data cube panel.
  */
 
+/** The finest date dimension: the period a semi-additive measure is totalled by before it rolls up. */
 export const timeDimension = (def: CubeDefinition, table: Table) =>
-  def.dimensions.find((d) => table.columns.find((c) => c.id === d.column)?.physical === "date");
+  def.dimensions
+    .filter((d) => table.columns.find((c) => c.id === d.column)?.physical === "date")
+    .sort((a, b) => timeRank(a) - timeRank(b))[0];
 
 const rowKey = (table: Table, columns: readonly number[], r: number) =>
   JSON.stringify(columns.map((c) => table.values[c]?.[r] ?? null));
@@ -61,21 +65,49 @@ function additivityProblem(measure: Measure, column: Column): string | null {
 
 function measureProblems(measure: Measure, column: Column | undefined): string[] {
   if (!column) return [`measure ${measure.name} uses unknown column ${measure.column}`];
-  if (measure.agg !== "count" && column.physical !== "number") {
+  const counts = measure.agg === "count" || measure.agg === "count_distinct";
+  if (!counts && column.physical !== "number") {
     return [`measure ${measure.name} needs a numeric column; ${column.id} is ${column.physical}`];
   }
   const problem = additivityProblem(measure, column);
   return problem ? [problem] : [];
 }
 
+function dimensionProblem(name: string, column: Column, timeGrain: string | undefined): string | null {
+  if (column.specialCategory) return `dimension ${name} is a special-category column and cannot be used`;
+  if (column.masked) return `dimension ${name} is personal data (${column.id}) and cannot be used`;
+  if (timeGrain && column.physical !== "date")
+    return `dimension ${name} has a timeGrain, but ${column.id} is not a date column`;
+  return null;
+}
+
 function dimensionProblems(def: CubeDefinition, columns: Map<string, Column>): string[] {
   return def.dimensions.flatMap((d) => {
     const column = columns.get(d.column);
     if (!column) return [`dimension ${d.name} uses unknown column ${d.column}`];
-    return column.specialCategory
-      ? [`dimension ${d.name} is a special-category column and cannot be used`]
-      : [];
+    const problem = dimensionProblem(d.name, column, d.timeGrain);
+    return problem ? [problem] : [];
   });
+}
+
+/**
+ * A row count is a level (semi-additive) only on a real snapshot, where the same entity (the grain's first column)
+ * comes back period after period. On a list with one row per entity, counting rows by hire month counts hires,
+ * which add up: calling it semi-additive would show only the last month.
+ */
+function countLevelProblems(def: CubeDefinition, table: Table): string[] {
+  const entity = table.columns.findIndex((c) => c.id === grainColumns(def)[0]);
+  const values = table.values[entity] ?? [];
+  const repeats = new Set(values.map((v) => JSON.stringify(v))).size < 0.9 * values.length;
+  return def.measures
+    .filter((m) => (m.agg === "count" || m.agg === "count_distinct") && m.additivity === "semi_additive")
+    .flatMap((m) =>
+      repeats
+        ? []
+        : [
+            `measure ${m.name} counts rows of a list with one row per entity, which add up: declare it additive`,
+          ],
+    );
 }
 
 export function validateCube(def: CubeDefinition, table: Table): string[] {
@@ -87,6 +119,7 @@ export function validateCube(def: CubeDefinition, table: Table): string[] {
     ...grainProblems(def, table, index),
     ...dimensionProblems(def, columns),
     ...def.measures.flatMap((m) => measureProblems(m, columns.get(m.column))),
+    ...countLevelProblems(def, table),
     ...(needsTime && !timeDimension(def, table) ? ["semi-additive measures need a date dimension"] : []),
   ];
 }

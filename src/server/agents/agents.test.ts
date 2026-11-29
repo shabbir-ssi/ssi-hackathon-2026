@@ -12,24 +12,55 @@ import { skeptic } from "./skeptic";
 import { specialist } from "./specialist";
 import { sqlKey } from "./sql-key";
 
+/** Five analyst items citing fact keys, the minimum each of its three lists must hold. */
+const FIVE = [1, 2, 3, 4, 5].map(() => ({
+  text: "The file holds {{file.rows}} rows.",
+  facts: ["file.rows"],
+}));
+
 /** Recorded outputs each agent schema must accept, and one it must reject. */
 const CASES = [
   [
     cubeArchitect,
     {
-      table: "t",
-      grain: "invoice_no",
-      factType: "transaction",
-      dimensions: [{ name: "vendor", column: "vendor" }],
-      measures: [{ name: "spend", column: "amount", agg: "sum", additivity: "additive" }],
-      metrics: [],
-      groupingSets: [[], ["vendor"]],
+      cubes: [
+        {
+          name: "spend_by_vendor",
+          subject: "Spend by vendor",
+          table: "t",
+          grain: "invoice_no",
+          factType: "transaction",
+          dimensions: [{ name: "vendor", column: "vendor", topN: 15 }],
+          measures: [
+            { name: "spend", column: "amount", agg: "sum", additivity: "additive" },
+            { name: "vendors", column: "vendor", agg: "count_distinct", additivity: "non_additive" },
+          ],
+          metrics: [],
+          groupingSets: [[], ["vendor"]],
+        },
+        {
+          name: "spend_by_month",
+          subject: "Spend over time",
+          table: "t",
+          grain: "invoice_no",
+          factType: "transaction",
+          dimensions: [{ name: "month", column: "invoice_date", timeGrain: "month" }],
+          measures: [{ name: "spend", column: "amount", agg: "sum", additivity: "additive" }],
+          metrics: [],
+          groupingSets: [[], ["month"]],
+        },
+      ],
     },
   ],
   [
     aiAnalyst,
     {
       domain: { pack: "hr", reasons: ["staff_id and left_firm describe employees"] },
+      packRoles: [{ role: "employee", column: "staff_id" }],
+      analysis: FIVE,
+      insights: FIVE,
+      trends: FIVE,
+      questions: ["Which team has the most staff?", "What is average pay by team?", "How many left?"],
       roles: [
         {
           role: "outcome",
@@ -71,7 +102,6 @@ const CASES = [
       summary: "{{finding.f1.hits}} duplicates.",
       cleanBill: "{{coverage.passed}} checks found nothing.",
       analysis: "The file holds {{analysis.rows}} rows.",
-      questions: ["a", "b", "c"],
     },
   ],
   [
@@ -82,6 +112,7 @@ const CASES = [
     planKey,
     {
       kind: "cube",
+      cube: "spend_by_vendor",
       target: "spend",
       groupBy: ["vendor"],
       filters: [],
@@ -126,7 +157,7 @@ describe("data blocks", () => {
   it("put the question last and the stable catalogue first", () => {
     const prompt = planKey.prompt({
       question: "Q?",
-      catalogue: { packMetrics: [], measures: [], metrics: [], dimensions: [] },
+      catalogue: { packMetrics: [], cubes: [] },
       linked: [],
     });
     expect(prompt.indexOf("catalogue")).toBeLessThan(prompt.indexOf('name="question"'));

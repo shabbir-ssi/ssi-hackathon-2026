@@ -20,6 +20,22 @@ const isAmount = (table: Table, c: number) =>
   table.columns[c]?.physical === "number" &&
   (table.values[c] ?? []).some((v) => typeof v === "number" && !Number.isInteger(v));
 
+/** Above this many distinct values a dimension needs a topN (the rest fold into "Other"). */
+const MANY_VALUES = 20;
+
+/** What the architect needs to know beyond the card: date columns (time hierarchies) and many-valued ones (topN). */
+export function cubeHints(table: Table): { dates: string[]; highCardinality: string[] } {
+  const usable = table.columns
+    .map((col, i) => ({ col, i }))
+    .filter(({ col }) => !col.masked && !col.specialCategory);
+  return {
+    dates: usable.filter(({ col }) => col.physical === "date").map(({ col }) => col.id),
+    highCardinality: usable
+      .filter(({ col, i }) => col.physical === "string" && distinctCount(table, i) > MANY_VALUES)
+      .map(({ col }) => col.id),
+  };
+}
+
 export function grainCandidates(table: Table): string[][] {
   const usable = table.columns
     .map((col, i) => ({ id: col.id, i, distinct: distinctCount(table, i), col, named: ID_NAME.test(col.id) }))

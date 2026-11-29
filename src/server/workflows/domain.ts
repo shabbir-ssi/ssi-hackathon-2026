@@ -1,11 +1,12 @@
 import "server-only";
 import type { Table } from "@/engine/dataset/types";
-import { getPack, mapRoles, missingRoles, type PackId } from "@/packs";
+import type { PackId } from "@/packs";
 
 /**
  * The domain (spec §5.3 "Domain", AC-27): decided by AI only. A fast first pick starts the work; the AI
  * analyst's verdict is the domain shown and the pack that runs. Code never changes it: not for a missing column
- * (the pack's checks whose columns are absent are listed as not run) and not for low confidence. The audit never
+ * (there are no column requirements: each check or metric whose own columns are absent is listed as not run)
+ * and not for low confidence. The audit never
  * pauses and never asks the user; there is no way to set or change the domain.
  */
 export interface DomainVerdict {
@@ -33,13 +34,8 @@ export interface DomainDecision {
   /** The first pick's confidence. It never changes the pack. */
   confidence: number;
   reasons: string[];
-  /** Required columns of the pack that the file lacks: information only. */
-  missing: string[];
-}
-
-export function requiredColumnsMissing(pack: PackId, table: Table): string[] {
-  const p = getPack(pack);
-  return missingRoles(p, mapRoles(p.roles, table));
+  /** Results stored before column requirements were removed (2026-11-29) list the pack's absent core columns. */
+  missing?: string[];
 }
 
 /** The analyst's domain, taken as given. */
@@ -54,13 +50,12 @@ export function aiVerdict(first: FirstPick, analyst: { pack: PackId; reasons: st
 }
 
 /** The result screen's view of a verdict. Nothing here can change the pack. */
-export function decisionOf(verdict: DomainVerdict, first: FirstPick, table: Table): DomainDecision {
+export function decisionOf(verdict: DomainVerdict, first: FirstPick): DomainDecision {
   return {
     pack: verdict.pack,
     suggested: first.pack,
     confidence: first.confidence,
     reasons: verdict.reasons,
-    missing: verdict.pack === "generic" ? [] : requiredColumnsMissing(verdict.pack, table),
   };
 }
 

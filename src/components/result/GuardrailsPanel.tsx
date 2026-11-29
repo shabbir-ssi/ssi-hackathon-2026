@@ -59,7 +59,8 @@ function screenGuard(audit: AuditResult): Guard[] {
 
 /** Guardrails on the work: verification, grounding, small groups, spending. */
 function processGuards(audit: AuditResult): Guard[] {
-  const suppressed = audit.cube.sample.filter((c) => c.suppressed).length;
+  const samples = audit.cubes?.built.flatMap((c) => c.sample) ?? audit.cube.sample;
+  const suppressed = samples.filter((c) => c.suppressed).length;
   const rejected = audit.findings.filter((f) => f.status === "rejected").length;
   const { report } = audit;
   return [
@@ -79,7 +80,7 @@ function processGuards(audit: AuditResult): Guard[] {
       name: "Small groups hidden (k = 5)",
       status: suppressed ? "applied" : "passed",
       detail: suppressed
-        ? `${suppressed} cell(s) hidden in the example slice.`
+        ? `${suppressed} cell(s) hidden in the cube samples.`
         : "No group under 5 people shown.",
     },
     {

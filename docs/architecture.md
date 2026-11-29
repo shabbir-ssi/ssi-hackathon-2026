@@ -36,7 +36,7 @@ question).
 | Pages and API | `src/app`        | Thin: validate input, call a server module, shape the response                                 |
 | UI components | `src/components` | Primitives in `ui/`; feature components compose them; charts are hand-made SVG                 |
 | Engine        | `src/engine`     | Pure TypeScript; no React, Next or Node-only APIs; deterministic                               |
-| Domain packs  | `src/packs`      | `ledger`, `sales-orders`, `hr`, `generic`: roles, checks, fixed-formula metrics, questions     |
+| Domain packs  | `src/packs`      | `ledger`, `sales-orders`, `hr`, `generic`: roles, checks, fixed-formula metrics                |
 | Server        | `src/server`     | AI layer, System 1, agents, workflows, SQL sandbox, budget, guards, cache, session, stream, db |
 | Shared        | `src/lib`        | Env, errors, formatting, ids, logging, product copy                                            |
 
@@ -46,16 +46,20 @@ Dependencies point one way: `app` → `server` → `engine`/`packs` → `lib`. T
 
 Work that does not depend on other work starts at the same time (spec §5.3).
 
-| Stage | What runs                                                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Code parses and profiles the file, masks personal values and builds the data card and column briefs                                                                                         |
-| 2     | System 1: the domain first pick, then one request per column (what it measures, its roles, instruction-like text); the typed judge answers what Jev leaves unsure, in up to 4 calls at once |
-| 3     | Every code check on every eligible column ∥ the AI analyst (Sonnet) ∥ the cube architect (Haiku) and the cube build                                                                         |
-| 4     | Code verifies the AI's findings and roles; the verdict's pack and the outcome checks run; coverage is closed                                                                                |
-| 5     | Three interpreters ∥ System 1 applicability labels, then the Skeptic (confirm votes and a Sonnet tie-break when needed) ∥ the analysis block                                                |
-| 6     | Reporter (Haiku) → grounding → System 1 claim check on each sentence of the grounded draft; one Sonnet rewrite, then a summary written by code                                              |
+| Stage | What runs                                                                                                                                                                                                                                                            |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Code parses and profiles the file, masks personal values and builds the data card and column briefs                                                                                                                                                                  |
+| 2     | System 1: the domain first pick, then one request per column (what it measures, its roles, instruction-like text); the typed judge answers what Jev leaves unsure, in up to 4 calls at once                                                                          |
+| 3     | Every code check on every eligible column ∥ the fact book (code), then the AI analyst (Sonnet) ∥ the cube architect (Haiku), then code's checks and build of each cube, one Sonnet redo of the rejected cubes, the `by_time` cube and HR's `headcount_by_month` cube |
+| 4     | Code verifies the AI's findings and roles; the verdict's pack runs on the columns the analyst named for its roles, each check and metric that has its columns; the outcome checks run; coverage is closed                                                            |
+| 5     | Three interpreters ∥ System 1 applicability labels, then the Skeptic (confirm votes and a Sonnet tie-break when needed) ∥ the analysis block                                                                                                                         |
+| 6     | Reporter (Haiku) → grounding → System 1 claim check on each sentence of the grounded draft; one Sonnet rewrite, then a summary written by code                                                                                                                       |
 
-The audit never pauses and never asks for the domain: the AI analyst's verdict decides. Only the spending cap,
+The audit never pauses and never asks for the domain: the AI analyst's verdict decides. There are no column
+requirements: the AI reads whatever columns exist, and each pack check and metric runs when the columns it reads
+are mapped (from the analyst's pack roles, System 1's readings or the header rules) and is otherwise listed as not
+run with the reason. The analyst's one call also returns an analysis, insights and data trends, each item citing
+the fact book code built before the call, and the three questions Ask offers. Only the spending cap,
 an invalid file or a database failure stops a run; every AI failure costs a result, not the run.
 
 Every step row (events, model calls, System 1 requests) is written without the audit waiting for it, and all of
@@ -65,11 +69,13 @@ with `Last-Event-ID`.
 
 ## Ask
 
-A verified answer to the same normalised question on the same upload is served from the answer cache, keyed by
+The Ask panel offers the AI analyst's three questions; a question that gets no answer stays in the list as a card
+with its reason. Ask runs the audit's pack on the columns the audit used (`askPackContext` with the stored
+`packMap`). A verified answer to the same normalised question on the same upload is served from the answer cache, keyed by
 the deployed commit (`VERCEL_GIT_COMMIT_SHA`), with no model call. Otherwise code screens the question
 (`injection_scan`, length) and the value linker refuses a question naming a person in the data. System 1's router asks four typed questions: a "go" in the act band goes straight to the two keys; a
 "no go", a hand-off or no answer goes to the question guard, which answers ok, asks back or refuses (System 1
-never refuses on its own). Key 1 writes a metric plan that code computes from the cube, or a `rule` plan naming
+never refuses on its own). Key 1 sees every cube of the file's set and writes a metric plan naming the cube that code computes it from, or a `rule` plan naming
 one of the pack's audit checks, whose flagged records code lists; key 2 writes one SQLite `SELECT` that the
 sandbox runs, given each audit rule's definition in words; code compares them, the Arbiter runs only on a disagreement, and the answer
 writer's text is grounded. Ask writes no `steps` rows; its calls are counted in the answer's usage.
@@ -80,16 +86,26 @@ writer's text is grounded. Ask writes no `steps` rows; its calls are counted in 
 animated audit flow; a unit test keeps the README in line with it. Nodes have a kind: `system1` (hexagon,
 amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code` (square, green).
 
-## Cube (`src/engine/cube`)
+## Cube set (`src/engine/cube`)
 
+- A file gets a set of 1 to 8 cubes, each with a `name` and a `subject`, designed in one cube architect call.
+  Code checks and builds each cube on its own; the set is stored by `replaceCubes` in one transaction, and the
+  result keeps `cubes { built, dropped }`.
 - `grain` lists the columns that identify one row; it must be unique in the data.
 - Additivity is enforced, not trusted: levels (balance, headcount) summed across time are rejected, rates and
   averages declared additive are rejected, and semi-additive measures roll up across time by period-end or
   average. Ratios are recomputed from their parts in every cell.
 - Every summable measure is tied out against the raw column total, independently of the cube.
-- Dimensions over 50 values become top 49 + "Other"; cubes with `privacy` hide groups under 5 people.
-- The cube architect designs on Haiku; a rejected design is redone once on Sonnet with code's reasons. After two
-  rejected designs the audit finishes without a cube and Ask answers by the SQL key alone where privacy allows.
+- Dimensions over 50 values become top 49 + "Other"; cubes with `privacy` hide groups under 5 people, and every
+  HR cube has that floor.
+- A date dimension's `timeGrain` (day, week, month, quarter, year) gets every coarser level with its own grouping.
+  `rollup.by` builds a cube one level up (orders from order lines, with `line_count`). `count_distinct` measures
+  are non-additive and recomputed in every cell.
+- The cube architect designs on Haiku; only the cubes code rejects go back, once, to Sonnet with code's reasons, and
+  a cube still failing is dropped with its reason while the rest stand. Code adds a `by_time` cube when no cube
+  groups by the file's date column, and HR's `headcount_by_month` cube. With no cube left, Ask answers by the SQL
+  key alone where privacy allows.
+- `CubeDefinition` gains fields only as optional fields, so cube definitions stored earlier still load.
 
 ## AI layer and agents (`src/server`)
 

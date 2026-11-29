@@ -148,13 +148,13 @@ flowchart TD
   <ol class="steps" aria-label="End to end in seven steps">
     <li class="st-code"><b>1 · Upload</b><span>The CSV is checked and parsed in the browser. A compact copy goes to the server.</span><i>code</i></li>
     <li class="st-s1"><b>2 · Label</b><span>Typed questions: which domain, what each column is, any instruction-like text.</span><i>Jev · 1 to 3 s</i></li>
-    <li class="st-s2"><b>3 · Read</b><span>The analyst reads the file and states what looks wrong as checks. Code runs every check at the same time.</span><i>Claude Sonnet + code</i></li>
-    <li class="st-code"><b>4 · Verify</b><span>Code runs the checks the AI named, fit-tests the roles and marks each result.</span><i>code</i></li>
+    <li class="st-s2"><b>3 · Read</b><span>The analyst reads whatever columns exist, states what looks wrong as checks, and writes an analysis, insights, trends and three questions from facts code computed. Code runs every check and builds the cube set at the same time.</span><i>Claude Sonnet + code</i></li>
+    <li class="st-code"><b>4 · Verify</b><span>Code runs the checks the AI named, fit-tests the roles and marks each result. Each pack check and metric runs when its own columns exist; the rest are listed as not run, with the reason.</span><i>code</i></li>
     <li class="st-s2"><b>5 · Explain, challenge</b><span>Interpreters explain, the Skeptic challenges, the Reporter writes with placeholders.</span><i>Claude Haiku</i></li>
     <li class="st-code"><b>6 · Result</b><span>Marked findings, a coverage count and an analysis, with every number filled by code.</span><i>code</i></li>
-    <li class="st-s2"><b>7 · Ask</b><span>Two keys answer blind to each other; code compares; the Arbiter settles a disagreement.</span><i>Claude Haiku + code</i></li>
+    <li class="st-s2"><b>7 · Ask</b><span>Tap one of the analyst's three questions or type one. Two keys answer blind to each other; code compares; the Arbiter settles a disagreement.</span><i>Claude Haiku + code</i></li>
   </ol>
-  <p class="cap">Steps 2 to 6 are one audit: 60 to 75 seconds on the three samples (measured 28 November 2026). Step 7 can be repeated; each answer says whether two keys agreed, one path answered, or the file cannot answer it.</p>
+  <p class="cap">Steps 2 to 6 are one audit: 60 to 81 seconds on the three samples and 78 to 95 seconds on 5,000-row test files (measured 29 November 2026). Step 7 can be repeated; each answer says whether two keys agreed, one path answered, or the file cannot answer it.</p>
 </section>
 
 <section id="claude">
@@ -163,9 +163,10 @@ flowchart TD
   <div class="grid2">
   <div class="diagram half"><pre class="mermaid">
 flowchart TD
-  AN(["AI analyst · Sonnet"]) -->|"findings as checks,<br/>roles, domain"| VER["Code: run each check,<br/>mark each finding"]
-  CA(["Cube architect · Haiku"]) -->|"cube design"| CB["Code: build, tie out"]
-  CB -.->|"rejected:<br/>redo on Sonnet"| CA
+  FB["Code: fact book"] -->|"facts by key"| AN
+  AN(["AI analyst · Sonnet"]) -->|"findings as checks, roles, domain,<br/>insights, trends, 3 questions"| VER["Code: run each check, mark each finding,<br/>fill and ground every item"]
+  CA(["Cube architect · Haiku"]) -->|"cube set: 1 to 8 cubes"| CB["Code: check, build, tie out<br/>each cube; add time cube"]
+  CB -.->|"rejected cubes only:<br/>redo once on Sonnet"| CA
   VER -->|"verified findings"| INT(["3 interpreters · Haiku<br/>rules · integrity · statistics"])
   VER -->|"code-found findings"| SK(["Skeptic · Haiku"])
   SK -.->|"would remove a<br/>serious finding"| CV(["2 confirm votes · Haiku<br/>split: Sonnet decides"])
@@ -177,13 +178,13 @@ flowchart TD
   classDef s2 stroke:#4f7fd6,stroke-width:2px
   classDef code stroke:#2f9461,stroke-width:2px
   class AN,CA,INT,SK,CV,REP s2
-  class VER,CB,GR code
+  class FB,VER,CB,GR code
   </pre></div>
   <div class="diagram half"><pre class="mermaid">
 flowchart TD
   QG(["Question guard · Haiku"]) -->|"ok"| K1(["Key 1 · metric plan · Haiku"])
   QG -->|"ok"| K2(["Key 2 · SQL · Haiku"])
-  K1 -->|"plan"| C1["Code: compute<br/>from the cube"]
+  K1 -->|"plan naming a cube"| C1["Code: compute<br/>from that cube of the set"]
   K2 -->|"one SELECT"| C2["Code: SQL sandbox"]
   C1 --> CMP["Code: comparator"]
   C2 --> CMP
@@ -197,19 +198,19 @@ flowchart TD
   class C1,C2,CMP,G2 code
   </pre></div>
   </div>
-  <p class="cap">First diagram: the audit. The analyst states findings as checks that code can run. Interpreters explain what code verified; the Skeptic challenges what code found; the Reporter writes with placeholders that code fills. Second diagram: Ask. Two keys answer blind to each other, code compares, and the Arbiter is called only on disagreement. Twelve agents appear here; the thirteenth, the typed judge, is in the next section.</p>
+  <p class="cap">First diagram: the audit. The analyst states findings as checks that code can run, and cites code's fact book for every number in its insights. Interpreters explain what code verified; the Skeptic challenges what code found; the Reporter writes with placeholders that code fills. Second diagram: Ask. Two keys answer blind to each other, code compares, and the Arbiter is called only on disagreement. Twelve agents appear here; the thirteenth, the typed judge, is in the next section.</p>
 
   <h3>What System 2 (Claude) is asked</h3>
   <div class="tbl-wrap"><table>
     <thead><tr><th>Agent</th><th>Model, effort</th><th>Input</th><th>Output</th><th>Verified by</th></tr></thead>
     <tbody>
-      <tr><td>AI analyst</td><td>Sonnet, high</td><td>Data card, column profile, masked samples, the check menu, Jev's readings with bands</td><td>Domain verdict with reasons; roles; up to 12 findings, each with the check that would test it; up to 8 notes</td><td>Code runs each check and marks it; fit-tests roles; grounds every sentence</td></tr>
-      <tr><td>Cube architect</td><td>Haiku, medium. Sonnet, high, on a redo</td><td>Data card, pack template, column readings, code's feedback</td><td>A cube design</td><td>Code: unique row key, roll-up rules, totals tie out</td></tr>
+      <tr><td>AI analyst</td><td>Sonnet, high</td><td>Data card, column profile, masked samples, the check menu, every pack's roles, Jev's readings with bands, the fact book (one line per fact)</td><td>Domain verdict with reasons; pack roles; roles; up to 12 findings, each with the check that would test it; up to 8 notes; analysis, insights and data trends, 5 to 8 each, at most 18 words, citing one or two fact keys; 3 questions</td><td>Code runs each check and marks it; fit-tests roles; uses a pack role only when its column fits; grounds every sentence</td></tr>
+      <tr><td>Cube architect</td><td>Haiku, medium. Sonnet, high, on a redo</td><td>Data card, the pack's roles and metrics, column readings, unique grains, date and high-cardinality columns, code's feedback</td><td>A cube set: 1 to 8 cubes (3 to 6 asked), each with a name and a subject; optional roll-up, time level, distinct counts</td><td>Code, per cube: shape, unique name, row key, additivity, privacy floor, at most 20,000 cells, totals tie out. A cube still failing after its redo is dropped with its reason</td></tr>
       <tr><td>Interpreters ×3: business rules, integrity, statistics</td><td>Haiku, medium</td><td>Verified findings in their area, with measures</td><td>Meaning, one fix from a fixed list, related findings</td><td>Grounding; only valid fix types and columns kept</td></tr>
       <tr><td>Skeptic</td><td>Haiku, medium. Two confirm votes; Sonnet, high, on a split</td><td>Code-found findings, measures, applicability labels</td><td>Keep, lower or reject, with a reason</td><td>Never raises. Removing a serious finding needs three agreeing votes or Sonnet</td></tr>
-      <tr><td>Reporter</td><td>Haiku, medium. Sonnet, high, on a failed check</td><td>Every result with its mark, coverage, analysis placeholders</td><td>Headline, summary, narrative, three questions</td><td>Grounding for numbers; Jev's claim check for meaning</td></tr>
+      <tr><td>Reporter</td><td>Haiku, medium. Sonnet, high, on a failed check</td><td>Every result with its mark, coverage, analysis placeholders</td><td>Headline, summary, clean-bill sentence, narrative</td><td>Grounding for numbers; Jev's claim check for meaning</td></tr>
       <tr><td>Question guard</td><td>Haiku, low</td><td>Question, column names, metric labels</td><td>Ok, clarify with choices, or refuse with an alternative</td><td>Code screens first; refusals logged</td></tr>
-      <tr><td>Key 1: metric planner</td><td>Haiku, low</td><td>Question, linked values, metric catalogue, the pack's audit rules</td><td>A metric plan, or a rule plan that lists the records a pack check flags</td><td>Code computes it; comparator</td></tr>
+      <tr><td>Key 1: metric planner</td><td>Haiku, low</td><td>Question, linked values, metric catalogue, every cube of the set (name, subject, row, dimensions with time levels, measures), the pack's audit rules</td><td>A metric plan naming the cube it runs on, or a rule plan that lists the records a pack check flags</td><td>Code computes it on that cube; comparator</td></tr>
       <tr><td>Key 2: SQL writer</td><td>Haiku, medium</td><td>Question, pruned data card, schema, each audit rule's definition in words. Never sees key 1</td><td>One SELECT</td><td>Parser rules; sandbox; comparator</td></tr>
       <tr><td>Arbiter</td><td>Sonnet, high. Only on disagreement</td><td>Both results (at most 20 rows each) and both methods</td><td>Key 1, key 2, or ask the user</td><td>May not produce a number</td></tr>
       <tr><td>Answer writer</td><td>Haiku, low</td><td>Question, placeholders</td><td>One short text</td><td>Grounding</td></tr>
@@ -343,11 +344,13 @@ flowchart TD
   B1 --> B2(["Stage 2 · Jev<br/>one request per column:<br/>kind of value, role, instruction-like text?"])
   B2 -.->|"unsure or unavailable"| B3(["Stage 2 · typed judge · Haiku<br/>the same questions, up to 4 calls at once"])
   B2 --> C1["Stage 3 · code<br/>every check on every<br/>eligible column and pair"]
-  B2 --> C2(["Stage 3 · AI analyst · Sonnet, high effort<br/>domain verdict, unresolved items,<br/>findings as checks, notes"])
-  B2 --> C3(["Stage 3 · cube architect · Haiku<br/>then code builds and ties out"])
+  B2 --> C2(["Stage 3 · AI analyst · Sonnet, high effort<br/>domain verdict, pack roles, findings as checks,<br/>notes, insights, trends, 3 questions"])
+  B2 --> FB["Stage 3 · code<br/>fact book"]
+  FB --> C2
+  B2 --> C3(["Stage 3 · cube architect · Haiku<br/>a cube set; code checks, builds and ties out each,<br/>adds by_time and, for HR, headcount_by_month"])
   B3 --> C2
-  C3 -.->|"design rejected"| C3x(["Cube architect · Sonnet<br/>with code's feedback, once"])
-  C1 --> D["Stage 4 · code verifies<br/>runs the AI's checks, fit-tests roles,<br/>domain checks, coverage count"]
+  C3 -.->|"cubes rejected"| C3x(["Cube architect · Sonnet<br/>only the rejected cubes, once;<br/>still failing: dropped with reason"])
+  C1 --> D["Stage 4 · code verifies<br/>runs the AI's checks, fit-tests roles,<br/>pack checks on the analyst's columns, coverage count"]
   C2 --> D
   C3 --> D
   C3x --> D
@@ -372,9 +375,9 @@ flowchart TD
   classDef code stroke:#2f9461,stroke-width:2px
   class B1,B2,E4,G s1
   class B3,C2,C3,C3x,E1,E2,E2x,F,Fx s2
-  class A,C1,D,E3,H,OUT code
+  class A,C1,FB,D,E3,H,OUT code
   </pre></div>
-  <p class="cap">The analyst starts after Jev because it takes Jev's readings as input. Stage 3 runs code checks, the analyst and the cube design side by side. Stage 5 runs four Claude calls at once, which is the per-run limit; confirm votes, when needed, follow. The audit never stops to ask the user what kind of data it is: the analyst's verdict is the domain, and when none of the three fits the audit runs as "Other data: basic checks".</p>
+  <p class="cap">The analyst starts after Jev because it takes Jev's readings as input. Stage 3 runs code checks, the fact book then the analyst, and the cube set side by side. Stage 5 runs four Claude calls at once, which is the per-run limit; confirm votes, when needed, follow. The audit never stops to ask the user what kind of data it is: the analyst's verdict is the domain, and when none of the three fits the audit runs as "Other data: basic checks".</p>
 </section>
 
 <section id="ask">
@@ -395,7 +398,7 @@ flowchart TD
   QG -->|"ok after all"| K1
   QG -->|"ok after all"| K2
   QG -->|"clarify or refuse"| CL["Asks back with choices,<br/>or refuses with an aggregate alternative"]
-  K1 --> X1["Code: compute from the cube"]
+  K1 --> X1["Code: compute from the cube the plan names"]
   K2 --> X2["Code: SQL sandbox, 2 s limit"]
   X1 --> CMP["Code: comparator"]
   X2 --> CMP
@@ -417,17 +420,17 @@ flowchart TD
 
 <section id="cost">
   <div class="sec-head"><span class="eyebrow">Money and time</span><h2>Cost and time</h2>
-    <p>Audit figures are measured on the three sample audits on 28 November 2026, with Jev answering the typed questions, at the gateway's prices (Haiku $0.10 in and $0.50 out per million tokens; Sonnet $2.20 and $11; Jev $0.042 per million input tokens). Question figures are estimates. The app shows the measured cost, tokens and time of every run.</p></div>
+    <p>Audit figures are measured on the three sample audits and three 5,000-row test files on 29 November 2026, with Jev answering the typed questions, at the gateway's prices (Haiku $0.10 in and $0.50 out per million tokens; Sonnet $2.20 and $11; Jev $0.042 per million input tokens). Question figures are estimates. The app shows the measured cost, tokens and time of every run.</p></div>
   <div class="tbl-wrap"><table>
     <thead><tr><th>Part</th><th>Model cost</th><th>Time</th></tr></thead>
     <tbody>
-      <tr><td>Jev, 35 to 42 requests per audit</td><td class="num">$0.0015 to $0.0019</td><td class="num">1 to 3 s <span class="tag">estimate</span></td></tr>
-      <tr><td>AI analyst (Sonnet, high effort)</td><td class="num">$0.030 to $0.046</td><td class="num">8 to 18 s</td></tr>
-      <tr><td>Reporter rewrite (Sonnet, high effort), once in each sample</td><td class="num">$0.020 to $0.027</td><td class="num">9 to 13 s</td></tr>
-      <tr><td>Other Sonnet calls: a short restatement in each sample, a Skeptic tie-break in the ledger sample</td><td class="num">$0.002 to $0.008</td><td class="num">1 to 2 s</td></tr>
+      <tr><td>Jev, 31 to 43 requests per sample audit</td><td class="num">$0.0012 to $0.0019</td><td class="num">1 to 3 s <span class="tag">estimate</span></td></tr>
+      <tr><td>AI analyst (Sonnet, high effort): reads 11,000 to 13,000 tokens, writes 3,600 to 5,600</td><td class="num">$0.064 to $0.091</td><td class="num">20 to 35 s</td></tr>
+      <tr><td>Reporter rewrite (Sonnet, high effort), in two of the three samples</td><td class="num">$0.020 to $0.033</td><td class="num">9 to 15 s</td></tr>
+      <tr><td>Other Sonnet calls: a short restatement, a cube redo in the sales sample, a Skeptic tie-break in the ledger sample</td><td class="num">$0.002 to $0.017</td><td class="num">1 to 5 s</td></tr>
       <tr><td>Every Haiku call in an audit (typed judge, cube architect, interpreters, Skeptic votes, first report draft)</td><td class="num">about $0.01</td><td class="num">mostly in parallel</td></tr>
-      <tr class="sum"><td>One sample audit, 14 Claude calls</td><td class="num">$0.064 to $0.087</td><td class="num">60 to 75 s</td></tr>
-      <tr><td>One 5,000-row ledger, sales or HR test file</td><td class="num">$0.046 to $0.095</td><td class="num">51 to 82 s</td></tr>
+      <tr class="sum"><td>One sample audit, 12 to 14 Claude calls</td><td class="num">$0.087 to $0.111</td><td class="num">60 to 81 s</td></tr>
+      <tr><td>One 5,000-row ledger, sales or HR test file</td><td class="num">$0.102 to $0.112</td><td class="num">78 to 95 s</td></tr>
       <tr class="sum"><td>One question, keys agree</td><td class="num">about $0.001 <span class="tag">estimate</span></td><td class="num">a few seconds</td></tr>
       <tr><td>One question, keys disagree (Arbiter)</td><td class="num">+ $0.02 <span class="tag">estimate</span></td><td class="num">a few seconds more</td></tr>
     </tbody>
@@ -440,9 +443,9 @@ flowchart TD
       <li>Per visitor per day: 5 audits and 30 questions.</li>
     </ul></div>
     <div class="card"><h3>Where the money goes</h3><ul>
-      <li>About 98% of an audit's model cost is Claude; the analyst call is about half of it.</li>
-      <li>Jev is about 2%: 36,000 to 45,000 input tokens per sample audit.</li>
-      <li>Escalation rates (cube redo 1 in 5, report rewrite 1 in 4, Skeptic tie-break 1 in 5) are planning assumptions. On the three samples the cube was never redone, the report was rewritten once in each, and one Skeptic tie-break ran.</li>
+      <li>About 98% of an audit's model cost is Claude; the analyst call is about two thirds of it.</li>
+      <li>Jev is about 2%: 28,000 to 46,000 input tokens per sample audit.</li>
+      <li>Escalation rates (cube redo 1 in 5, report rewrite 1 in 4, Skeptic tie-break 1 in 5) are planning assumptions. On the three samples one cube of one set was redone, the report was rewritten in two, and one Skeptic tie-break ran. Every audit measured is under the 120 s ceiling; only the sales-orders sample meets the 60 s target.</li>
     </ul></div>
   </div>
 </section>
@@ -482,8 +485,8 @@ flowchart TD
     <tbody>
       <tr><td>Jev times out (1.5 s), errors or is rate-limited</td><td>No</td><td>The typed judge answers the same request. Three failures send the rest of the run's typed questions to Claude</td><td>"System 1 unavailable; answered by Claude"</td></tr>
       <tr><td>Both typed answerers fail or stay unsure</td><td>No</td><td>The analyst or the question guard sees the item unresolved. If it also declines, dependent checks are listed as not run</td><td>The reason on the "checks run" card</td></tr>
-      <tr><td>The AI analyst fails after retries</td><td>No</td><td>The audit continues with code's checks and no AI findings or notes</td><td>A fixed note</td></tr>
-      <tr><td>The cube design is rejected twice</td><td>No</td><td>The audit completes without a cube; Ask answers by the SQL key alone where privacy rules allow</td><td>"Verified by one path"</td></tr>
+      <tr><td>The AI analyst fails after retries</td><td>No</td><td>The audit continues with code's checks and no AI findings, notes, insights or questions</td><td>A fixed note</td></tr>
+      <tr><td>A cube is still rejected after its redo</td><td>No</td><td>That cube is dropped with its reason; the rest of the set stands. With no cube left, Ask answers by the SQL key alone where privacy rules allow</td><td>The dropped design on Data Analysis; "verified by one path" when no cube is left</td></tr>
       <tr><td>An interpreter, the Skeptic or the Reporter fails</td><td>No</td><td>Findings stay with code's own wording; the summary is assembled by code</td><td>"Summary written by code"</td></tr>
       <tr><td>The model gateway is busy</td><td>No</td><td>The call waits the stated time and retries, up to 3 tries. The gateway allows 60 requests a minute across all visitors</td><td>A slower step; the wait is shown in the activity feed</td></tr>
       <tr><td>A run reaches its cap, or the global stop is reached</td><td>Yes</td><td>The run ends with what it has; new work is refused. Samples still open with no model call</td><td>A plain message naming the limit</td></tr>
@@ -501,7 +504,7 @@ flowchart TD
     <li><b>Two data processors, and a public demo.</b> Column names, masked samples and questions go to Claude and to TypeSafe. There is no sign-in, and results are listed under Recent audits for 72 hours. Both are disclosed beside the upload box.</li>
     <li><b>The domain cannot be corrected by hand.</b> Every-file checks run regardless, and checks that could not run are listed.</li>
     <li><b>Test data is generated,</b> so the evals prove each rule on planted cases, not behaviour on every messy real export.</li>
-    <li><b>Cost and time on this page come from three sample audits</b> measured on 28 November 2026; question figures are estimates. The app shows measured figures for every run.</li>
+    <li><b>Cost and time on this page come from three sample audits and three 5,000-row test files</b> measured on 29 November 2026; question figures are estimates. The app shows measured figures for every run.</li>
   </ul></div>
 </section>
 
@@ -515,7 +518,7 @@ flowchart TD
   </ul>
 </section>
 
-<footer>Two-Key Data Auditor · technical · audit figures measured on the three samples (28 November 2026), other figures marked as estimates; the app shows measured figures for every run.</footer>
+<footer>Two-Key Data Auditor · technical · audit figures measured on the three samples (29 November 2026), other figures marked as estimates; the app shows measured figures for every run.</footer>
 </div>
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";

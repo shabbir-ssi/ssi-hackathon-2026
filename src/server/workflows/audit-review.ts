@@ -22,7 +22,8 @@ const ANALYSIS_WORDS = 120;
 export interface GroundedReport {
   headline: string;
   summary: string;
-  questions: string[];
+  /** Results stored before 2026-11-29 carry the Reporter's three questions; the AI analyst writes them now. */
+  questions?: string[];
   /** What code checked and found in order. Absent on results stored by earlier builds. */
   cleanBill?: string;
   /** What the analysis block shows, in at most 120 words. Absent on older results. */
@@ -153,7 +154,6 @@ function groundDraft(output: Report, values: Record<string, number>, labels: str
     ...(words(output.analysis) > ANALYSIS_WORDS ? [`analysis over ${ANALYSIS_WORDS} words`] : []),
   ];
   return {
-    questions: output.questions,
     headline: headline ?? "",
     summary: summary ?? "",
     cleanBill: cleanBill ?? "",

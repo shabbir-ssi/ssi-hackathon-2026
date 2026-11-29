@@ -47,6 +47,7 @@ describe("audit rules for Ask", () => {
       question: "Which journal entries were posted by an unusual user?",
       dataset,
       table,
+      cubes: [],
       metrics: [],
       privacy: false,
       rules,

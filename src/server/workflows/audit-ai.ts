@@ -1,4 +1,6 @@
 import "server-only";
+import { insightTexts, questionTexts, settledInsights, settledQuestions } from "@/engine/facts/items";
+import type { AiInsights, Fact } from "@/engine/facts/types";
 import { maskedSamples } from "@/engine/profile/card";
 import type { ColumnProfile } from "@/engine/profile/column";
 import { toolMenu } from "@/engine/tools/menu";
@@ -6,11 +8,12 @@ import { checkAiFinding, claimText, withSettledClaim } from "@/engine/verify/ai-
 import type { Finding } from "@/engine/verify/findings";
 import { settledText, settleTexts, type AiText, type Note, type Restate } from "@/engine/verify/notes";
 import { BudgetError } from "@/lib/errors";
-import { PACKS } from "@/packs";
+import { PACKS, type PackRun } from "@/packs";
 import type { RoleReading } from "@/packs/role-readings";
 import { ask } from "../agents/agent";
 import { aiAnalyst, type AnalystReading, type ColumnBrief, type System1Brief } from "../agents/ai-analyst";
 import { restater } from "../agents/restater";
+import { factBookFor, packBriefs } from "./audit-insights";
 import type { AuditDeps, Prepared } from "./audit-prepare";
 import type { DomainVerdict } from "./domain";
 
@@ -71,34 +74,52 @@ export interface Asked {
   reading: AnalystReading;
   /** True when the call failed after its retries and `reading` is the empty stand-in. */
   unavailable: boolean;
+  /** The facts code computed for the analyst to cite; its items are grounded against them in stage 4. */
+  facts: Fact[];
 }
+
+/** The stand-in reading when the call failed: the fallback domain and nothing else. */
+const emptyReading = (domain: AnalystReading["domain"]): AnalystReading => ({
+  domain,
+  packRoles: [],
+  roles: [],
+  analysis: [],
+  insights: [],
+  trends: [],
+  questions: [],
+  findings: [],
+  notes: [],
+});
 
 /**
  * Stage 3: the one analyst call, started beside the code checks and the cube design. Its reading adds to the
  * audit and gates nothing: when the call fails after its retries the audit continues on `fallback` (the first
- * pick's domain) with no AI roles, findings or notes. Only the spending cap still stops the run.
+ * pick's domain) with no AI roles, findings, notes, analysis or questions. Only the spending cap still stops
+ * the run. `start` is the first pick's pack run: its metrics go into the fact book.
  */
 export async function askAnalyst(
   deps: AuditDeps,
   ctx: Prepared,
   fallback: AnalystReading["domain"],
+  start: PackRun,
 ): Promise<Asked> {
-  const packs = [...PACKS.values()].map((p) => ({ id: p.id, label: p.label, rowType: p.rowType }));
+  const facts = factBookFor(ctx, start);
   const input = {
     card: ctx.card,
     system1: system1Brief(ctx),
     table: ctx.table.id,
     columns: columnBriefs(ctx),
     tools: toolMenu(),
-    packs,
+    packs: packBriefs(PACKS.values()),
+    facts,
   };
   try {
-    return { reading: (await ask(deps.call, aiAnalyst, input)).output, unavailable: false };
+    return { reading: (await ask(deps.call, aiAnalyst, input)).output, unavailable: false, facts };
   } catch (error) {
     if (error instanceof BudgetError) throw error;
     const reason = error instanceof Error ? error.message.slice(0, 200) : "no usable reply";
     await deps.emit("guardrail.triggered", "ai_analyst", { guard: "analyst_unavailable", reason });
-    return { reading: { domain: fallback, roles: [], findings: [], notes: [] }, unavailable: true };
+    return { reading: emptyReading(fallback), unavailable: true, facts };
   }
 }
 
@@ -122,6 +143,9 @@ export interface AiReading {
   roles: RoleReading[];
   findings: Finding[];
   notes: Note[];
+  insights: AiInsights;
+  /** The analyst's suggested questions that passed grounding: the only ones the Ask tab offers. */
+  questions: string[];
 }
 
 export interface ReadingInput {
@@ -131,6 +155,8 @@ export interface ReadingInput {
   roles: RoleReading[];
   /** The analyst's call failed: the result says so in one fixed note. */
   unavailable?: boolean;
+  /** The fact book the analyst's analysis, insights and trends cite. */
+  facts?: Fact[];
 }
 
 const unavailableNotes = (input: ReadingInput): Note[] =>
@@ -143,6 +169,8 @@ function textsOf(input: ReadingInput, checked: readonly Finding[]): AiText[] {
     ...input.roles.map((r, i) => ({ id: `r${i}`, text: r.reason })),
     ...checked.map(claimText),
     ...input.reading.notes.map((n, i) => ({ id: `n${i}`, text: n.text })),
+    ...insightTexts(input.reading, input.facts ?? []),
+    ...questionTexts(input.reading.questions),
   ];
 }
 
@@ -200,6 +228,8 @@ export async function settleReading(deps: AuditDeps, ctx: Prepared, input: Readi
       }),
       ...unavailableNotes(input),
     ],
+    insights: settledInsights(input.reading, input.facts ?? [], settled),
+    questions: settledQuestions(input.reading.questions, settled),
   };
   await emitReading(deps, out);
   return out;

@@ -3,6 +3,7 @@ import type { Cell, Table } from "../dataset/types";
 import { aggregate, rollupAcrossTime } from "./additivity";
 import { grainColumns, type CubeDefinition, type Dimension, type Measure } from "./definition";
 import { evaluateFormula, parseFormula } from "./formula";
+import { timeLabel } from "./time";
 import { timeDimension } from "./validate";
 
 /**
@@ -31,8 +32,13 @@ function columnOf(table: Table, id: string): Cell[] {
   return table.values[index] ?? [];
 }
 
-/** Labels for one dimension, with everything outside the top N (by rows, then name) folded into "Other". */
+/**
+ * Labels for one dimension, with everything outside the top N (by rows, then name) folded into "Other". A time
+ * level labels each date by its period (2026-03, 2026-Q1) and is never folded: every period stays.
+ */
 export function dimensionLabels(dimension: Dimension, values: readonly Cell[]): string[] {
+  const grain = dimension.timeGrain;
+  if (grain) return values.map((v) => timeLabel(v, grain) ?? BLANK);
   const labels = values.map(label);
   const counts = new Map<string, number>();
   for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1);
