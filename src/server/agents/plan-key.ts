@@ -40,8 +40,8 @@ export const planKey = defineAgent<PlanKeyInput, MetricPlan>({
   system: system(`Translate the question into a metric plan. Use only names from the catalogue.
 - The catalogue holds the file's cubes, each on its own subject: what one row is, its dimensions (time levels say their level), measures and ratios. For a cube or trend plan, set cube to the name of the one cube that has the measure and every dimension the question needs; prefer the cube whose subject and row fit the question (an order-level cube for per-order questions, a time cube for periods). A cube with onlyGroupings answers only by those groupings. Otherwise cube is null.
 - pack_metric: the question asks for a whole-file metric with a fixed formula (target = its id).
-- cube: a measure or ratio of that cube, optionally grouped (groupBy dimensions), filtered (filters use dimension names and values from the linked words), ordered and limited for rankings.
-- trend: a measure over time (over = a date dimension of that cube); used for "rising", "falling", "changed".
+- cube: target = the name of one measure or ratio of that cube (never null), optionally grouped (groupBy dimensions), filtered (filters use dimension names and values from the linked words), ordered and limited for rankings.
+- trend: target = the name of one measure of that cube, over = a date dimension of that cube; used for "rising", "falling", "changed".
 - rule: the question asks which records one of the audit rules flags, in that rule's words (for example "entries posted by an unusual user" is the rule "Unusual users"); target = the rule id. Code lists the records by the rule's own definition.
 - none: no catalogue measure answers it; list in missing what data would be needed.`),
   prompt: ({ question, catalogue, linked }) =>

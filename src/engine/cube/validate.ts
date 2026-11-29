@@ -90,6 +90,26 @@ function dimensionProblems(def: CubeDefinition, columns: Map<string, Column>): s
   });
 }
 
+/**
+ * A row count is a level (semi-additive) only on a real snapshot, where the same entity (the grain's first column)
+ * comes back period after period. On a list with one row per entity, counting rows by hire month counts hires,
+ * which add up: calling it semi-additive would show only the last month.
+ */
+function countLevelProblems(def: CubeDefinition, table: Table): string[] {
+  const entity = table.columns.findIndex((c) => c.id === grainColumns(def)[0]);
+  const values = table.values[entity] ?? [];
+  const repeats = new Set(values.map((v) => JSON.stringify(v))).size < 0.9 * values.length;
+  return def.measures
+    .filter((m) => (m.agg === "count" || m.agg === "count_distinct") && m.additivity === "semi_additive")
+    .flatMap((m) =>
+      repeats
+        ? []
+        : [
+            `measure ${m.name} counts rows of a list with one row per entity, which add up: declare it additive`,
+          ],
+    );
+}
+
 export function validateCube(def: CubeDefinition, table: Table): string[] {
   const index = new Map(table.columns.map((c, i) => [c.id, i]));
   const columns = new Map(table.columns.map((c) => [c.id, c]));
@@ -99,6 +119,7 @@ export function validateCube(def: CubeDefinition, table: Table): string[] {
     ...grainProblems(def, table, index),
     ...dimensionProblems(def, columns),
     ...def.measures.flatMap((m) => measureProblems(m, columns.get(m.column))),
+    ...countLevelProblems(def, table),
     ...(needsTime && !timeDimension(def, table) ? ["semi-additive measures need a date dimension"] : []),
   ];
 }

@@ -14,13 +14,15 @@ function missingFrom(def: CubeDefinition, plan: MetricPlan): string[] {
     ...(plan.over ? [plan.over] : []),
   ];
   const target = plan.target ?? "";
-  return [...(valueNames(def).includes(target) ? [] : [target]), ...wanted.filter((d) => !dimensions.has(d))];
+  const measure = valueNames(def).includes(target) ? [] : [target];
+  return [...measure, ...wanted.filter((d) => !dimensions.has(d))];
 }
 
 export type Picked = { cube: PlanCube } | { reason: string; missing: string[] };
 
 export function pickCube(plan: MetricPlan, cubes: readonly PlanCube[]): Picked {
   if (cubes.length === 0) return { reason: "this file has no cube yet", missing: [] };
+  if (!plan.target) return { reason: "the metric plan names no measure", missing: [] };
   if (plan.cube) {
     const named = cubes.find((c) => cubeName(c.def) === plan.cube);
     if (!named) return { reason: `this file has no cube named ${plan.cube}`, missing: [] };

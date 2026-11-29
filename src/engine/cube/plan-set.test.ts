@@ -72,6 +72,9 @@ describe("picking the cube", () => {
     expect(pickCube(plan({ cube: "pay_by_grade", target: "headcount" }), set)).toMatchObject({
       reason: "the cube pay_by_grade has no headcount",
     });
+    expect(pickCube(plan({ cube: "pay_by_grade", target: null }), set)).toMatchObject({
+      reason: "the metric plan names no measure",
+    });
   });
 });
 

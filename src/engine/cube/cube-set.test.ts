@@ -125,6 +125,52 @@ describe("a cube set from one design", () => {
     const checked = checkProposal(bad, lines);
     expect("problems" in checked && checked.problems[0]).toMatch(/count_distinct, which is never additive/);
   });
+
+  it("refuses a semi-additive row count on a list with one row per entity, and keeps it on a snapshot", () => {
+    const staff = table(
+      "staff",
+      ["emp", "hired", "dept"],
+      [
+        ["E1", "2026-01-10", "Ops"],
+        ["E2", "2026-02-11", "Ops"],
+        ["E3", "2026-02-12", "Sales"],
+      ],
+    );
+    const counted = {
+      table: "staff",
+      grain: "emp",
+      factType: "periodic_snapshot",
+      dimensions: [{ name: "month", column: "hired", timeGrain: "month" }],
+      measures: [
+        {
+          name: "headcount",
+          column: "emp",
+          agg: "count",
+          additivity: "semi_additive",
+          semiAdditiveRollup: "period_end",
+        },
+      ],
+      metrics: [],
+      groupingSets: [[], ["month"]],
+    };
+    const list = checkProposal(counted, staff);
+    expect("problems" in list && list.problems[0]).toMatch(
+      /one row per entity, which add up: declare it additive/,
+    );
+    const snapshot = table(
+      "staff",
+      ["emp", "month", "dept"],
+      ["E1", "E2"].flatMap((e) => ["2026-01-31", "2026-02-28"].map((m) => [e, m, "Ops"])),
+    );
+    const monthly = {
+      ...counted,
+      grain: "emp, month",
+      dimensions: [{ name: "month", column: "month", timeGrain: "month" }],
+    };
+    const kept = checkProposal(monthly, snapshot);
+    if (!("cells" in kept)) throw new Error(kept.problems.join("; "));
+    expect(total(slice(kept.cells, []), "headcount")).toBe(2);
+  });
 });
 
 describe("time hierarchies", () => {
