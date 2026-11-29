@@ -26,6 +26,8 @@ export interface CubeCard {
   factType: string;
   rowMeans: string;
   groupings: string[];
+  /** The date dimensions with their calendar level: code adds the coarser levels above the architect's. */
+  time: string[];
   measures: { label: string; tone: MeasureTone }[];
   ratios: string[];
   privacy: number | null;
@@ -60,6 +62,7 @@ export function cubeCard(view: CubeView, index: number): CubeCard {
     factType: def.factType.replace(/_/g, " "),
     rowMeans: rowMeaning(def),
     groupings: def.groupingSets.map((s) => (s.length ? s.join(" × ") : "total")),
+    time: def.dimensions.flatMap((d) => (d.timeGrain ? [`${d.name} (${d.timeGrain})`] : [])),
     measures: def.measures.map((m) => ({
       label: `${m.agg.replace("_", " ")}(${m.name})`,
       tone: ADDITIVITY_TONE[m.additivity] ?? "code",

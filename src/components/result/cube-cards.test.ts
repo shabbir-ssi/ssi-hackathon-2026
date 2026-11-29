@@ -63,4 +63,35 @@ describe("cube cards", () => {
     expect(cards[0]?.cellCount).toBeNull();
     expect(dropped).toEqual([]);
   });
+
+  it("shows a roll-up's row meaning, the time levels and a distinct count", () => {
+    const orders = {
+      ...named,
+      name: "orders",
+      rollup: { by: "order_id" },
+      grain: "order_id",
+      dimensions: [
+        { name: "month", column: "order_date", timeGrain: "month" as const },
+        { name: "month_quarter", column: "order_date", timeGrain: "quarter" as const },
+      ],
+      measures: [
+        {
+          name: "customers",
+          column: "customer_id",
+          agg: "count_distinct" as const,
+          additivity: "non_additive" as const,
+        },
+      ],
+      groupingSets: [[], ["month"]],
+    };
+    const { cards } = cubeCards({
+      cube: { status: "built", attempts: [], sample: [] },
+      cubes: { built: [{ definition: orders, sample: [] }], dropped: [] },
+    });
+    expect(cards[0]).toMatchObject({
+      rowMeans: "one order_id (file rows rolled up by order_id)",
+      time: ["month (month)", "month_quarter (quarter)"],
+      measures: [{ label: "count distinct(customers)", tone: "model" }],
+    });
+  });
 });

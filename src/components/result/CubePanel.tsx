@@ -22,6 +22,12 @@ function Facts({ card }: { card: CubeCard }) {
           <Badge key={g}>{g}</Badge>
         ))}
       </dd>
+      {card.time.length > 0 ? (
+        <>
+          <dt className="text-muted">Time levels</dt>
+          <dd className="min-w-0 break-words">{card.time.join(" · ")}</dd>
+        </>
+      ) : null}
       <dt className="flex items-center gap-1 text-muted">
         Measures <Tip id="cubeMeasures" />
       </dt>
