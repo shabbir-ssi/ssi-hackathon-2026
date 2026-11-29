@@ -142,7 +142,7 @@ footer{font-size:12.5px;color:var(--muted)}
   <div class="sec-head"><span class="eyebrow">The product</span><h2>What it does</h2>
     <p>Two features: an audit of the file, and questions about it. Around them sit the things that make the AI's work visible and safe to rely on.</p></div>
   <div class="grid3">
-    <div class="card"><h3>Audit</h3><p>Code runs every check on every eligible column. An AI analyst reads the file and says what looks wrong. Code tests each thing the AI said and marks it. A typical audit takes about 25 to 50 seconds and costs about 5 to 8 cents in model calls <span class="tag">estimate</span>.</p></div>
+    <div class="card"><h3>Audit</h3><p>Code runs every check on every eligible column. An AI analyst reads the file and says what looks wrong. Code tests each thing the AI said and marks it. The three sample audits took 60 to 75 seconds and cost 6 to 9 cents in model calls each <span class="tag">measured 28 Nov 2026</span>.</p></div>
     <div class="card"><h3>Ask, with two keys</h3><p>One agent plans a metric from a fixed catalogue and code computes it. A second agent, which never sees the first, writes one SQL query that runs in a sandbox. Code compares the results. An Arbiter runs only when they disagree. Each answer says how it was verified: by two keys, by one path, not answerable, or refused.</p></div>
     <div class="card"><h3>Live audit view</h3><p>While an audit runs you watch it: a stage tracker, the agent working now, running counters for cost, tokens and time, and an activity feed streamed step by step. Each step carries a badge for who did it: System 1, Claude Haiku, Claude Sonnet or code.</p></div>
     <div class="card"><h3>Expandable activity</h3><p>Every model call opens to show the agent's validated response, the model used, tokens, cost, duration and attempt number. A failed attempt shows its error, including timeouts, so nothing fails silently.</p></div>
@@ -150,8 +150,8 @@ footer{font-size:12.5px;color:var(--muted)}
     <div class="card"><h3>Verification marks</h3><p>Every result shows whether code backs it: verified by code, AI judgement not verified, or rejected with the reason. A "checks run" card counts what passed, what was flagged and what could not run, and why.</p></div>
     <div class="card"><h3>Real cost, from the gateway</h3><p>Each call's cost is read from the model gateway's own response, saved on the step and summed per run. The home page shows how much of the budget is left. A cap per audit ($1.00) and per question ($0.60), daily quotas per visitor and a global stop bound the spend.</p></div>
     <div class="card"><h3>CSV-only safety</h3><p>Only CSV is accepted. A workbook, XML or JSON file renamed to <code>.csv</code> is refused by its contents. Size, row and column limits apply in the browser and on the server. Exports escape formula characters.</p></div>
-    <div class="card"><h3>Failure handling</h3><p>An invalid or cut-off reply is retried, then retried on the stronger model. If the fast model is unavailable, Claude answers the same question. If one Ask key fails, the other answers by one path. Users get a plain message, never a raw error.</p></div>
-    <div class="card"><h3>Privacy rules in code</h3><p>Names, emails, phones, card numbers and IBANs are masked. Special-category columns never reach a model. Groups under 5 people are hidden. Questions about one person are refused. Uploads are deleted after 72 hours.</p></div>
+    <div class="card"><h3>Failure handling</h3><p>An invalid or cut-off reply is retried, then retried on the stronger model. If Jev is unsure or unavailable, Claude answers the same question. If one Ask key fails, the other answers by one path. Users get a plain message, never a raw error.</p></div>
+    <div class="card"><h3>Privacy rules in code</h3><p>People's names, emails, phones, card numbers and IBANs are masked; business names such as customers and accounts stay readable. Special-category columns never reach a model. Groups under 5 people are hidden. Questions about one person are refused. Uploads are deleted after 72 hours.</p></div>
     <div class="card"><h3>Evals that gate the build</h3><p>Deterministic suites run on every change and inside the deploy build: reference maths against NIST datasets, every detector on planted defects and clean twins, pack metrics against hand-computed answers, golden questions and a determinism check.</p></div>
     <div class="card"><h3>Scoring, Trust and Spec pages; recent audits</h3><p>A Scoring page maps the judging criteria to evidence in the app. A Trust page shows the eval results and what each model receives. The spec is served by the app. The home page lists audits from the last 72 hours with file name, domain, time, cost and status.</p></div>
   </div>
@@ -180,7 +180,7 @@ footer{font-size:12.5px;color:var(--muted)}
       <ul>
         <li>Duplicate order lines, including one line entered twice under two order numbers.</li>
         <li>Negative quantities.</li>
-        <li>Price and discount outliers, with the method chosen from the column's shape.</li>
+        <li>Price outliers, each price scored against the same product's prices; discount outliers. Both use the modified z-score.</li>
         <li>Orders dated outside trading days.</li>
       </ul>
       <span class="k">Metrics with fixed formulas</span>
@@ -246,12 +246,12 @@ footer{font-size:12.5px;color:var(--muted)}
   <div class="tbl-wrap"><table>
     <thead><tr><th>Worker</th><th>How much of the AI work</th><th>Share of an audit's time</th><th>Share of an audit's model cost</th></tr></thead>
     <tbody>
-      <tr><td><span class="badge b-s2">Claude</span></td><td>All reading, reasoning, explaining, challenging and writing: 13 agents</td><td>Nearly all of it: about 25 to 45 s</td><td>About 98%</td></tr>
-      <tr><td><span class="badge b-s1">Jev</span></td><td>Quick closed labels at the start of an audit and the front of Ask, plus two late checks: 6 decision types</td><td>About 1 to 3 s</td><td>About 2%: a tenth of a cent</td></tr>
+      <tr><td><span class="badge b-s2">Claude</span></td><td>All reading, reasoning, explaining, challenging and writing: 13 agents</td><td>Nearly all of an audit's 60 to 75 s</td><td>About 98%</td></tr>
+      <tr><td><span class="badge b-s1">Jev</span></td><td>Quick closed labels at the start of an audit and the front of Ask, plus two late checks: 6 decision types</td><td>About 1 to 3 s</td><td>About 2%: under a fifth of a cent</td></tr>
       <tr><td><span class="badge b-code">Code</span></td><td>Every check, every number, every verification</td><td>About 2 s for a typical file</td><td>None</td></tr>
     </tbody>
   </table></div>
-  <p class="cap">Time and cost shares are estimates from recorded token counts and current prices. The app shows the measured figures for every run.</p>
+  <p class="cap">Total time and cost shares are measured on the three sample audits (28 November 2026): Jev cost $0.0015 to $0.0019 of each $0.064 to $0.087 audit. The time split between Jev and code is an estimate. The app shows the measured figures for every run.</p>
 
   <h3>What System 2 (Claude) is asked</h3>
   <div class="tbl-wrap"><table>
@@ -285,7 +285,7 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>Column readings</td><td>Per column: what kind of value is it? Is it one of this domain's fields, and which? Is it an outcome, a protected attribute, an id, a rating scale, a tenure?</td><td>Roles decide which checks can run</td><td>Code fit-tests each role: a date role must hold dates, an id must be unique, an outcome must have two values</td></tr>
       <tr><td>Injection screen</td><td>Does this column's text give an order to whoever reads it?</td><td>From a probability of 0.30 the sample values are withheld from every later prompt and the step says so. From 0.70 it is also reported as a Security item</td><td>Code's own pattern scan runs first on every cell</td></tr>
       <tr><td>Check applicability</td><td>Does this check's stated precondition hold for this column?</td><td>A label on the result and a prior for the Skeptic. The check always runs</td><td>The Skeptic weighs it</td></tr>
-      <tr><td>Claim check</td><td>Per AI sentence: is it supported by the computed facts? Does it claim a cause? Does it judge a person?</td><td>A flagged sentence is rewritten once by Sonnet. If still flagged, it is shown with the flag</td><td>Code has already checked every number in the sentence</td></tr>
+      <tr><td>Claim check</td><td>Per sentence of the report: is it supported by the computed facts? Does it claim a cause? Does it judge a person?</td><td>A flagged sentence is rewritten once by Sonnet. If still flagged, it is shown with the flag</td><td>Code has already checked every number in the sentence</td></tr>
       <tr><td>Question routing</td><td>Does the question try to change the rules? Is it about one person? Can these columns answer it? Does it have one clear meaning?</td><td>A clearly answerable question goes straight to the two keys. Anything else goes to the question guard</td><td>Code screens the question first; the SQL sandbox limits what any answer can touch</td></tr>
     </tbody>
   </table></div>
@@ -296,7 +296,7 @@ footer{font-size:12.5px;color:var(--muted)}
     <div class="band"><b>Review</b><span>System 1 is unsure, or its call failed. Claude's typed judge answers the same question in the same format. Both answers are shown.</span></div>
     <div class="band"><b>Hand off</b><span>Neither is confident. In an audit the AI analyst sees the item unresolved; in Ask the question guard decides. If no one can tell, the checks that needed it are listed as not run, with the reason.</span></div>
   </div>
-  <p class="prose">A band decides <b>who looks next</b>. It never decides whether a result is shown, and it never stops a check from running. The thresholds start from the vendor's guidance (0.7 and 0.3 on a yes-or-no probability; 0.67 on the top option's probability for a choice) and were adjusted in a small number of development runs against our sample files. They are not statistically calibrated on our data.</p>
+  <p class="prose">A band decides <b>who looks next</b>. It never decides whether a result is shown, and it never stops a check from running. The thresholds start from the vendor's guidance (0.7 and 0.3 on a yes-or-no probability; 0.67 on the top option's probability for a choice) and were checked in a small number of development runs against our sample files. They are not statistically calibrated on our data.</p>
 </section>
 
 <section id="orchestration">
@@ -352,7 +352,7 @@ footer{font-size:12.5px;color:var(--muted)}
     <div class="card"><h3>The AI leads, code proves</h3><p>The AI's reading of the file is always shown: the domain, the roles, what looks wrong, what stands out. Code confirms what it can and says so on each item. A result code cannot confirm is still shown, without the tick.</p></div>
     <div class="card"><h3>Uncertainty is an output, and it routes work</h3><p>Most agent apps ask a chat model how sure it is and trust the reply. A decision model returns a probability distribution as its answer. The product uses that to decide who looks next, and shows the band on every System 1 step.</p></div>
     <div class="card"><h3>Two models, one question</h3><p>Every System 1 question is written once and can be answered by Jev or by Claude, with the same options and the same answer format. A vendor outage, a rate limit or a low-confidence answer changes who answers, not what the product does.</p></div>
-    <div class="card"><h3>Spend follows difficulty</h3><p>Easy judgements cost about a tenth of a cent per audit on System 1. Routine writing runs on Haiku. Sonnet at high effort is used once per audit by plan, and again only when a trigger fires.</p></div>
+    <div class="card"><h3>Spend follows difficulty</h3><p>Easy judgements cost under a fifth of a cent per audit on System 1. Routine writing runs on Haiku. Sonnet at high effort is used once per audit by plan, and again only when a trigger fires.</p></div>
     <div class="card"><h3>Typed answers cannot overflow</h3><p>In testing, a single model reply listing every column of a wide file was cut off at about 17,000 tokens. System 1 answers one column per request with no generated text, so that failure cannot happen the same way.</p></div>
   </div>
   <div class="callout"><b>What is not claimed about Jev.</b> It was first released in mid-September 2026; the current release, 1.14, dates from 14 October. Most published evidence is the vendor's. An independent evaluation of release 1.13 (Vals AI, 6 October 2026, twelve systems) put it level with frontier models on checking claims against a document, with the best calibration of the twelve; Claude Sonnet 5.5 scored a few items higher there, a gap its authors call too small to be real. The same evaluation put Jev last of twelve on a legal reasoning slice, with the worst calibration. That is why Jev gets only closed judgements, each one is checked in code, and Claude answers the same question whenever Jev is unsure or unavailable.</div>
@@ -430,19 +430,19 @@ footer{font-size:12.5px;color:var(--muted)}
 
 <section id="criteria">
   <div class="sec-head"><span class="eyebrow">Judging criteria</span><h2>How the product meets them</h2>
-    <p>Each pass-or-fail item and each scored criterion, with where to see the evidence in the app. One filter item is not met and is stated as such.</p></div>
+    <p>Each pass-or-fail item and each scored criterion, with where to see the evidence in the app or the repository.</p></div>
   <div class="tbl-wrap"><table>
     <thead><tr><th>Filter (pass or fail)</th><th>How it is met</th><th>Where to see it</th><th>State</th></tr></thead>
     <tbody>
       <tr><td>Own individual work</td><td>Built by one person. Every change went through a branch and a pull request linked to the spec</td><td>Spec page in the app</td><td>Met</td></tr>
-      <tr><td>No client or internal data</td><td>All samples and test fixtures are generated and fictional. A real attrition file was rejected as committed data for licence reasons. Uploads are deleted after 72 hours</td><td>Trust page</td><td>Met</td></tr>
+      <tr><td>No client or internal data</td><td>All samples and test fixtures are generated and fictional. A real attrition file is used only for a manual check and is never committed. Uploads are deleted after 72 hours</td><td>Trust page</td><td>Met</td></tr>
       <tr><td>No API key in the code</td><td>Secrets are read only through one server-side module; nothing uses a public prefix. The Jev key follows the same rule</td><td>Technical page, data and security</td><td>Met</td></tr>
       <tr><td>Live on Vercel</td><td><a href="https://twokey-auditor.vercel.app/">twokey-auditor.vercel.app</a></td><td>The link</td><td>Met</td></tr>
       <tr><td>Safe AI agent settings</td><td>Read-only tools; no rows to any model; file text in labelled data blocks; injection screened by code and by System 1; SQL limited to one SELECT with a 2 s limit; per-run caps, daily quotas, a global stop; a kill switch for the outside model</td><td>Trust page; live view</td><td>Met</td></tr>
       <tr><td>Agentic, not a single prompt</td><td>Thirteen Claude agents and six kinds of System 1 decision hand typed work to each other, with code checking every handover</td><td>Live audit view; Agents panel</td><td>Met</td></tr>
       <tr><td>Works end to end</td><td>Upload, audit, result, Ask. Samples open with no model call</td><td>Home page samples</td><td>Met</td></tr>
       <tr><td>App stays up, no crashes</td><td>AI failures are non-fatal: a failed analyst leaves the code checks standing, a failed System 1 call is answered by Claude. Timeouts are recorded and shown</td><td>Technical page, failure handling</td><td>Met</td></tr>
-      <tr><td>Public GitHub repo that matches the app</td><td><b>Not met.</b> The repository is private. The app serves its own spec and both design documents, and the in-app agent diagram is generated from the same graph file the workflow uses. That shows the design; it is not a public repo</td><td>Spec, Design and Technical pages</td><td>Not met; an accepted risk</td></tr>
+      <tr><td>Public GitHub repo that matches the app</td><td>The repository is public. It holds the code that is deployed, the spec and both design documents, and the in-app agent diagram is generated from the same graph file the workflow uses</td><td><a href="https://github.com/shabbir-ssi/ssi-hackathon-2026">github.com/shabbir-ssi/ssi-hackathon-2026</a></td><td>Met</td></tr>
     </tbody>
   </table></div>
   <div class="tbl-wrap"><table>
@@ -450,7 +450,7 @@ footer{font-size:12.5px;color:var(--muted)}
     <tbody>
       <tr><td>Completeness, orchestration, handoffs</td><td>Three kinds of worker with distinct roles. Handovers are typed and checked: analyst to verifier, Skeptic against code's findings with confirm votes, Arbiter between the two keys, System 1 to Claude on low confidence, System 1 against the Reporter</td><td>Each handover is a row in the live view and the Agents panel</td></tr>
       <tr><td>Technical execution</td><td>One deployable app; a tested engine; build gates on type checks, lint, unit tests, duplicate code and deterministic evals; keys out of code; an outside model with a same-question fallback</td><td>Trust page eval results; the Technical page</td></tr>
-      <tr><td>Creativity and uniqueness</td><td>Two keys for every answer. A calibrated fast model routing work to a slow reasoner. Every AI statement shown with whether code backs it</td><td>The band chips and evidence marks on any result</td></tr>
+      <tr><td>Creativity and uniqueness</td><td>Two keys for every answer. A fast decision model whose probabilities route work to a slow reasoner. Every AI statement shown with whether code backs it</td><td>The band chips and evidence marks on any result</td></tr>
       <tr><td>Business value</td><td>Journal-entry tests auditors already run, sales order hygiene, and HR screens tied to named rules, with working shown. A few cents per file</td><td>Three samples; the "checks run" card; the method shown on each finding</td></tr>
       <tr><td>Presentation and live product</td><td>A one-minute path: open a sample, watch the steps, read the marked findings, ask a question and see two keys agree</td><td>The live site</td></tr>
     </tbody>
@@ -462,7 +462,7 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>Agents with distinct roles that hand off and check each other</td><td>The orchestration tables above; the roster in the Technical page</td></tr>
       <tr><td>Show each agent's steps</td><td>The live view and expandable activity, with badges, bands and escalations</td></tr>
       <tr><td>Solve a specific problem someone has</td><td>Three named jobs for four named roles, not "any spreadsheet"</td></tr>
-      <tr><td>Keep it live and save budget</td><td>One planned Sonnet call per audit; caps and a global stop; System 1 costs about a tenth of a cent per audit</td></tr>
+      <tr><td>Keep it live and save budget</td><td>One planned Sonnet call per audit; caps and a global stop; System 1 costs under a fifth of a cent per audit</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -478,11 +478,10 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>A second data processor</td><td>Column names, up to 5 masked sample values per column and question text go to TypeSafe as well as to Claude. The vendor states it does not train on customer data and publishes a data processing agreement; it offers zero retention to enterprise customers only, and its legal index names no hosting region or security certification</td><td>Masked columns send no sample values to Jev; special-category columns go to no model; named people are refused by code before any model call. Disclosed beside the upload box and on the Trust page</td></tr>
       <tr><td>A public demo</td><td>There is no sign-in. A result can be opened by anyone from Recent audits for 72 hours</td><td>Stated beside the upload box. All sample data is fictional</td></tr>
       <tr><td>The domain cannot be corrected by hand</td><td>If System 1 and the analyst both misread the file, the pack checks for the right domain do not run</td><td>The domain is shown with its reasons; every-file checks run regardless; checks that could not run are listed</td></tr>
-      <tr><td>The repository is private</td><td>The judging filter asks for a public repo</td><td>Accepted. The app serves its spec and these two documents</td></tr>
       <tr><td>The typed judge is tested on recorded replies</td><td>Its tests replay saved answers and do not call the live model</td><td>It shares one answer format with Jev, so a malformed reply is rejected and the item is handed off</td></tr>
       <tr><td>Test data is generated</td><td>The evals prove each rule on planted cases, not behaviour on every messy real export</td><td>Stated on the Trust page</td></tr>
       <tr><td>Speed under load</td><td>The analyst at high effort may take up to about 30 s, and the model gateway allows 60 requests a minute across all visitors</td><td>Waits and retries on a busy gateway; samples open with no model call</td></tr>
-      <tr><td>Cost and time figures on this page</td><td>They are estimates from recorded token counts and current prices</td><td>The app shows the measured cost, tokens and time of every run</td></tr>
+      <tr><td>Cost and time figures on this page</td><td>Audit totals are measured on the three samples on 28 November 2026; the time split between workers is an estimate</td><td>The app shows the measured cost, tokens and time of every run</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -491,7 +490,7 @@ footer{font-size:12.5px;color:var(--muted)}
   <div class="sec-head"><span class="eyebrow">Evidence</span><h2>Sources</h2>
     <p>Each source is tagged by kind. "Read" means fetched on 28 November 2026.</p></div>
   <ul class="src">
-    <li><span class="tag">this product</span> The spec served by the app; recorded sample runs for token counts, cost and time.</li>
+    <li><span class="tag">this product</span> The <a href="https://github.com/shabbir-ssi/ssi-hackathon-2026">public repository</a> and the spec served by the app; recorded sample runs for token counts, cost and time.</li>
     <li><span class="tag">vendor doc · read</span> TypeSafe: <a href="https://docs.typesafe.ai/concepts/system-one">System One</a>, <a href="https://docs.typesafe.ai/primitives.md">Questions</a>, <a href="https://docs.typesafe.ai/primitives/choice.md">Choice</a>, <a href="https://docs.typesafe.ai/primitives/noul.md">Noul</a>, <a href="https://docs.typesafe.ai/confidence.md">Confidence</a>, <a href="https://docs.typesafe.ai/model-jaggedness.md">Model jaggedness</a> (weak spots, in the vendor's words), <a href="https://docs.typesafe.ai/models.md">Models and price</a>, <a href="https://docs.typesafe.ai/legal.md">Legal</a>.</li>
     <li><span class="tag">vendor test · read</span> TypeSafe <a href="https://docs.typesafe.ai/cookbooks/sde_cascade.md">cascade cookbook</a>: a cheap model alone 92.6% correct; with Jev rule checks and 13.3% of tasks escalated, 96.5%; the strong model alone 98.1% at about four times the cascade's cost. 1,000 scheduling tasks, run by the vendor.</li>
     <li><span class="tag">independent · read</span> <a href="https://vals.ai/blogs/independent-evaluation-of-jev">Vals AI evaluation of Jev 1.13</a>, 6 October 2026.</li>
@@ -503,7 +502,7 @@ footer{font-size:12.5px;color:var(--muted)}
   </ul>
 </section>
 
-<footer>Two-Key Data Auditor · design · cost and time figures are estimates; the app shows measured figures for every run.</footer>
+<footer>Two-Key Data Auditor · design · audit totals measured on the three samples (28 November 2026), other figures marked as estimates; the app shows measured figures for every run.</footer>
 </div>
 
 </body></html>
