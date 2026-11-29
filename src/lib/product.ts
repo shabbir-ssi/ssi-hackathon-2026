@@ -35,7 +35,7 @@ export const KEY_POINTS = [
   {
     icon: "agents",
     title: `System 2 · ${CLAUDE_AGENT_COUNT} orchestrated Claude agents`,
-    text: "Haiku, Sonnet on escalation, via the Vercel AI SDK: they reason, write, challenge, back up Jev.",
+    text: "Sonnet analyst and Arbiter, Haiku elsewhere, on the Vercel AI SDK; they reason, back up Jev.",
   },
   {
     icon: "verify",
@@ -71,7 +71,7 @@ export const NAV_LINKS: readonly NavLink[] = [
   { label: "Spec File", href: "/spec", external: true },
 ];
 
-/** The binding spec, served by the app at /spec (formatted) and /spec/raw (Markdown) — the repo is private. */
+/** The binding spec, served by the app at /spec (formatted) and /spec/raw (Markdown), next to the code in the public repo. */
 export const SPEC_FILE = "docs/specs/SPEC-S-0001-two-key-app.md";
 
 /** Documents (the spec, the hosted artifacts) and outside sites open in a new tab; app pages open in place. */

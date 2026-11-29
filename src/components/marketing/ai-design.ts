@@ -17,7 +17,7 @@ export const AI_DESIGN = {
     },
     {
       title: `System 2: ${CLAUDE_AGENT_COUNT} Claude agents reason`,
-      text: "On Haiku, with Sonnet on escalation: the AI analyst, cube architect, three interpreters, Skeptic, Reporter and typed judge; in Ask the question guard, two keys, Arbiter and answer writer.",
+      text: "The AI analyst and the Arbiter run on Sonnet. The cube architect, three interpreters, Skeptic, Reporter and typed judge, and in Ask the question guard, two keys and answer writer, run on Haiku, with a Sonnet redo or tie-break when code rejects their work.",
     },
     {
       title: "Code verifies and computes",

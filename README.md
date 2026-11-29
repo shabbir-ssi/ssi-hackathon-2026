@@ -11,8 +11,9 @@ browser, and everything is deleted after 72 hours.
 | | |
 |---|---|
 | **Live** | [https://twokey-auditor.vercel.app/](https://twokey-auditor.vercel.app/): no sign-in; open a sample or upload a file |
+| **Repo** | [github.com/shabbir-ssi/ssi-hackathon-2026](https://github.com/shabbir-ssi/ssi-hackathon-2026) (public) |
 | **Spec** | [`docs/specs/SPEC-S-0001-two-key-app.md`](docs/specs/SPEC-S-0001-two-key-app.md) (also served by the app at `/spec`) |
-| **More docs** | [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Evals](docs/evals.md) · [Decisions](docs/decisions) · Design and Technical documents at `/artifacts/design.html` and `/artifacts/technical.html` |
+| **More docs** | [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Evals](docs/evals.md) · [Decisions](docs/decisions) · Design and Technical documents in [`docs/artifacts/`](docs/artifacts) (also served by the app at `/artifacts/design.html` and `/artifacts/technical.html`) |
 | **Stack** | Next.js 16 · React 19 · Tailwind 4 · TypeScript · Vercel AI SDK + Workflows · Supabase Postgres · LiteLLM (Claude Haiku and Sonnet) · TypeSafe Jev |
 
 ---
@@ -61,8 +62,8 @@ says is hidden, and nothing it says is shown without its mark.
 | **Ask in plain English** | Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons answered by two independent keys; an honest "not answerable from this file" or "did you mean…?" when that is the truth |
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
 | **Five result panels** | Audit, Data Analysis, Ask, Agents and Trust |
-| **Private by design** | Parsed in the browser, personal values masked before any model sees them, special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
-| **Cheap and capped** | About $0.08–0.09 per audit (measured on the three samples) and well under a cent per question, with real costs read from the AI gateway; pre-run samples and repeat questions cost nothing |
+| **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
+| **Cheap and capped** | About $0.06–0.09 per audit (measured on the three samples, 2026-11-28) and well under a cent per question (estimate), with real costs read from the AI gateway; pre-run samples and repeat questions within a deploy cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |
 
 The app's own pages explain more: **Scoring** (`/scoring`), **Why trust this** (`/trust`, every eval case and
@@ -96,8 +97,9 @@ flowchart LR
 5. **Code verifies** each AI claim it can, then the interpreters explain the verified findings, System 1 labels
    whether each flagged check's precondition applies, the Skeptic challenges what code found on its own, and
    code builds the analysis.
-6. **The reporter** writes the summary with `{{placeholders}}`; System 1 checks that each sentence follows from
-   code's facts, and code fills every number and withholds any it cannot trace.
+6. **The reporter** writes the summary with `{{placeholders}}`; code fills every number and withholds any it
+   cannot trace, then System 1 checks that each sentence follows from code's facts. A failure gets one Sonnet
+   rewrite; after that, code writes the summary from fixed sentences.
 
 ## How a result is marked
 
@@ -148,7 +150,8 @@ every check it can**.
 
 ## Flow charts
 
-Agents are rounded (`fast` = Claude Haiku, `strong` = Claude Sonnet); code steps are square. Both charts are
+Agents are rounded (`fast` = Claude Haiku, `strong` = Claude Sonnet); System 1 is a hexagon; code steps are
+square. Both charts are
 generated from `src/server/workflows/graph.ts`, the same source as the in-app Agents panel, and a unit test
 fails if they drift.
 
@@ -236,7 +239,7 @@ checks it before the next step.
 | Reporter | Audit | fast, one Sonnet redo | Writes the summary with `{{placeholders}}` for every number | Grounding: an untraced number blocks the text; a code-written summary is the fallback |
 | Typed judge | Audit and Ask | fast | Answers System 1's typed questions when Jev is unsure or unavailable | The same schema and band function as Jev |
 | Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen and value linker run first |
-| Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics | Executed by code; compared with key 2 |
+| Key 1: metric plan | Ask | fast | A metric plan over the cube and pack metrics, or a rule plan naming a pack check whose flagged records code lists | Executed by code; compared with key 2 |
 | Key 2: SQL | Ask | fast | One SQLite `SELECT`, without seeing key 1 | SQL parser and sandbox (no personal columns, 2 s kill) |
 | Arbiter | Ask | strong | Runs only when the keys disagree | Must pick a verified result or ask you |
 | Answer writer | Ask | fast | Puts the verified result into a sentence | Grounding check |
@@ -267,7 +270,7 @@ columns are missing is listed as not run, with the column it needs.
 | Files | CSV only: workbooks, JSON, XML and anything else refused, even when renamed to `.csv` (contents checked); size, row and column caps; parsed in the browser, never stored; the server refuses any non-CSV dataset |
 | Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings, and System 1 withholds a suspect column's samples; code screen on every question, then System 1's router and the question guard |
 | SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy without personal columns, killed after 2 seconds |
-| Personal data | Masked before any model sees it; special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
+| Personal data | People's names, emails, phones, card numbers and IBANs masked before any model sees them (customer, account and product names stay readable); special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
 | Outside processors | Column names and a few masked sample values go to Claude (through the gateway) and to TypeSafe's Jev; rows stay on the server |
 | Secrets | Read only through `env()` on the server; nothing secret uses `NEXT_PUBLIC_`; CI fails on committed keys |
 | Spend | No sign-in; caps of **$1.00 per audit** and **$0.60 per question** (ceilings: real costs are cents), a global stop, a separate System 1 stop, 5 audits and 30 questions a day per visitor |
@@ -302,6 +305,7 @@ bun run dev                     # http://localhost:3000
 | `SYSTEM1_MODE` | `on` (default) or `off`, the kill switch that sends every typed question to Claude |
 | `JEV_MODEL` | The pinned Jev model, `jev-1.14.0` |
 | `TEST_DATABASE_URL` | Tests only: a local Postgres, never the real database |
+| `VERCEL_GIT_COMMIT_SHA` | Set by Vercel, not by you (`local` when unset); scopes the answer cache to the deployed commit |
 
 There is no sign-in: anyone can upload and ask, within the quotas and spend caps. The three samples open without
 any model call, so you can look around before configuring the AI.
@@ -357,9 +361,9 @@ src/
 evals/            eval suites, fixtures, generators, recorded-model harness, sample builder
 samples/          three pre-run samples and the script that generates their fictional data
 tests/e2e/        Playwright
-docs/             spec, architecture, security, evals, decisions (ADRs)
+docs/             spec, architecture, security, evals, decisions (ADRs), artifacts (Design and Technical documents)
 drizzle/          database migrations
-public/artifacts/ the Design and Technical documents
+public/artifacts/ the Design and Technical documents as served by the app (identical to docs/artifacts/)
 ```
 
 ## Data credits

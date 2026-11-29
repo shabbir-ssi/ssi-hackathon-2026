@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { parseSpec, type SpecBlock } from "@/lib/spec-doc";
 import { readSpec } from "@/server/spec";
 
-/** The binding spec, served by the app because the repo is private. Shown as written; headings are linkable. */
+/** The binding spec, served by the app so it can be read next to the live product. Shown as written; headings are linkable. */
 export const metadata: Metadata = { title: "Spec" };
 
 const HEADING_CLASS = {
