@@ -270,16 +270,16 @@ describe("who did each step (T-58, AC-58)", () => {
       job: "column",
       judgements: [{ band: "act", source: "jev", probability: 0.91 }],
     });
-    expect(feedItem(judged)).toMatchObject({ who: "system1", text: "System 1 · Column · act" });
+    expect(feedItem(judged)).toMatchObject({ who: "system1", text: "Jev · column reading · act" });
     const byClaude = ev("system1.judged", "system1:domain", {
       job: "domain",
       judgements: [{ band: "review", source: "claude" }],
     });
-    expect(feedItem(byClaude)?.text).toBe("System 1 · Domain · review · answered by Claude");
+    expect(feedItem(byClaude)?.text).toBe("Jev · domain pick · review · answered by Claude");
     const fallback = ev("system1.fallback", "system1:route", { job: "route", trigger: "timeout" });
     expect(feedItem(fallback)).toMatchObject({
       who: "system1",
-      text: "System 1 · Route · answered by Claude (timeout)",
+      text: "Jev · question route · Jev timed out, so Claude answers",
     });
   });
 

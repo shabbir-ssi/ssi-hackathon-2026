@@ -20,15 +20,34 @@ export const retentionText = `${PRODUCT.retentionHours} hours`;
 /** The disclosure line beside the upload box, worded as spec §5.6 gives it (AC-60). */
 export const DISCLOSURE = `To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for ${retentionText}, so do not upload confidential files.`;
 
-/** The home page's key points, under the upload card: one claim each, at most 8 words, all true in the code. */
+/**
+ * The home page's key points, under the upload card: the System 1 → System 2 → code → two keys flow, one short
+ * step each, all true in the code. `KEY_FACTS` is the one line under them.
+ */
 export const KEY_POINTS = [
-  { icon: "agents", text: "11 AI agents on Vercel AI SDK" },
-  { icon: "standards", text: "Industry standards: Kimball, NIST, ISO 30414, OWASP" },
-  { icon: "reasoning", text: "AI agents reason; tested code computes every figure" },
-  { icon: "verify", text: "Four-eyes verification: answers independently cross-checked" },
-  { icon: "privacy", text: "Personal data masked; secrets stay server-side" },
-  { icon: "value", text: "Audit-ready findings in minutes, for cents" },
+  {
+    icon: "system1",
+    title: "System 1 · Jev",
+    text: "A fast typed model makes 6 kinds of quick decisions, each with a confidence band.",
+  },
+  {
+    icon: "agents",
+    title: "System 2 · 13 Claude agents",
+    text: "Haiku, Sonnet on escalation: they reason, write and challenge, and answer whenever Jev is unsure.",
+  },
+  {
+    icon: "verify",
+    title: "Code verifies",
+    text: "Tested code checks every AI result and computes every number.",
+  },
+  {
+    icon: "keys",
+    title: "Two keys on Ask",
+    text: "A metric plan and a SQL query must agree before an answer is verified.",
+  },
 ] as const;
+
+export const KEY_FACTS = "Kimball, NIST, ISO 30414, OWASP · personal data masked · minutes, for cents";
 
 /** One main-nav entry: an app route, or a separate document (a write-up) that opens in a new tab. */
 export interface NavLink {

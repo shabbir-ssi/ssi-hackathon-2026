@@ -94,7 +94,7 @@ const system1Step = (row: S1StepRow): StepRow => ({
   tokensOut: 0,
   costUsd: row.costUsd,
   ms: row.ms,
-  type: "system1.judged",
+  type: row.type,
   ok: true,
   ...system1Facts(row.data),
 });

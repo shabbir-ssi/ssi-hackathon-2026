@@ -3,6 +3,7 @@ import { BAND_LABEL, escalated, stepOfEvent, system1Facts, whoOfEvent, type Who 
 import { failureText } from "./failure-text";
 import { failedShort, modelName, TIER_MODEL, type FeedDetail } from "./feed-detail";
 import { STAGES, type LiveEvent, type LiveState, type Stage } from "./live-state";
+import { stepName, triggerText } from "./step-names";
 import { seconds, usd } from "./types";
 
 export { modelName };
@@ -41,7 +42,6 @@ const humanize = (id: string) => {
   const words = id.replaceAll("_", " ").trim();
   return words ? `${words[0]?.toUpperCase()}${words.slice(1)}` : "a check";
 };
-const stageLabel = (id: string) => STAGES.find((s) => s.id === id)?.label ?? humanize(id);
 const titleOf = (data: Record<string, unknown>) =>
   str(data.title) || humanize(str(data.tool) || str(data.kind));
 
@@ -57,7 +57,7 @@ function usageParts(e: LiveEvent): string[] {
 }
 
 function callLine(e: LiveEvent): Line {
-  const who = stageLabel(e.emittedBy);
+  const who = stepName(e.emittedBy);
   const parts = [who, ...usageParts(e)].join(" · ");
   if (e.data.ok === false) {
     const attempt = typeof e.data.attempt === "number" ? { attempt: e.data.attempt } : {};
@@ -73,19 +73,18 @@ function callLine(e: LiveEvent): Line {
 
 /** A System 1 judgement: its job, band, and whether Claude answered the typed question instead of Jev. */
 function system1Line(e: LiveEvent): Line {
-  const job = humanize(str(e.data.job) || e.emittedBy.replace(/^system1:?/, "") || "typed question");
-  if (e.type === "system1.fallback")
-    return {
-      icon: "flag",
-      tone: "warn",
-      text: `System 1 · ${job} · answered by Claude${str(e.data.trigger) ? ` (${str(e.data.trigger)})` : ""}`,
-    };
-  const { band, byClaude } = system1Facts(e.data);
+  const job = str(e.data.job) || e.emittedBy.replace(/^system1:?/, "");
+  const { band, byClaude, subject, trigger } = system1Facts(e.data);
+  const name = stepName(job ? `system1:${job}` : "system1", subject);
+  if (e.type === "system1.fallback") {
+    const why = triggerText(trigger);
+    return { icon: "flag", tone: "warn", text: `${name} · ${why ? `${why}, so ` : ""}Claude answers` };
+  }
   const bandText = band ? ` · ${BAND_LABEL[band] ?? band}` : "";
   return {
     icon: "data",
     tone: "neutral",
-    text: `System 1 · ${job}${bandText}${byClaude ? " · answered by Claude" : ""}`,
+    text: `${name}${bandText}${byClaude ? " · answered by Claude" : ""}`,
   };
 }
 

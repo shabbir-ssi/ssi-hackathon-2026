@@ -80,7 +80,7 @@ export function AuditFlowStep({ node, index, reduce, describedBy, onOpen, onClos
           <span className="truncate">{node.fact}</span>
         </span>
         <span className="sr-only">
-          , {node.kind === "agent" ? "AI agent" : "tested code"}
+          , {node.kind === "agent" ? "AI agent" : node.kind === "system1" ? "System 1 (Jev)" : "tested code"}
           {node.state === "ok" ? "" : `, ${node.state}`}
         </span>
       </button>

@@ -21,6 +21,10 @@ export interface StepRow {
   /** System 1 steps only: the band of the judgement used, and whether Claude answered instead of Jev. */
   band?: string;
   byClaude?: boolean;
+  /** System 1 steps: the request's subject (a column id for column readings). */
+  subject?: string;
+  /** System 1 fallback rows: why Claude answered instead of Jev. */
+  trigger?: string;
 }
 
 export interface EvalSummary {
@@ -46,5 +50,9 @@ export interface ResultData {
   evals: EvalSummary[];
 }
 
-export const usd = (n: number) => (n < 1 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`);
+/** Dollars: 4 places under $1, 2 above; a cost too small for 4 places reads "< $0.0001", never "$0.0000". */
+export const usd = (n: number) => {
+  if (n > 0 && n < 0.0001) return "< $0.0001";
+  return n < 1 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`;
+};
 export const seconds = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
