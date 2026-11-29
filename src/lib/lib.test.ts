@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { env } from "./env";
-import { AppError, BudgetError, ConfigError, errorBody, errorResponse, MissingColumnsError } from "./errors";
+import { BudgetError, ConfigError, errorBody, errorResponse } from "./errors";
 import { formatBytes, formatDuration, formatNumber, formatPercent, formatUsd } from "./format";
 import { canonicalJson, sha256Hex, stableHash } from "./ids";
 
@@ -15,13 +15,6 @@ describe("errors", () => {
     const response = errorResponse(new Error("db password is hunter2"));
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toContain("hunter2");
-  });
-
-  it("names missing columns", () => {
-    const error = new MissingColumnsError(["debit", "credit"]);
-    expect(error).toBeInstanceOf(AppError);
-    expect(error.message).toContain("debit, credit");
-    expect(error.status).toBe(422);
   });
 });
 

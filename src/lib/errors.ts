@@ -7,7 +7,6 @@ const ERRORS = {
   not_found: 404,
   too_large: 413,
   refused: 422,
-  missing_columns: 422,
   quota: 429,
   internal: 500,
   config: 500,
@@ -67,14 +66,6 @@ export class TooLargeError extends AppError {
 export class RefusedError extends AppError {
   constructor(message: string, details?: Record<string, unknown>) {
     super("refused", message, details);
-  }
-}
-
-export class MissingColumnsError extends AppError {
-  constructor(readonly missing: string[]) {
-    super("missing_columns", `This file is missing columns the pack needs: ${missing.join(", ")}.`, {
-      missing,
-    });
   }
 }
 

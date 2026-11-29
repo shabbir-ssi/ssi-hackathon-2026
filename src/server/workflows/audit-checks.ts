@@ -119,7 +119,10 @@ export async function finishChecks(
   const notRun: NotRun[] = [
     ...base.plan.notRun,
     ...outcome.notRun,
-    ...run.notRun.map((n) => ({ title: n.title, reason: `needs a column for: ${n.missing.join(", ")}` })),
+    ...run.notRun.map((n) => ({
+      title: n.title,
+      reason: n.reason ?? `needs a column for: ${n.missing.join(", ")}`,
+    })),
   ];
   const judged = new Map(calls.map((c) => [c.id, forCoverage(c, outputs.get(c.id) ?? notApplicable(""))]));
   return {

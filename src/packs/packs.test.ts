@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MissingColumnsError } from "@/lib/errors";
 import { table } from "@/engine/cube/fixtures";
 import { parseFile } from "@/engine/parse";
 import { headcountSnapshot, monthEnds } from "./hr/headcount";
-import { getPack, mapRoles, missingRoles, PACK_IDS, PACKS, packSignal, runPack } from "./index";
+import { getPack, mapRoles, PACK_IDS, PACKS, packSignal, runPackAvailable } from "./index";
 import { snakeCase } from "./roles";
 
 const FIXTURES = join(process.cwd(), "evals", "fixtures", "domains");
@@ -18,26 +17,58 @@ describe("pack registry", () => {
     expect(() => getPack("crypto")).toThrow(/pack crypto/);
   });
 
-  it("gives every pack five suggested questions and a formula for every metric", () => {
-    for (const pack of PACKS.values()) {
-      expect(pack.questions).toHaveLength(5);
+  it("gives every metric a formula", () => {
+    for (const pack of PACKS.values())
       for (const metric of pack.metrics) expect(metric.formula.length).toBeGreaterThan(3);
-    }
   });
 });
 
 describe("running a pack", () => {
-  it("refuses a table missing required columns and names them (AC-21)", () => {
+  it("never refuses a table for missing columns: each check and metric it cannot run is listed with its needs", () => {
     const t = table("misc", ["name", "colour"], [["a", "red"]]);
-    const run = () =>
-      runPack(getPack("sales-orders"), { sha256: "x", format: "csv", tables: [t] }, "misc", "2026-11-27");
-    expect(run).toThrow(MissingColumnsError);
-    expect(run).toThrow(/Order number, Customer, Order date, Revenue/);
+    const run = runPackAvailable(
+      getPack("sales-orders"),
+      { sha256: "x", format: "csv", tables: [t] },
+      "misc",
+      "2026-11-27",
+    );
+    const pack = getPack("sales-orders");
+    expect(run.checks).toEqual([]);
+    expect(run.metrics).toEqual([]);
+    expect(run.notRun.map((n) => n.title)).toEqual([
+      ...pack.checks.map((c) => c.title),
+      ...pack.metrics.map((m) => m.label),
+    ]);
+    expect(run.notRun.every((n) => n.missing.length > 0)).toBe(true);
+  });
+
+  it("runs each metric whose own columns are present, even when other roles of the pack are absent", () => {
+    const t = table(
+      "deals",
+      ["orderID", "Discount", "Revenue"],
+      [
+        ["A-1", 5, 100],
+        ["A-2", 0, 250],
+      ],
+    );
+    const run = runPackAvailable(
+      getPack("sales-orders"),
+      { sha256: "x", format: "csv", tables: [t] },
+      "deals",
+      "2026-11-27",
+    );
+    expect(run.metrics.map((m) => [m.id, m.value])).toEqual([
+      ["revenue", 350],
+      ["orders", 2],
+      ["aov", 175],
+    ]);
+    expect(run.checks.map((c) => c.title)).toEqual(["Discount outliers"]);
+    expect(run.notRun.map((n) => n.title)).toContain("Month-on-month growth");
   });
 
   it("runs the generic pack on any table", () => {
     const t = table("misc", ["name", "colour"], [["a", "red"]]);
-    const result = runPack(
+    const result = runPackAvailable(
       getPack("generic"),
       { sha256: "x", format: "csv", tables: [t] },
       "misc",
@@ -55,7 +86,7 @@ describe("running a pack", () => {
       ...dataset,
       tables: dataset.tables.map((t) => ({ ...t, columns: t.columns.filter((c) => c.id !== "discount") })),
     };
-    const result = runPack(getPack("sales-orders"), trimmed, "orders", "2026-06-30");
+    const result = runPackAvailable(getPack("sales-orders"), trimmed, "orders", "2026-06-30");
     expect(result.notRun.map((n) => n.title)).toContain("Discount outliers");
   });
 });
@@ -80,7 +111,9 @@ describe("camelCase headers", () => {
     if (!t) throw new Error("no table");
     const ranked = [...PACKS.values()].sort((a, b) => packSignal(b, t) - packSignal(a, t));
     expect(ranked[0]?.id).toBe("sales-orders");
-    expect(missingRoles(getPack("sales-orders"), mapRoles(getPack("sales-orders").roles, t))).toEqual([]);
+    expect(Object.keys(mapRoles(getPack("sales-orders").roles, t))).toEqual(
+      expect.arrayContaining(["order", "customer", "order_date", "amount"]),
+    );
   });
 });
 

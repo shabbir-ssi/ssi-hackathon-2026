@@ -15,6 +15,7 @@ export interface Role {
   /** Matched against column ids and headers. */
   names: RegExp;
   type?: PhysicalType | PhysicalType[];
+  /** A core role: it weighs double in the detection signal (`packSignal`). It never gates a run. */
   required?: boolean;
 }
 
@@ -32,7 +33,7 @@ export interface PackContext {
 export interface PackCheck {
   title: string;
   tool: ToolName;
-  /** Roles that must be mapped for the check to run; otherwise it is reported as not run. */
+  /** The roles this check reads: it runs when they are mapped, otherwise it is reported as not run. */
   needs: string[];
   args: (c: PackContext) => Record<string, unknown>;
 }
@@ -44,6 +45,7 @@ export interface PackMetric {
   label: string;
   /** The fixed formula in words, shown on every answer that uses it. */
   formula: string;
+  /** Every role `compute` reads: the metric runs when they are mapped, otherwise it is listed as not run. */
   needs: string[];
   compute: (c: PackContext) => MetricValue;
 }
@@ -55,6 +57,4 @@ export interface Pack {
   roles: Role[];
   checks: PackCheck[];
   metrics: PackMetric[];
-  /** Five suggested questions shown under the Ask box. */
-  questions: string[];
 }

@@ -16,6 +16,6 @@ export function getPack(id: string): Pack {
   return pack;
 }
 
-export { packSignal, mapRoles, missingRoles } from "./roles";
-export { runPack, runPackAvailable, runPackWith, type PackRun } from "./run";
+export { packSignal, mapRoles } from "./roles";
+export { runPackAvailable, runPackWith, type PackRun } from "./run";
 export { PACK_IDS, type Pack, type PackId } from "./types";

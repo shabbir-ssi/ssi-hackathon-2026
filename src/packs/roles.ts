@@ -53,12 +53,7 @@ export function withReadings(roles: readonly Role[], table: Table, map: Mapping,
   return out;
 }
 
-/** Required roles with no matching column, by label: the reason a pack is refused (AC-21). */
-export function missingRoles(pack: Pack, map: Mapping): string[] {
-  return pack.roles.filter((r) => r.required && !map[r.id]).map((r) => r.label);
-}
-
-/** Share of a pack's roles the table fills (required roles count double): a detection signal, not a verdict. */
+/** Share of a pack's roles the table fills (core roles count double): a detection signal, not a verdict. */
 export function packSignal(pack: Pack, table: Table): number {
   if (pack.roles.length === 0) return 0;
   const map = mapRoles(pack.roles, table);

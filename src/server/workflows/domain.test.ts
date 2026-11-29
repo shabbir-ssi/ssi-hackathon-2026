@@ -19,7 +19,7 @@ const designs = (turns: { system: string }[]) =>
   turns.filter((t) => t.system.includes("Design a data cube")).length;
 
 describe("the domain in an audit", () => {
-  it("runs the analyst's pack when it differs from the first pick, even with required columns missing", async () => {
+  it("runs the analyst's pack when it differs from the first pick, with no column requirements", async () => {
     const script = { pack: "sales-orders", confidence: 0.95, verdict: "hr", cube: SALES_CUBE };
     const { result, turns } = await auditRecorded(await ordersFile(), auditReplies(script));
     expect(result.domainVerdict).toEqual({
@@ -30,7 +30,7 @@ describe("the domain in an audit", () => {
       source: "ai",
     });
     expect(result.domain).toMatchObject({ pack: "hr", label: "HR", suggested: "sales-orders" });
-    expect(result.domain.missing).toEqual(["Employee ID", "Hire date"]);
+    expect(result.domain).not.toHaveProperty("missing");
     // The HR pack's checks and metrics have no columns here: each is listed as not run, none is computed.
     expect(result.metrics).toEqual([]);
     expect(result.coverage?.notRun).toContainEqual({
@@ -54,7 +54,7 @@ describe("the domain in an audit", () => {
   it("runs a generic verdict with no pack, shown as Other data: basic checks, even after a Generic first pick", async () => {
     const script = { pack: "generic", confidence: 0.95, verdict: "generic", cube: SALES_CUBE };
     const { result, turns } = await auditRecorded(await ordersFile(), auditReplies(script));
-    expect(result.domain).toMatchObject({ pack: "generic", label: "Other data: basic checks", missing: [] });
+    expect(result.domain).toMatchObject({ pack: "generic", label: "Other data: basic checks" });
     expect(result.domainVerdict).toMatchObject({ pack: "generic", source: "ai" });
     // The every-file checks still ran; the analyst and the later agents were not skipped.
     expect(result.coverage?.flagged).toBeGreaterThan(0);
@@ -83,27 +83,28 @@ describe("domain verdict", () => {
       corrected: false,
       source: "ai",
     });
-    expect(decisionOf(verdict, first, orders)).toEqual({
+    expect(decisionOf(verdict, first)).toEqual({
       pack: "sales-orders",
       suggested: "sales-orders",
       confidence: 0.91,
       reasons: ["order_no and customer columns"],
-      missing: [],
     });
   });
 
   it("never lowers the analyst's domain to generic for low confidence", () => {
     const first = { pack: "sales-orders" as const, confidence: 0.2, reasons: [] };
     const verdict = aiVerdict(first, { pack: "sales-orders", reasons: ["customer"] });
-    expect(decisionOf(verdict, first, orders)).toMatchObject({ pack: "sales-orders", confidence: 0.2 });
+    expect(decisionOf(verdict, first)).toMatchObject({ pack: "sales-orders", confidence: 0.2 });
   });
 
   it("never lowers it for a missing column: the pack runs and its checks are listed as not run", () => {
     const first = { pack: "hr" as const, confidence: 0.9, reasons: [] };
     const verdict = aiVerdict(first, { pack: "hr", reasons: ["it lists people"] });
-    expect(decisionOf(verdict, first, orders)).toMatchObject({
+    expect(decisionOf(verdict, first)).toEqual({
       pack: "hr",
-      missing: ["Employee ID", "Hire date"],
+      suggested: "hr",
+      confidence: 0.9,
+      reasons: ["it lists people"],
     });
     const run = runPackAvailable(getPack("hr"), dataset, "orders", "2026-11-28");
     expect(run.pack).toBe("hr");
@@ -127,7 +128,7 @@ describe("domain verdict", () => {
       source: "ai",
     });
     expect(verdict.reasons).toEqual(["a", "b", "c"]);
-    expect(decisionOf(verdict, first, orders)).toMatchObject({ pack: "sales-orders", suggested: "generic" });
+    expect(decisionOf(verdict, first)).toMatchObject({ pack: "sales-orders", suggested: "generic" });
   });
 
   it("centres the audit on the largest table", () => {
