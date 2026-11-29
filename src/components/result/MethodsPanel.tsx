@@ -4,6 +4,7 @@ import type { ToolName } from "@/engine/tools/types";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
 import type { AuditResult } from "@/server/workflows/audit";
+import { Tip } from "./Tip";
 
 /** Formulas & methods: the pack's fixed metric formulas with values, and every check with its rule. */
 const valueText = (v: AuditResult["metrics"][number]["value"]) =>
@@ -19,7 +20,7 @@ const valueText = (v: AuditResult["metrics"][number]["value"]) =>
 /** Every planned call counted per tool. Results stored before `byTool` list each call below instead. */
 function ToolTotals({ totals }: { totals: NonNullable<AuditResult["plan"]["byTool"]> }) {
   return (
-    <Card title="Checks by tool">
+    <Card title="Checks by tool" tip={<Tip id="checksByTool" />}>
       <Table
         caption="Checks by tool"
         columns={[
@@ -39,7 +40,7 @@ export function MethodsPanel({ audit }: { audit: AuditResult }) {
   const tools = [...new Set([...(byTool ?? []), ...calls].map((c) => c.tool))] as ToolName[];
   return (
     <div className="space-y-4">
-      <Card title={`${audit.domain.label} metrics`}>
+      <Card title={`${audit.domain.label} metrics`} tip={<Tip id="packMetrics" />}>
         <Table
           caption="Pack metrics"
           columns={[
@@ -52,7 +53,10 @@ export function MethodsPanel({ audit }: { audit: AuditResult }) {
         />
       </Card>
       {byTool ? <ToolTotals totals={byTool} /> : null}
-      <Card title={byTool ? "Checks that flagged, did not apply, or belong to the pack" : "Checks that ran"}>
+      <Card
+        title={byTool ? "Checks that flagged, did not apply, or belong to the pack" : "Checks that ran"}
+        tip={<Tip id="checksList" />}
+      >
         <Table
           caption="Checks"
           columns={[
@@ -67,7 +71,7 @@ export function MethodsPanel({ audit }: { audit: AuditResult }) {
           }))}
         />
       </Card>
-      <Card title="Rules and thresholds">
+      <Card title="Rules and thresholds" tip={<Tip id="rules" />}>
         <ul className="space-y-1.5 text-sm">
           {tools.map((t) => (
             <li key={t}>

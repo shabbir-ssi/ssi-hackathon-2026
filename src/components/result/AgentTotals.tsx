@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
 import { Stat } from "@/components/ui/Stat";
 import { callCounts, costByAgent } from "./step-groups";
+import { Tip } from "./Tip";
 import { usd, type StepRow } from "./types";
 
 /**
@@ -15,7 +16,7 @@ function CostBars({ calls }: { calls: StepRow[] }) {
   const max = Math.max(...rows.map((r) => r.value), 0);
   if (rows.length === 0) return null;
   return (
-    <Card title="Cost by agent">
+    <Card title="Cost by agent" tip={<Tip id="costByAgent" />}>
       <ul aria-label="Cost by agent in US dollars" className="space-y-1 text-xs">
         {rows.map((r) => (
           <li
@@ -44,11 +45,16 @@ export function AgentTotals({ calls, costUsd }: { calls: StepRow[]; costUsd: num
   return (
     <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <Stat label="Claude calls" value={n(counts.claude)} />
-        <Stat label="Jev requests" value={n(counts.jev)} hint={`Jev cost ${usd(counts.jevCostUsd)}`} />
-        <Stat label="Input tokens" value={n(tokensIn)} />
-        <Stat label="Output tokens" value={n(tokensOut)} />
-        <Stat label="Cost of this audit" value={usd(costUsd)} hint="cap $1.00" />
+        <Stat label="Claude calls" value={n(counts.claude)} tip={<Tip id="claudeCalls" />} />
+        <Stat
+          label="Jev requests"
+          value={n(counts.jev)}
+          hint={`Jev cost ${usd(counts.jevCostUsd)}`}
+          tip={<Tip id="jevRequests" />}
+        />
+        <Stat label="Input tokens" value={n(tokensIn)} tip={<Tip id="inputTokens" />} />
+        <Stat label="Output tokens" value={n(tokensOut)} tip={<Tip id="outputTokens" />} />
+        <Stat label="Cost of this audit" value={usd(costUsd)} hint="cap $1.00" tip={<Tip id="auditCost" />} />
       </div>
       <CostBars calls={calls} />
     </>

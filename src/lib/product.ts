@@ -1,3 +1,5 @@
+import { CLAUDE_AGENT_COUNT } from "@/server/workflows/graph";
+
 /** Product facts shown across the app, defined once. */
 export const PRODUCT = {
   name: "Two-Key Data Auditor",
@@ -22,7 +24,7 @@ export const DISCLOSURE = `To read your file, column names and a few masked samp
 
 /**
  * The home page's key points, under the upload card: the System 1 → System 2 → code → two keys flow, one short
- * step each, all true in the code. `KEY_FACTS` is the one line under them.
+ * card each (no step numbers), all true in the code; the agent count comes from the graph. `KEY_FACTS` is the one line under them.
  */
 export const KEY_POINTS = [
   {
@@ -32,8 +34,8 @@ export const KEY_POINTS = [
   },
   {
     icon: "agents",
-    title: "System 2 · 13 Claude agents",
-    text: "Haiku, Sonnet on escalation: they reason, write and challenge, and answer whenever Jev is unsure.",
+    title: `System 2 · ${CLAUDE_AGENT_COUNT} orchestrated Claude agents`,
+    text: "Haiku, Sonnet on escalation, via the Vercel AI SDK: they reason, write, challenge, back up Jev.",
   },
   {
     icon: "verify",
@@ -47,7 +49,8 @@ export const KEY_POINTS = [
   },
 ] as const;
 
-export const KEY_FACTS = "Kimball, NIST, ISO 30414, OWASP · personal data masked · minutes, for cents";
+export const KEY_FACTS =
+  "Kimball, NIST, ISO 30414, OWASP · personal data masked; secrets stay server-side · minutes, for cents";
 
 /** One main-nav entry: an app route, or a separate document (a write-up) that opens in a new tab. */
 export interface NavLink {

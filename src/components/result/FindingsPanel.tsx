@@ -6,6 +6,7 @@ import { AiReading } from "./AiReading";
 import { ChecksRunCard } from "./ChecksRunCard";
 import { loweredReason, rejectedReason, skepticLine } from "./skeptic-view";
 import { findingSections } from "./summary-data";
+import { Tip } from "./Tip";
 import type { StepRow } from "./types";
 
 /**
@@ -138,10 +139,17 @@ export function FindingsPanel({ audit, steps, exportHref }: Props) {
       </div>
       <AiReading audit={audit} findings={ai} />
       <section aria-labelledby="verified-title" className="space-y-2">
-        <h3 id="verified-title" className="font-heading text-base font-semibold">
-          Verified findings
-        </h3>
-        {skeptic ? <p className="text-xs text-muted">{skeptic}</p> : null}
+        <div className="flex items-center gap-1.5">
+          <h3 id="verified-title" className="font-heading text-base font-semibold">
+            Verified findings
+          </h3>
+          <Tip id="verifiedFindings" />
+        </div>
+        {skeptic ? (
+          <p className="text-xs text-muted">
+            {skeptic} <Tip id="skepticVotes" />
+          </p>
+        ) : null}
         {verified.length === 0 ? (
           <p className="rounded-md bg-accent-soft p-3 text-sm text-accent">
             Code found no problems in this file.
@@ -157,7 +165,7 @@ export function FindingsPanel({ audit, steps, exportHref }: Props) {
       {rejected.length > 0 ? (
         <details className="rounded-md border border-line p-3">
           <summary className="cursor-pointer text-sm font-medium">
-            Rejected findings ({rejected.length})
+            Rejected findings ({rejected.length}) <Tip id="rejectedFindings" />
           </summary>
           <ul className="mt-3 space-y-2">
             {rejected.map((f) => (

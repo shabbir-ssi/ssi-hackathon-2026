@@ -114,6 +114,18 @@ h3 {
   }
 }
 
+/* Tooltip bubble: a short fade with a 2 px drift; InfoTip leaves the class off under reduced motion. */
+.tip-in {
+  animation: tip-in 0.14s var(--ease-out-quint) both;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
 /* Loading placeholder: a sunken block with a soft sweep of light across it. */
 .skeleton {
   position: relative;

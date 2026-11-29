@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { DetailRow } from "./DetailRow";
+import { Tip } from "./Tip";
 import { clock, type FeedIcon, type FeedItem, type FeedTone } from "./live-feed";
 
 /**
@@ -91,7 +92,10 @@ export function LiveFeed({ items, startMs, reduce }: Props) {
   return (
     <section aria-label="Activity" className="flex min-w-0 flex-col">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-xs font-medium text-fg">Activity</h3>
+        <span className="flex items-center gap-1">
+          <h3 className="text-xs font-medium text-fg">Activity</h3>
+          <Tip id="liveActivity" />
+        </span>
         <span className="tabular text-[11px] text-muted">
           {items.length} events · newest first · open a row for detail
         </span>

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Badge";
 import { BAND_HELP, BAND_LABEL } from "./badges";
+import { Tip } from "./Tip";
 
 /**
  * System 1's band chip (spec §5.3 "Band chip", §5.10.5) with its meaning as a tooltip, and the one-line legend
@@ -31,6 +32,9 @@ export function BandLegend() {
           <BandChip band={b} /> {BAND_HELP[b]}
         </li>
       ))}
+      <li className="flex items-center">
+        <Tip id="bandLegend" />
+      </li>
     </ul>
   );
 }

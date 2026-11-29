@@ -4,6 +4,7 @@ import { Badge, type Tone } from "@/components/ui/Badge";
 import { Table } from "@/components/ui/Table";
 import type { Cell } from "@/engine/dataset/types";
 import type { AnswerResponse } from "@/server/workflows/ask-context";
+import { Tip } from "@/components/result/Tip";
 import { routeLabel, verdictLabel } from "./verdict";
 
 /** One answer with its proof: verdict, result, both keys side by side, and the working in the footer. */
@@ -48,7 +49,7 @@ function Keys({ answer }: { answer: AnswerResponse }) {
         <code className="block font-mono text-xs break-words">{sql ?? "—"}</code>
       </div>
       <p className="text-xs text-muted sm:col-span-2">
-        {agree ? `The keys agree: ${detail}.` : `The keys differ: ${detail}.`}
+        <Tip id="bothKeys" /> {agree ? `The keys agree: ${detail}.` : `The keys differ: ${detail}.`}
       </p>
     </div>
   );
@@ -72,7 +73,11 @@ function decisionText(answer: AnswerResponse): string | null {
 
 function Decision({ answer }: { answer: AnswerResponse }) {
   const text = decisionText(answer);
-  return text ? <p className="text-xs text-muted">{text}</p> : null;
+  return text ? (
+    <p className="text-xs text-muted">
+      <Tip id="answerDecision" /> {text}
+    </p>
+  ) : null;
 }
 
 function ResultRows({ result }: { result: AnswerResponse["result"] }) {
@@ -110,7 +115,8 @@ function Details({ answer }: { answer: AnswerResponse }) {
 
 function Working({ answer }: { answer: AnswerResponse }) {
   return (
-    <footer className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+      <Tip id="askWorking" />
       {answer.formula ? (
         <span>
           Formula: <span className="font-mono">{answer.formula}</span>
@@ -131,9 +137,12 @@ export function AnswerCard({ answer }: { answer: AnswerResponse }) {
     <article className="space-y-3 rounded-lg border border-line p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[answer.verifiedBy]}>{verdictLabel(answer)}</Badge>
+        <Tip id="askVerdict" />
         {answer.cached ? <Badge>from cache · no AI calls</Badge> : null}
         {routeLabel(answer) ? <Badge tone="warn">{routeLabel(answer)}</Badge> : null}
+        {routeLabel(answer) ? <Tip id="routeChip" /> : null}
         <span className="text-sm text-muted">{answer.question}</span>
+        <Tip id="answerCard" />
       </div>
       <Details answer={answer} />
       <Chart answer={answer} />

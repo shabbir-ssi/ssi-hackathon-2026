@@ -1,4 +1,5 @@
 import { keyBudget } from "@/server/ai/key-budget";
+import { Tip } from "./Tip";
 import { usd } from "./types";
 
 /** "AI budget: $0.82 of $25.00 used · $24.18 left", straight from the gateway. Renders nothing if unavailable. */
@@ -11,7 +12,7 @@ export async function KeyBudget() {
     <div className="space-y-1.5">
       <p className="tabular text-sm text-muted">
         AI budget: {usd(budget.spent)} {budget.max === null ? "spent" : `of ${usd(budget.max)} used`}
-        {left === null ? "" : ` · ${usd(left)} left`}
+        {left === null ? "" : ` · ${usd(left)} left`} <Tip id="aiBudget" />
       </p>
       {budget.max ? (
         <div

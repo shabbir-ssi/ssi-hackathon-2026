@@ -7,6 +7,7 @@ import { BandLegend } from "./BandChip";
 import { KeyBudget } from "./KeyBudget";
 import { callSteps, groupSteps } from "./step-groups";
 import { StepList } from "./StepList";
+import { Tip } from "./Tip";
 import type { StepRow } from "./types";
 
 /**
@@ -45,7 +46,7 @@ export function AgentsPanel({
     <div className="space-y-4">
       <Legend steps={steps} />
       {graph}
-      <Card title="Steps in this run">
+      <Card title="Steps in this run" tip={<Tip id="steps" />}>
         {hasSystem1(calls) ? (
           <div className="mb-2">
             <BandLegend />

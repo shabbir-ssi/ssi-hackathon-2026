@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/Badge";
 import type { DomainVerdict } from "@/server/workflows/domain";
 import type { RoleReading } from "@/packs/role-readings";
 import { BandChip } from "./BandChip";
+import { Tip } from "./Tip";
 
 /**
  * The domain chip (spec §5.6, AC-27, AC-57): the domain the AI analyst decided, marked "AI", with its reasons
@@ -24,6 +25,7 @@ function FirstPick({ pick, note }: { pick?: Props["firstPick"]; note: string }) 
       first pick by {pick.byClaude ? "Claude (typed judge)" : "Jev"}: {pick.label}
       <BandChip band={pick.byClaude && pick.band === "act" ? "review" : pick.band} />
       {note}
+      <Tip id="domainFirstPick" />
     </span>
   );
 }
@@ -39,6 +41,7 @@ export function DomainChip({ label, verdict, roles = [], firstPickLabel, firstPi
         <span className="text-muted">Domain:</span>
         <Badge tone="model">{label}</Badge>
         <Badge tone="neutral">AI analyst</Badge>
+        <Tip id="domainChip" />
         {firstPick ? (
           <FirstPick pick={firstPick} note={verdictNote(verdict)} />
         ) : corrected && firstPickLabel ? (

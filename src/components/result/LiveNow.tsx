@@ -4,6 +4,7 @@ import { FailureMessage } from "./FailureMessage";
 import { clock, nowSentence, stageModel } from "./live-feed";
 import { STAGES, type LiveState } from "./live-state";
 import { KIND_NAME, KIND_TEXT } from "./kind-look";
+import { Tip } from "./Tip";
 
 /**
  * The "now" panel: what is happening in one plain sentence (screen readers get it from the summary line in
@@ -18,7 +19,10 @@ interface Props {
 function Panel({ tone, eyebrow, children }: { tone: string; eyebrow: string; children: ReactNode }) {
   return (
     <div className={`rounded-md px-4 py-3 ${tone}`}>
-      <p className="text-[11px] font-medium tracking-wide text-muted uppercase">{eyebrow}</p>
+      <div className="flex items-center gap-1">
+        <p className="text-[11px] font-medium tracking-wide text-muted uppercase">{eyebrow}</p>
+        <Tip id="liveNow" />
+      </div>
       {children}
     </div>
   );

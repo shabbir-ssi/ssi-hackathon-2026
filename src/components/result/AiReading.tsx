@@ -4,6 +4,7 @@ import type { Finding } from "@/engine/verify/findings";
 import type { Note } from "@/engine/verify/notes";
 import type { AuditResult } from "@/server/workflows/audit";
 import { MARK_LABEL } from "./summary-data";
+import { Tip } from "./Tip";
 
 /**
  * The AI's reading, first on the Findings panel (spec §5.6, AC-57): the domain with its reasons, then every
@@ -59,7 +60,7 @@ export function AiReading({ audit, findings }: { audit: AuditResult; findings: F
   const verdict = audit.domainVerdict;
   const notes = audit.notes ?? [];
   return (
-    <Card title="The AI's reading">
+    <Card title="The AI's reading" tip={<Tip id="aiReading" />}>
       <div className="space-y-3 text-sm">
         <div>
           <div className="flex flex-wrap items-center gap-2">

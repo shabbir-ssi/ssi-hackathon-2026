@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Tip } from "./Tip";
 
 /**
  * Domain chip, headline and the Reporter's written summary, shown in full across the page (spec §5.6): the
@@ -28,16 +29,21 @@ export function ResultHeading({
   return (
     <div className="space-y-1.5">
       {chip}
-      <h2 className="font-heading text-base leading-snug font-semibold text-balance sm:text-xl">
-        {headline}
-      </h2>
+      <div className="flex items-start gap-1.5">
+        <h2 className="font-heading text-base leading-snug font-semibold text-balance sm:text-xl">
+          {headline}
+        </h2>
+        <span className="flex h-6 items-center sm:h-7">
+          <Tip id="resultHeading" />
+        </span>
+      </div>
       <section aria-label="Written summary" className="space-y-1 text-sm text-muted">
         <p>
           {note ? (
             <span className="mr-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs text-fg">{note}</span>
           ) : null}
           {summary}
-          {cleanBill ? ` ${cleanBill}` : ""}
+          {cleanBill ? ` ${cleanBill}` : ""} <Tip id="writtenSummary" />
         </p>
         {flagged.length > 0 ? (
           <ul className="space-y-1 text-xs">

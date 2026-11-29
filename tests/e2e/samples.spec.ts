@@ -61,6 +61,7 @@ test("the written summary shows without a toggle, and the Agents panel explains 
   const panel = page.getByRole("tabpanel");
   await expect(panel.getByRole("list", { name: "What the System 1 chips mean" })).toBeVisible();
   await expect(panel.getByText("Jev · domain pick")).toBeVisible();
-  const calls = panel.getByText("Claude calls").locator("..");
+  // The label sits in a row with its tooltip, so the stat card is two levels up.
+  const calls = panel.getByText("Claude calls").locator("../..");
   await expect(calls).not.toContainText(/^Claude calls0$/);
 });
