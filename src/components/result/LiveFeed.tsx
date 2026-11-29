@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/Badge";
 import { WHO_LABEL, WHO_TONE } from "./badges";
+import { BandLegend } from "./BandChip";
 import {
   Bot,
   Box,
@@ -99,6 +100,11 @@ export function LiveFeed({ items, startMs, reduce }: Props) {
           {items.length} events · newest first · open a row for detail
         </span>
       </div>
+      {items.some((i) => i.who === "system1") ? (
+        <div className="mt-1">
+          <BandLegend />
+        </div>
+      ) : null}
       {items.length === 0 ? (
         <p className="mt-2 text-[12.5px] text-muted">Waiting for the first event…</p>
       ) : (

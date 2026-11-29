@@ -60,7 +60,7 @@ says is hidden, and nothing it says is shown without its mark.
 | **Analysis** | Overview, column table, strongest relationships and outcome breakdowns with intervals, built by code |
 | **Ask in plain English** | Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons answered by two independent keys; an honest "not answerable from this file" or "did you mean…?" when that is the truth |
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
-| **Five result panels** | Findings, Analysis, Ask, Agents and Trust |
+| **Five result panels** | Audit, Data Analysis, Ask, Agents and Trust |
 | **Private by design** | Parsed in the browser, personal values masked before any model sees them, special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
 | **Cheap and capped** | About $0.08–0.09 per audit (measured on the three samples) and well under a cent per question, with real costs read from the AI gateway; pre-run samples and repeat questions cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |

@@ -3,6 +3,7 @@ import type { CubeDefinition } from "@/engine/cube/definition";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Table } from "@/components/ui/Table";
+import { display } from "@/engine/grounding/grounding";
 import type { AuditResult } from "@/server/workflows/audit";
 import { Tip } from "./Tip";
 
@@ -13,7 +14,10 @@ function sliceRows(def: CubeDefinition, cells: CubeCell[]) {
   return cells.map((c) => ({
     ...c.key,
     ...Object.fromEntries(
-      Object.entries({ ...c.measures, ...c.metrics }).map(([k, v]) => [k, c.suppressed ? "hidden (< 5)" : v]),
+      Object.entries({ ...c.measures, ...c.metrics }).map(([k, v]) => [
+        k,
+        c.suppressed ? "hidden (< 5)" : typeof v === "number" ? display(v) : v,
+      ]),
     ),
   }));
 }

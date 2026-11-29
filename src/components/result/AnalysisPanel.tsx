@@ -5,12 +5,15 @@ import { Table } from "@/components/ui/Table";
 import { display } from "@/engine/grounding/grounding";
 import type { Analysis } from "@/engine/profile/analysis";
 import type { AuditResult } from "@/server/workflows/audit";
+import { BandChip } from "./BandChip";
 import { CubePanel } from "./CubePanel";
+import { columnReadings, type ColumnReading } from "./system1-view";
 import { Tip } from "./Tip";
 
 /**
- * The Analysis panel (spec §5.6): built by code. The overview, one line per column, the strongest relationships,
- * the outcome breakdown as rates with intervals ("associations, not causes"), and the data cube.
+ * The Data Analysis panel (spec §5.6): built by code. The Reporter's analysis narrative, the overview, one line
+ * per column with System 1's reading of it, the strongest relationships, the outcome breakdown as rates with
+ * intervals ("associations, not causes"), and the data cube.
  */
 const num = (v: number | undefined) => (v === undefined ? "—" : display(v));
 
@@ -37,9 +40,26 @@ function Overview({ a }: { a: Analysis }) {
   );
 }
 
-function Columns({ a }: { a: Analysis }) {
+function readingText(r?: ColumnReading): string {
+  if (!r) return "—";
+  return [r.measures, r.role, ...r.general].filter(Boolean).join(" · ") || "—";
+}
+
+function Reading({ r }: { r?: ColumnReading }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <span>{readingText(r)}</span>
+      {r?.band && r.band !== "act" ? <BandChip band={r.band} /> : null}
+      {r?.byClaude ? <span className="text-xs text-muted">by Claude</span> : null}
+    </span>
+  );
+}
+
+function Columns({ a, readings }: { a: Analysis; readings: Map<string, ColumnReading> }) {
+  const shown = readings.size > 0;
   const rows = a.columns.map((c) => ({
     column: c.id,
+    reading: readings.get(c.id),
     type: c.type,
     distinct: c.distinct,
     range: c.min === undefined ? "—" : `${num(c.min)} – ${num(c.max)}`,
@@ -54,6 +74,15 @@ function Columns({ a }: { a: Analysis }) {
       caption="Columns"
       columns={[
         { key: "column", label: "Column" },
+        ...(shown
+          ? [
+              {
+                key: "reading",
+                label: "System 1 reading",
+                render: (row: { reading?: ColumnReading }) => <Reading r={row.reading} />,
+              },
+            ]
+          : []),
         { key: "type", label: "Type" },
         { key: "distinct", label: "Distinct", numeric: true },
         { key: "range", label: "Range" },
@@ -111,15 +140,26 @@ function Outcome({ outcome }: { outcome: NonNullable<Analysis["outcome"]> }) {
   );
 }
 
+function Narrative({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <p className="text-sm">
+      <span className="mr-1.5 text-xs font-medium text-muted">Reporter (Claude) · numbers from code:</span>
+      {text}
+    </p>
+  );
+}
+
 export function AnalysisPanel({ audit }: { audit: AuditResult }) {
   const a = audit.analysis;
   return (
     <div className="space-y-4">
+      <Narrative text={audit.report.analysis} />
       {a ? (
         <>
           <Overview a={a} />
           <Card title="Columns" tip={<Tip id="columns" />}>
-            <Columns a={a} />
+            <Columns a={a} readings={columnReadings(audit.system1 ?? [])} />
           </Card>
           <Card title="Relationships" tip={<Tip id="relationships" />}>
             <Relationships a={a} />

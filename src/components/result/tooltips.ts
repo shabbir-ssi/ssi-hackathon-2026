@@ -65,7 +65,7 @@ export const TIPS = {
   // Agents tab
   auditFlow: "Every step of this audit from start to end. Hover over or tap a step to see its details.",
   steps: "Each AI call in this run with who answered, its size, cost and time. Open one for the full detail.",
-  calls: "How many times this audit asked an AI model something.",
+  claudeCalls: "How many times this audit asked a Claude model something.",
   inputTokens: "How much text was sent to the AI models, counted in tokens, which are word pieces.",
   outputTokens: "How much text the AI models wrote back, counted in tokens, which are word pieces.",
   auditCost: "What the AI calls for this audit cost in US dollars. Every audit has a firm spending limit.",
@@ -138,7 +138,7 @@ export const TIP_TOPICS: Record<TipId, string> = {
   askWorking: "how it was worked out",
   auditFlow: "how this audit ran",
   steps: "steps in this run",
-  calls: "calls",
+  claudeCalls: "Claude calls",
   inputTokens: "input tokens",
   outputTokens: "output tokens",
   auditCost: "the cost of this audit",

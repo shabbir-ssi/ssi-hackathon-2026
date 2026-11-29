@@ -1,4 +1,4 @@
-import { NODES } from "@/server/workflows/graph";
+import { CLAUDE_AGENT_COUNT } from "@/server/workflows/graph";
 
 /**
  * Scoring page content: how the app meets each judging criterion, with the evidence for each claim.
@@ -42,8 +42,7 @@ export interface WinningMove {
 const page = (href: string, label = href): EvidenceLink => ({ label, href });
 
 /** Counted from the workflow graph, so it always matches what runs. */
-const AGENT_COUNT = NODES.filter((n) => n.kind === "agent").length;
-const SYSTEM1_COUNT = NODES.filter((n) => n.kind === "system1").length;
+const AGENT_COUNT = CLAUDE_AGENT_COUNT;
 
 export const FILTER: FilterCheck[] = [
   {
@@ -121,6 +120,10 @@ export const FILTER: FilterCheck[] = [
         text: "Code screens every question before any model sees it; the question guard decides whatever the System 1 router does not send straight to the keys.",
       },
       { text: "Personal data is masked before a model sees it." },
+      {
+        text: "Two processors, each sent only what it needs: Claude gets the data card, profile, masked samples and cube slices; Jev gets headers, fill and distinct counts in words, masked samples and code's facts. Neither gets a raw row.",
+        link: page("/trust", "Why trust this"),
+      },
     ],
   },
   {
@@ -141,10 +144,15 @@ export const FILTER: FilterCheck[] = [
     badge: "Passed",
     evidence: [
       {
-        text: `${AGENT_COUNT} Claude agent roles (the three interpreters share one), each with its own prompt, model and limits, and ${SYSTEM1_COUNT} System 1 steps of typed questions.`,
+        text: `System 1: TypeSafe's Jev makes 6 kinds of quick typed decision, each with a band; Claude's typed judge answers whenever Jev is unsure.`,
         link: page("/runs/gl-journal", "Agents panel"),
       },
-      { text: "Agents hand work on through two flows." },
+      {
+        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template) on Haiku, with Sonnet on escalation, each with its own prompt, model and limits.`,
+      },
+      {
+        text: "Agents hand work on through two flows; code verifies every result and computes every number.",
+      },
       {
         text: "Code checks the work between agents.",
         link: page("/artifacts/technical.html", "Technical Artifact"),
@@ -191,7 +199,11 @@ export const CRITERIA: Criterion[] = [
     where: page("/artifacts/technical.html", "Technical Artifact"),
     evidence: [
       {
-        text: "Audit: System 1 (first pick, column readings, applicability labels, claim check; Jev first, the typed judge when it is unsure), AI analyst, cube architect, three interpreters, skeptic, reporter.",
+        text: "Audit: System 1 (first pick, column readings, injection screen, applicability labels, claim check; Jev first, the typed judge when it is unsure), AI analyst, cube architect, three interpreters, skeptic, reporter.",
+      },
+      {
+        text: "Bands route the work: act uses Jev's answer, review sends the same question to Claude, hand off passes it to the AI analyst or the question guard.",
+        link: page("/runs/gl-journal", "Agents panel"),
       },
       {
         text: "Ask: code screen, value linker, System 1 router, question guard on a no go, two keys, comparator, arbiter only when the keys disagree.",
@@ -201,7 +213,7 @@ export const CRITERIA: Criterion[] = [
         text: "The cube architect gets code's problems back and fixes its design.",
       },
       {
-        text: "Code tests each AI claim and marks it; the skeptic challenges what code found on its own.",
+        text: "Code tests each AI claim and marks it; the skeptic challenges what code found on its own, weighing Jev's applicability labels; Jev claim-checks every sentence of the report.",
       },
     ],
   },
@@ -272,7 +284,10 @@ export const CRITERIA: Criterion[] = [
       {
         text: "Live progress streams while an audit runs.",
       },
-      { text: "Five result panels: Findings, Analysis, Ask, Agents, Trust.", link: page("/runs/gl-journal") },
+      {
+        text: "Five result panels: Audit, Data Analysis, Ask, Agents, Trust.",
+        link: page("/runs/gl-journal"),
+      },
       {
         text: "Light and dark themes with a System / Light / Dark switch that remembers your choice.",
       },
@@ -304,7 +319,7 @@ export const MOVES: WinningMove[] = [
     title: "Each agent's steps shown, plus an architecture diagram",
     evidence: [
       {
-        text: "Agents panel: the agent graph, and each model call with its badge, tokens, cost and time.",
+        text: "Agents panel: the agent graph, and each Claude call and Jev request with its badge, band, tokens, cost and time.",
         link: page("/runs/gl-journal"),
       },
       {

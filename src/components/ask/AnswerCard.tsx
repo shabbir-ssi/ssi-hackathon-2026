@@ -49,13 +49,31 @@ function Keys({ answer }: { answer: AnswerResponse }) {
         <code className="block font-mono text-xs break-words">{sql ?? "—"}</code>
       </div>
       <p className="text-xs text-muted sm:col-span-2">
-        <Tip id="bothKeys" />{" "}
-        {agree
-          ? `The keys agree: ${detail}.`
-          : `The keys differ: ${detail}.${answer.reason ? ` ${answer.reason}` : ""}`}
+        <Tip id="bothKeys" /> {agree ? `The keys agree: ${detail}.` : `The keys differ: ${detail}.`}
       </p>
     </div>
   );
+}
+
+const PICKED: Record<string, string> = { plan: "the metric plan (key 1)", sql: "the SQL query (key 2)" };
+
+/** Who decided a result that is not two agreeing keys: the Arbiter's choice, or the question guard's reply. */
+const byArbiter = ({ keys }: AnswerResponse) =>
+  Boolean(keys && !keys.agree && keys.sql && !keys.detail.startsWith("SQL key failed"));
+
+function decisionText(answer: AnswerResponse): string | null {
+  if (!answer.reason) return null;
+  const arbiter = byArbiter(answer);
+  if (arbiter && answer.path) return `Arbiter (Claude Sonnet) chose ${PICKED[answer.path]}: ${answer.reason}`;
+  if (arbiter && answer.verifiedBy === "not_answerable")
+    return `Arbiter (Claude Sonnet) asks you to choose: ${answer.reason}`;
+  if (answer.route?.[0]?.resolvedBy === "question_guard") return `Question guard (Claude): ${answer.reason}`;
+  return answer.verifiedBy === "one_path" ? null : `Why: ${answer.reason}`;
+}
+
+function Decision({ answer }: { answer: AnswerResponse }) {
+  const text = decisionText(answer);
+  return text ? <p className="text-xs text-muted">{text}</p> : null;
 }
 
 function ResultRows({ result }: { result: AnswerResponse["result"] }) {
@@ -125,6 +143,7 @@ export function AnswerCard({ answer }: { answer: AnswerResponse }) {
       <Details answer={answer} />
       <Chart answer={answer} />
       <Keys answer={answer} />
+      <Decision answer={answer} />
       <Working answer={answer} />
     </article>
   );

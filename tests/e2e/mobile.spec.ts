@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Claude and TypeSafe and what each receives.
  */
 const PAGES = ["/", "/scoring", "/trust", "/runs/gl-journal", "/runs/sales-orders", "/runs/hr-kestrel"];
-const PANELS = ["Findings", "Analysis", "Ask", "Agents", "Trust"];
+const PANELS = ["Audit", "Data Analysis", "Ask", "Agents", "Trust"];
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -30,11 +30,11 @@ test("no result panel scrolls sideways", async ({ page }) => {
 test("the result panels are reachable and switchable with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit skips some controls when tabbing unless the OS setting is on");
   await page.goto("/runs/gl-journal");
-  await page.getByRole("tab", { name: /^Findings/ }).focus();
+  await page.getByRole("tab", { name: /^Audit/ }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: /^Analysis/ })).toBeFocused();
+  await expect(page.getByRole("tab", { name: /^Data Analysis/ })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("tab", { name: /^Analysis/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /^Data Analysis/ })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the Trust panel names Claude and TypeSafe and what each receives", async ({ page }) => {

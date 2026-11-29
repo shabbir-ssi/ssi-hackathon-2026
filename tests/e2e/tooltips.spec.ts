@@ -6,8 +6,8 @@ import { expect, test } from "@playwright/test";
  * in mobile.spec.ts.
  */
 const TABS: [tab: RegExp, minTips: number][] = [
-  [/^(Findings|Audit)/, 4],
-  [/^(Analysis|Data Analysis)/, 8],
+  [/^Audit/, 4],
+  [/^Data Analysis/, 8],
   [/^Ask/, 2],
   [/^Agents/, 7],
   [/^Trust/, 13],
@@ -35,7 +35,7 @@ test("a tooltip opens on hover, is described by its bubble and closes when the p
 
 test("a tooltip opens on keyboard focus and Escape closes it", async ({ page }) => {
   await page.goto("/runs/gl-journal");
-  await page.getByRole("tab", { name: /^(Findings|Audit)/ }).focus();
+  await page.getByRole("tab", { name: /^Audit/ }).focus();
   let focused = "";
   for (let i = 0; i < 40 && !focused.startsWith("About"); i += 1) {
     await page.keyboard.press("Tab");

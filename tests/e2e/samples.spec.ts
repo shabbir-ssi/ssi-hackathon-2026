@@ -11,7 +11,7 @@ const dir = join(process.cwd(), "samples");
 const built = existsSync(dir)
   ? readdirSync(dir).filter((id) => existsSync(join(dir, id, "result.json")))
   : [];
-const PANELS = ["Findings", "Analysis", "Ask", "Agents", "Trust"];
+const PANELS = ["Audit", "Data Analysis", "Ask", "Agents", "Trust"];
 
 test("all three samples are committed", () => {
   expect(built.sort()).toEqual(["gl-journal", "hr-kestrel", "sales-orders"]);
@@ -40,7 +40,7 @@ for (const id of built) {
     page,
   }) => {
     await page.goto(`/runs/${id}`);
-    await page.getByRole("tab", { name: /^Findings/ }).click();
+    await page.getByRole("tab", { name: /^Audit/ }).click();
     const panel = page.getByRole("tabpanel");
     const headings = await panel.locator("h3").allTextContents();
     const order = ["The AI's reading", "Verified findings", "Checks run"].map((h) => headings.indexOf(h));
@@ -51,3 +51,17 @@ for (const id of built) {
     await expect(page.getByText("Which kind of data is this?")).toHaveCount(0);
   });
 }
+
+test("the written summary shows without a toggle, and the Agents panel explains System 1's chips", async ({
+  page,
+}) => {
+  await page.goto("/runs/gl-journal");
+  await expect(page.getByRole("region", { name: "Written summary" })).toBeVisible();
+  await page.getByRole("tab", { name: /^Agents/ }).click();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("list", { name: "What the System 1 chips mean" })).toBeVisible();
+  await expect(panel.getByText("Jev · domain pick")).toBeVisible();
+  // The label sits in a row with its tooltip, so the stat card is two levels up.
+  const calls = panel.getByText("Claude calls").locator("../..");
+  await expect(calls).not.toContainText(/^Claude calls0$/);
+});

@@ -69,10 +69,61 @@ export const hasSystem1 = (steps: readonly StepLike[]) => steps.some((s) => isSy
 /** "act", "review" or "hand_off" as words for a band chip. */
 export const BAND_LABEL: Record<string, string> = { act: "act", review: "review", hand_off: "hand off" };
 
-/** The band and who answered, read defensively from a System 1 step's event data. */
-export function system1Facts(data: Record<string, unknown>): { band?: string; byClaude: boolean } {
-  const list = Array.isArray(data.judgements) ? (data.judgements as Record<string, unknown>[]) : [];
-  const first = list[0] ?? data;
-  const band = typeof first.band === "string" ? first.band : undefined;
-  return { ...(band ? { band } : {}), byClaude: first.source === "claude" };
+/**
+ * What each band means (spec §5.10.5), for the legend and the chip's tooltip. Review on a reading that takes no
+ * further call (what a column measures, whether a check applies, the injection screen) keeps code's safe default.
+ */
+export const BAND_HELP: Record<string, string> = {
+  act: "Jev was sure, and its answer was used",
+  review:
+    "Jev was unsure, so Claude answered the same question (for a column's kind, a check's applicability or the injection screen, code's safe default is kept)",
+  hand_off: "neither was sure, so the AI analyst or the question guard decided",
+};
+
+const RANK: Record<string, number> = { act: 0, review: 1, hand_off: 2 };
+
+/** The least certain band of a step's judgements: one unsure reading makes the step unsure. */
+export function worstBand(bands: readonly string[]): string | undefined {
+  return bands.reduce<string | undefined>(
+    (worst, b) => (worst === undefined || (RANK[b] ?? 0) > (RANK[worst] ?? 0) ? b : worst),
+    undefined,
+  );
+}
+
+export interface System1Facts {
+  band?: string;
+  byClaude: boolean;
+  /** The request's subject: a column id, a finding or sentence id, or "question". */
+  subject?: string;
+  /** On a fallback row: why Claude answered instead of Jev. */
+  trigger?: string;
+}
+
+const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+
+/**
+ * A step's band from its judgements: hand off when any reading was handed off; review when any was unsure or
+ * Claude answered in Jev's place (Jev was unsure); act only when Jev was sure of every reading.
+ */
+export function stepBand(bands: readonly string[], byClaude: boolean): string | undefined {
+  const worst = worstBand(bands);
+  return worst === "act" && byClaude ? "review" : worst;
+}
+
+/** The band, who answered, the subject and any fallback trigger, read defensively from a System 1 step's data. */
+export function system1Facts(data: Record<string, unknown>): System1Facts {
+  const list = Array.isArray(data.judgements) ? (data.judgements as Record<string, unknown>[]) : [data];
+  const byClaude = list.some((j) => j.source === "claude");
+  const band = stepBand(
+    list.map((j) => j.band).filter((b): b is string => typeof b === "string"),
+    byClaude,
+  );
+  const subject = text(data.subject);
+  const trigger = text(data.trigger);
+  return {
+    ...(band ? { band } : {}),
+    byClaude,
+    ...(subject ? { subject } : {}),
+    ...(trigger ? { trigger } : {}),
+  };
 }

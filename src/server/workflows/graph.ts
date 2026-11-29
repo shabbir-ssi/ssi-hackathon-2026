@@ -9,6 +9,8 @@ export interface GraphNode {
   kind: "agent" | "code" | "system1";
   model?: "fast" | "strong";
   flow: "audit" | "ask";
+  /** Agents one node stands for (the three interpreters share a node and a template). */
+  roles?: number;
 }
 
 export const NODES: GraphNode[] = [
@@ -50,6 +52,7 @@ export const NODES: GraphNode[] = [
     kind: "agent",
     model: "fast",
     flow: "audit",
+    roles: 3,
   },
   { id: "skeptic", label: "Skeptic (votes, Sonnet tie-break)", kind: "agent", model: "fast", flow: "audit" },
   { id: "reporter", label: "Reporter (Sonnet redo)", kind: "agent", model: "fast", flow: "audit" },
@@ -75,6 +78,12 @@ export const NODES: GraphNode[] = [
   { id: "arbiter", label: "Arbiter (only on disagreement)", kind: "agent", model: "strong", flow: "ask" },
   { id: "answer_writer", label: "Answer writer", kind: "agent", model: "fast", flow: "ask" },
 ];
+
+/** The Claude agents the spec counts (§5.2): one per agent node, three for the interpreters' node. */
+export const CLAUDE_AGENT_COUNT = NODES.filter((n) => n.kind === "agent").reduce(
+  (t, n) => t + (n.roles ?? 1),
+  0,
+);
 
 export const EDGES: [string, string][] = [
   ["parse", "system1"],

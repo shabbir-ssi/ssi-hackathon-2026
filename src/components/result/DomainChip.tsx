@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/Badge";
 import type { DomainVerdict } from "@/server/workflows/domain";
 import type { RoleReading } from "@/packs/role-readings";
+import { BandChip } from "./BandChip";
 import { Tip } from "./Tip";
 
 /**
@@ -13,17 +14,36 @@ interface Props {
   roles?: RoleReading[];
   /** The first pick's label, shown when the analyst corrected it. */
   firstPickLabel?: string;
+  /** System 1's first pick (stage 2): its band and who answered. */
+  firstPick?: { label: string; band: string; byClaude: boolean };
 }
 
-export function DomainChip({ label, verdict, roles = [], firstPickLabel }: Props) {
+function FirstPick({ pick, note }: { pick?: Props["firstPick"]; note: string }) {
+  if (!pick) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 text-xs text-muted">
+      first pick by {pick.byClaude ? "Claude (typed judge)" : "Jev"}: {pick.label}
+      <BandChip band={pick.byClaude && pick.band === "act" ? "review" : pick.band} />
+      {note}
+    </span>
+  );
+}
+
+const verdictNote = (verdict?: DomainVerdict) =>
+  verdict ? (verdict.corrected ? "· corrected by the AI analyst" : "· confirmed by the AI analyst") : "";
+
+export function DomainChip({ label, verdict, roles = [], firstPickLabel, firstPick }: Props) {
+  const corrected = Boolean(verdict?.corrected);
   return (
     <div className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted">Domain:</span>
         <Badge tone="model">{label}</Badge>
-        <Badge tone="neutral">AI</Badge>
+        <Badge tone="neutral">AI analyst</Badge>
         <Tip id="domainChip" />
-        {verdict?.corrected && firstPickLabel ? (
+        {firstPick ? (
+          <FirstPick pick={firstPick} note={verdictNote(verdict)} />
+        ) : corrected && firstPickLabel ? (
           <span className="text-xs text-muted">corrected from the first pick, {firstPickLabel}</span>
         ) : null}
       </div>

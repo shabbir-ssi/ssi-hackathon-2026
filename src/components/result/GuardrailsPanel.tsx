@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { Table } from "@/components/ui/Table";
 import type { AuditResult } from "@/server/workflows/audit";
+import { injectionScreen } from "./system1-view";
 
 /** Which guardrails applied to this run and what each one did. */
 interface Guard extends Record<string, unknown> {
@@ -41,6 +42,21 @@ function dataGuards(audit: AuditResult): Guard[] {
   ];
 }
 
+/** System 1's injection screen on each column brief (§5.10.2): samples withheld from 0.30. */
+function screenGuard(audit: AuditResult): Guard[] {
+  const { screened, withheld } = injectionScreen(audit.system1 ?? []);
+  if (screened === 0) return [];
+  return [
+    {
+      name: "Instruction-like text in headers and samples (System 1)",
+      status: withheld.length ? "applied" : "passed",
+      detail: withheld.length
+        ? `Jev flagged ${withheld.join(", ")}: samples withheld from every later prompt; code still audits the rows.`
+        : `Jev screened ${screened} column(s); none read as an instruction.`,
+    },
+  ];
+}
+
 /** Guardrails on the work: verification, grounding, small groups, spending. */
 function processGuards(audit: AuditResult): Guard[] {
   const suppressed = audit.cube.sample.filter((c) => c.suppressed).length;
@@ -69,12 +85,12 @@ function processGuards(audit: AuditResult): Guard[] {
     {
       name: "Spending cap",
       status: "applied",
-      detail: "Each audit is capped at $0.50 and stops before a call that could exceed it.",
+      detail: "Each audit is capped at $1.00 and stops before a call that could exceed it.",
     },
   ];
 }
 
-const guards = (audit: AuditResult) => [...dataGuards(audit), ...processGuards(audit)];
+const guards = (audit: AuditResult) => [...dataGuards(audit), ...screenGuard(audit), ...processGuards(audit)];
 
 const TONE = { passed: "code", applied: "model", triggered: "warn" } as const;
 
