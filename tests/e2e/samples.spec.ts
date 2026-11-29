@@ -84,7 +84,7 @@ for (const id of built) {
     await expect(cards.first().getByText("One row")).toBeVisible();
     await cards
       .first()
-      .getByText(/^Sample/)
+      .locator("summary", { hasText: /^Sample/ })
       .click();
     await expect(cards.first().getByRole("table")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
