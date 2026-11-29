@@ -6,6 +6,7 @@ import {
   categoryFacts,
   fact,
   fileFacts,
+  isAdditive,
   label,
   measureFacts,
   pct,
@@ -41,6 +42,13 @@ export interface FactBookInput {
 export const MAX_FACTS = 160;
 
 const prefer = (picks: readonly Pick[], id?: string) => picks.find((p) => p.column.id === id) ?? picks[0];
+
+/**
+ * The measure that is summed (monthly totals, top contributors): the pack's amount when given, else the first
+ * measure a total makes sense of. A rate, a level or a short scale such as a grade is never summed.
+ */
+const summed = (picks: readonly Pick[], id?: string) =>
+  picks.find((p) => p.column.id === id) ?? picks.find(isAdditive);
 
 function metricFacts(metrics: FactBookInput["metrics"] = []): Fact[] {
   return metrics.flatMap((m) =>
@@ -109,9 +117,9 @@ function rateFacts(column: Pick | undefined, groups: readonly { value: string; r
 
 /** Trends by month on the date column, or (without one) patterns in file order and by category. */
 function timeFacts(cols: Columns, input: FactBookInput): Fact[] {
-  const measure = prefer(cols.measures, input.measure);
   const date = prefer(cols.dates, input.date);
-  if (date) return trendFacts(date, measure);
+  if (date) return trendFacts(date, summed(cols.measures, input.measure));
+  const measure = prefer(cols.measures, input.measure);
   const byGroup = measure
     ? cols.categories.slice(0, 2).flatMap((g) => groupMeanFacts(measure, g, "pattern."))
     : [];
@@ -119,7 +127,7 @@ function timeFacts(cols: Columns, input: FactBookInput): Fact[] {
 }
 
 function contributorFacts(cols: Columns, input: FactBookInput): Fact[] {
-  const measure = prefer(cols.measures, input.measure);
+  const measure = summed(cols.measures, input.measure);
   if (!measure) return [];
   const privacy = input.privacy ?? false;
   return cols.categories.slice(0, 3).flatMap((g) => concentrationFacts(measure, g, privacy));

@@ -23,7 +23,11 @@ const value = (book: Fact[], key: string) => book.find((f) => f.key === key)?.va
 
 describe("the fact book", () => {
   it("states the file, the monthly trend and the concentration, all computed by code", () => {
-    const book = buildFactBook({ table: sales, metrics: [{ id: "revenue", label: "Revenue", value: 1000 }] });
+    const book = buildFactBook({
+      table: sales,
+      metrics: [{ id: "revenue", label: "Revenue", value: 1000 }],
+      measure: "revenue",
+    });
     expect(value(book, "file.rows")).toBe(5);
     expect(value(book, "metric.revenue")).toBe(1000);
     expect(value(book, "trend.months")).toBe(3);
@@ -97,6 +101,13 @@ describe("the fact book", () => {
     const wide = table("wide", headers, [headers.map((_, i) => i), headers.map((_, i) => i * 2)]);
     expect(buildFactBook({ table: wide }).length).toBeLessThanOrEqual(MAX_FACTS);
     expect(buildFactBook({ table: table("one", ["a"], [["x"]]) }).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("never sums a grade, a rate or a level: without the pack's amount, only a measure a total suits", () => {
+    const rows = Array.from({ length: 30 }, (_, i) => [`2026-0${(i % 3) + 1}-10`, (i % 5) + 1, 1000 + i * 7]);
+    const book = buildFactBook({ table: table("staff", ["hire_date", "grade", "salary"], rows) });
+    expect(book.some((f) => f.key.startsWith("trend.grade"))).toBe(false);
+    expect(value(book, "trend.salary.first")).toBeGreaterThan(0);
   });
 
   it("reads a direction from the monthly slope", () => {

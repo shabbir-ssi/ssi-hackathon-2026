@@ -1,4 +1,4 @@
-import { ID_NAME } from "../dataset/names";
+import { ID_NAME, LEVEL_NAME, RATE_NAME } from "../dataset/names";
 import type { Cell, Column, Table } from "../dataset/types";
 import { mean, median, sum } from "../stats/basic";
 import { numbersOf, shapeOf } from "../tools/views";
@@ -45,6 +45,10 @@ function slugOf(column: Column, index: number, used: Set<string>): string {
 
 const isMeasure = (p: Pick) =>
   p.column.physical === "number" && !ID_NAME.test(p.column.id) && shapeOf(p.values).distinct > 1;
+
+/** A total of this column means something: not a rate, a level or a short scale (20 values or fewer). */
+export const isAdditive = (p: Pick) =>
+  !RATE_NAME.test(p.column.id) && !LEVEL_NAME.test(p.column.id) && shapeOf(p.values).distinct > 20;
 
 function isCategory(p: Pick): boolean {
   if (p.column.physical !== "string" && p.column.physical !== "boolean") return false;
