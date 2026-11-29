@@ -17,7 +17,8 @@ export interface DesignAttempt {
 export interface CubeView {
   definition: CubeDefinition;
   sample: CubeCell[];
-  cellCount: number;
+  /** All cells in the stored cube (absent on results stored before cube sets). */
+  cellCount?: number;
   /** 1: the first design; 2: the redo; "code": made by code (the time cube, HR headcount). */
   design?: BuiltCube["design"];
 }

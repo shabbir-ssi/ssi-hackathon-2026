@@ -1,4 +1,4 @@
-import { readdirSync, existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
@@ -64,4 +64,39 @@ test("the written summary shows without a toggle, and the Agents panel explains 
   // The label sits in a row with its tooltip, so the stat card is two levels up.
   const calls = panel.getByText("Claude calls").locator("../..");
   await expect(calls).not.toContainText(/^Claude calls0$/);
+});
+
+/** The cube set: every cube of a sample is its own card on the Data Analysis tab, with its sample cells. */
+function cubeCount(id: string): number {
+  const sample = JSON.parse(readFileSync(join(dir, id, "result.json"), "utf8")) as {
+    audit: { cubes?: { built: unknown[] } };
+    cubes: unknown[];
+  };
+  return sample.audit.cubes?.built.length ?? sample.cubes.length;
+}
+
+for (const id of built) {
+  test(`sample ${id} shows each of its cubes as a card on the Data Analysis tab`, async ({ page }) => {
+    await page.goto(`/runs/${id}`);
+    await page.getByRole("tab", { name: /^Data Analysis/ }).click();
+    const cards = page.getByRole("list", { name: "Data cubes" }).getByRole("listitem");
+    await expect(cards).toHaveCount(cubeCount(id));
+    await expect(cards.first().getByText("One row")).toBeVisible();
+    await cards
+      .first()
+      .getByText(/^Sample/)
+      .click();
+    await expect(cards.first().getByRole("table")).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test("the HR sample shows several cubes, the monthly headcount among them", async ({ page }) => {
+  await page.goto("/runs/hr-kestrel");
+  await page.getByRole("tab", { name: /^Data Analysis/ }).click();
+  const cards = page.getByRole("list", { name: "Data cubes" }).getByRole("listitem");
+  expect(await cards.count()).toBeGreaterThanOrEqual(2);
+  // Named by its table in a sample built before cube sets; headcount_by_month after.
+  await expect(cards.filter({ hasText: /hr-kestrel_headcount|headcount_by_month/ })).toHaveCount(1);
 });

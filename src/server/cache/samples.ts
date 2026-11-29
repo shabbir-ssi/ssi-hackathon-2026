@@ -6,6 +6,7 @@ import { NotFoundError } from "@/lib/errors";
 import { decodeDataset } from "@/engine/dataset/codec";
 import type { CubeCell } from "@/engine/cube/build";
 import type { CubeDefinition } from "@/engine/cube/definition";
+import { cubeView } from "@/engine/cube/view";
 import type { Db } from "../db/client";
 import { listCubes, saveCube } from "../db/queries/results";
 import { findUploadBySha, insertUpload, setUploadDetails } from "../db/queries/uploads";
@@ -86,13 +87,22 @@ export async function ensureSampleUpload(database: Db, id: SampleId, dir = SAMPL
   return uploadId;
 }
 
+/**
+ * A sample built before cube sets keeps its cubes (with all their cells) beside the audit: the result screen shows
+ * each of them as a card of the set, the same as a newer result's `cubes`.
+ */
+export function withCubeSet(audit: AuditResult, cubes: Sample["cubes"]): AuditResult {
+  if (audit.cubes || cubes.length === 0) return audit;
+  return { ...audit, cubes: { built: cubes.map((c) => cubeView(c)), dropped: [] } };
+}
+
 /** The result screen's data for a sample: read from its file only, no model and no database (AC-17). */
 export async function sampleResult(id: SampleId): Promise<ResultData> {
   const [sample, evals] = await Promise.all([loadSample(id), loadEvalSuites()]);
   return {
     source: { kind: "sample", sampleId: id, title: sample.title },
     status: "done",
-    audit: sample.audit,
+    audit: withCubeSet(sample.audit, sample.cubes),
     steps: sample.steps,
     costUsd: sample.costUsd,
     elapsedMs: sample.elapsedMs,

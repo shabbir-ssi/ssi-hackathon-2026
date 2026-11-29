@@ -173,11 +173,11 @@ export function AnalysisPanel({ audit }: { audit: AuditResult }) {
       <section aria-labelledby="cube-title" className="space-y-2">
         <div className="flex items-center gap-1.5">
           <h3 id="cube-title" className="font-heading text-base font-semibold">
-            Data cube
+            Data cubes
           </h3>
           <Tip id="dataCube" />
         </div>
-        <CubePanel cube={audit.cube} />
+        <CubePanel audit={audit} />
       </section>
     </div>
   );

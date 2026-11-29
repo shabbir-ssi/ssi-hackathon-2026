@@ -9,8 +9,9 @@ import { askPipeline } from "./ask";
 
 /** Key 1 over a cube set (spec §5.3 step 5): the plan names one cube of the set and code runs it there. */
 const dataset = await ordersDataset();
-const [table] = dataset.tables;
-if (!table) throw new Error("no table");
+const [first] = dataset.tables;
+if (!first) throw new Error("no table");
+const table = first;
 
 const byRegion: CubeDefinition = {
   ...ORDERS_CUBE,

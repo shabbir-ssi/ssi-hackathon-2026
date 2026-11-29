@@ -83,8 +83,14 @@ const FACTS: Record<string, (audit: AuditResult) => Fact> = {
     `${plural(profileTotals(a).columns, "column")} profiled`,
   ],
   cube_architect: (a) => [plural(a.cube.attempts.length, "design")],
-  cube_builder: (a) =>
-    a.cube.status === "built" ? ["Ties out", "Built and tied out to the source"] : ["Did not tie out"],
+  cube_builder: (a) => {
+    if (a.cube.status !== "built") return ["Did not tie out"];
+    const built = a.cubes?.built.length;
+    const dropped = a.cubes?.dropped.length ?? 0;
+    if (!built) return ["Ties out", "Built and tied out to the source"];
+    const detail = `${plural(built, "cube")} built and tied out to the source${dropped ? `; ${dropped} dropped` : ""}`;
+    return [`${plural(built, "cube")} tie out`, detail];
+  },
   tools: (a) => [
     `${flaggedCalls(a)} flagged`,
     `${flaggedCalls(a)} of ${plural(planCounts(a.plan).run, "check")} flagged`,

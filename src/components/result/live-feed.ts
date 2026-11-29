@@ -89,15 +89,17 @@ function system1Line(e: LiveEvent): Line {
 }
 
 function cubeLine(e: LiveEvent): Line {
+  const name = str(e.data.name);
   if (e.type === "cube.built") {
     const dims = num(e.data.dimensions);
     const shape = dims ? ` — ${count(dims, "dimension")}, ${count(num(e.data.measures), "measure")}` : "";
-    return { icon: "cube", tone: "good", text: `Cube built and tied out${shape}` };
+    return { icon: "cube", tone: "good", text: `Cube ${name ? `${name} ` : ""}built and tied out${shape}` };
   }
   const problems = Array.isArray(e.data.problems) ? e.data.problems.map(String) : [];
   const more = problems.length > 1 ? ` (+${problems.length - 1} more)` : "";
   const why = problems[0] ? ` — ${problems[0]}${more}` : "";
-  return { icon: "cross", tone: "warn", text: `Cube design ${num(e.data.attempt)} rejected${why}` };
+  const which = name ? ` (${name})` : "";
+  return { icon: "cross", tone: "warn", text: `Cube design ${num(e.data.attempt)}${which} rejected${why}` };
 }
 
 function plannedLine(e: LiveEvent): Line {
