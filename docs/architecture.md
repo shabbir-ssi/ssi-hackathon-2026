@@ -53,7 +53,7 @@ Work that does not depend on other work starts at the same time (spec §5.3).
 | 3     | Every code check on every eligible column ∥ the AI analyst (Sonnet) ∥ the cube architect (Haiku) and the cube build                                                                         |
 | 4     | Code verifies the AI's findings and roles; the verdict's pack and the outcome checks run; coverage is closed                                                                                |
 | 5     | Three interpreters ∥ System 1 applicability labels, then the Skeptic (confirm votes and a Sonnet tie-break when needed) ∥ the analysis block                                                |
-| 6     | Reporter (Haiku) → System 1 claim check on each sentence → grounding; one Sonnet rewrite, then a summary written by code                                                                    |
+| 6     | Reporter (Haiku) → grounding → System 1 claim check on each sentence of the grounded draft; one Sonnet rewrite, then a summary written by code                                              |
 
 The audit never pauses and never asks for the domain: the AI analyst's verdict decides. Only the spending cap,
 an invalid file or a database failure stops a run; every AI failure costs a result, not the run.
@@ -65,11 +65,13 @@ with `Last-Event-ID`.
 
 ## Ask
 
-Code screens the question (`injection_scan`, length) and the value linker refuses a question naming a person in
-the data. System 1's router asks four typed questions: a "go" in the act band goes straight to the two keys; a
+A verified answer to the same normalised question on the same upload is served from the answer cache, keyed by
+the deployed commit (`VERCEL_GIT_COMMIT_SHA`), with no model call. Otherwise code screens the question
+(`injection_scan`, length) and the value linker refuses a question naming a person in the data. System 1's router asks four typed questions: a "go" in the act band goes straight to the two keys; a
 "no go", a hand-off or no answer goes to the question guard, which answers ok, asks back or refuses (System 1
-never refuses on its own). Key 1 writes a metric plan that code computes from the cube; key 2 writes one SQLite
-`SELECT` that the sandbox runs; code compares them, the Arbiter runs only on a disagreement, and the answer
+never refuses on its own). Key 1 writes a metric plan that code computes from the cube, or a `rule` plan naming
+one of the pack's audit checks, whose flagged records code lists; key 2 writes one SQLite `SELECT` that the
+sandbox runs, given each audit rule's definition in words; code compares them, the Arbiter runs only on a disagreement, and the answer
 writer's text is grounded. Ask writes no `steps` rows; its calls are counted in the answer's usage.
 
 ## Agent graph
