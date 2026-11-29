@@ -45,7 +45,6 @@ export interface ResultData {
   startedAt?: string;
   elapsedMs: number;
   cubes: { id: string | null; table: string }[];
-  packQuestions: string[];
   budget: { spent: number; stopAt: number } | null;
   evals: EvalSummary[];
 }

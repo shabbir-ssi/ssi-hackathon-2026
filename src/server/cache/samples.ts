@@ -10,7 +10,6 @@ import type { Db } from "../db/client";
 import { listCubes, saveCube } from "../db/queries/results";
 import { findUploadBySha, insertUpload, setUploadDetails } from "../db/queries/uploads";
 import type { ResultData, StepRow } from "@/components/result/types";
-import { getPack, type PackId } from "@/packs";
 import type { AuditResult } from "../workflows/audit";
 import { loadEvalSuites } from "./evals";
 
@@ -97,7 +96,6 @@ export async function sampleResult(id: SampleId): Promise<ResultData> {
     costUsd: sample.costUsd,
     elapsedMs: sample.elapsedMs,
     cubes: sample.cubes.map((c) => ({ id: null, table: c.definition.table })),
-    packQuestions: getPack(sample.audit.domain.pack as PackId).questions,
     budget: null,
     evals: evals.map((e) => ({ suite: e.suite, passed: e.passed, summary: e.summary })),
   };
