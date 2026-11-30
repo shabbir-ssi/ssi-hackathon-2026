@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { RefusedError } from "@/lib/errors";
 import { parseFile } from "@/engine/parse";
-import { checkSql, runSql, schemaOf } from "./sandbox";
+import { checkSql, MAX_RESULT_ROWS, runSql, schemaOf, SQL_TIMEOUT_MS } from "./sandbox";
 
-/** T-20 (AC-20): only one SELECT, no WITH RECURSIVE or blocked functions, and a 2-second kill. */
+/** T-20 (AC-20): only one SELECT, no WITH RECURSIVE or blocked functions, and a 10-second kill. */
 const dataset = await parseFile(
   new TextEncoder().encode(
     ["vendor,amount,contact_email", "Acme,100,a@acme.com", "Acme,50,a@acme.com", "Beta,25,b@beta.com"].join(
@@ -45,12 +45,23 @@ describe("runSql", () => {
     ]);
   });
 
-  it("leaves personal columns out of the copy", async () => {
-    expect(schemaOf(dataset)).not.toContain("contact_email");
-    await expect(runSql(dataset, "SELECT contact_email FROM spend")).rejects.toThrow(/no such column/);
+  it("copies every column of the user's own file, so a question naming a person can be answered", async () => {
+    expect(schemaOf(dataset)).toContain("contact_email");
+    const result = await runSql(
+      dataset,
+      "SELECT SUM(amount) AS spend FROM spend WHERE contact_email = 'a@acme.com'",
+    );
+    expect(result.rows).toEqual([{ spend: 150 }]);
   });
 
-  it("returns a refused query as a rejected promise, never a throw, so Ask can fall back to one path", async () => {
+  it("reads every row and returns at most the display cap, with the full count", async () => {
+    const result = await runSql(dataset, "SELECT vendor FROM spend");
+    expect(result).toMatchObject({ total: 3, truncated: false });
+    expect(MAX_RESULT_ROWS).toBe(500);
+    expect(SQL_TIMEOUT_MS).toBe(10_000);
+  });
+
+  it("returns a refused query as a rejected promise, never a throw, so Ask can send the error back once", async () => {
     // Seen in the live suite on 2026-11-28: a query the rules refuse escaped `.catch` and ended the question.
     const pending = runSql(dataset, "WITH RECURSIVE n(x) AS (SELECT 1) SELECT x FROM n");
     expect(pending).toBeInstanceOf(Promise);

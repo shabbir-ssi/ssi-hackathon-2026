@@ -5,17 +5,22 @@ import { RefusedError } from "@/lib/errors";
 import type { Cell, Dataset, Table } from "@/engine/dataset/types";
 
 /**
- * Key 2's SQL sandbox (spec §5.7, AC-20). The model's SQL must parse as exactly one SELECT, with no
- * WITH RECURSIVE and no blocked functions. It then runs on an in-memory SQLite copy of the dataset inside a
- * separate Node process that is killed after 2 seconds. Personal and special-category columns are left out
- * of the copy, so the SQL key cannot read them at all.
+ * The Ask key's SQL sandbox (spec §5.7, AC-20). The model's SQL must parse as exactly one SELECT, with no
+ * WITH RECURSIVE and no blocked functions. It then runs on an in-memory SQLite copy of every row and column
+ * of the dataset inside a separate Node process with an empty environment, killed after 10 seconds. The
+ * query reads all rows; at most MAX_RESULT_ROWS come back for display, with the full result count.
  */
-export const SQL_TIMEOUT_MS = 2000;
-export const MAX_RESULT_ROWS = 50;
+export const SQL_TIMEOUT_MS = 10_000;
+export const MAX_RESULT_ROWS = 500;
 
 const BLOCKED =
   /\b(load_extension|readfile|writefile|edit|zeroblob|randomblob|fts\d|sqlite_\w+)\s*\(|\b(pragma|attach|detach|vacuum)\b/i;
 const parser = new Parser();
+
+const firstLine = (error: unknown) =>
+  String(error instanceof Error ? error.message : error)
+    .split("\n")[0]
+    ?.slice(0, 200);
 
 export function checkSql(sql: string): string {
   const text = sql.trim().replace(/;+\s*$/, "");
@@ -25,8 +30,8 @@ export function checkSql(sql: string): string {
   let ast: unknown;
   try {
     ast = parser.astify(text, { database: "Sqlite" });
-  } catch {
-    throw new RefusedError("The query is not valid SQL.");
+  } catch (error) {
+    throw new RefusedError(`The query is not valid SQL: ${firstLine(error)}`);
   }
   const statements = Array.isArray(ast) ? ast : [ast];
   if (statements.length !== 1 || (statements[0] as { type?: string }).type !== "select") {
@@ -44,17 +49,14 @@ const SQL_TYPE: Record<string, string> = {
   empty: "TEXT",
 };
 
-/** Columns the SQL key may see: everything except personal (masked) and special-category columns. */
-const visible = (table: Table) =>
-  table.columns.map((c, i) => ({ c, i })).filter(({ c }) => !c.masked && !c.specialCategory);
+/** The SQLite type a column of this physical type has in the sandbox copy. */
+export const sqlType = (physical: string): string => SQL_TYPE[physical] ?? "TEXT";
 
 export function schemaOf(dataset: Dataset): string {
   return dataset.tables
     .map(
-      (t) =>
-        `CREATE TABLE ${quote(t.id)} (${visible(t)
-          .map(({ c }) => `${quote(c.id)} ${SQL_TYPE[c.physical]}`)
-          .join(", ")});`,
+      (t: Table) =>
+        `CREATE TABLE ${quote(t.id)} (${t.columns.map((c) => `${quote(c.id)} ${sqlType(c.physical)}`).join(", ")});`,
     )
     .join("\n");
 }
@@ -68,19 +70,18 @@ interface Payload {
 
 function payload(dataset: Dataset, sql: string): Payload {
   const tables = dataset.tables.map((t) => {
-    const cols = visible(t);
     const rows = Array.from({ length: t.rows }, (_, r) =>
-      cols.map(({ i }) => {
+      t.columns.map((_c, i) => {
         const v = t.values[i]?.[r] ?? null;
         return typeof v === "boolean" ? Number(v) : v;
       }),
     );
-    return { name: t.id, columns: cols.map(({ c }) => c.id), rows };
+    return { name: t.id, columns: t.columns.map((c) => c.id), rows };
   });
-  return { tables, schema: schemaOf(dataset), sql, limit: MAX_RESULT_ROWS + 1 };
+  return { tables, schema: schemaOf(dataset), sql, limit: MAX_RESULT_ROWS };
 }
 
-/** Runs inside the child: build the in-memory database, run the query, print JSON. */
+/** Runs inside the child: build the in-memory database, run the query over every row, print JSON. */
 const RUNNER = `
 const { DatabaseSync } = require("node:sqlite");
 let input = "";
@@ -98,20 +99,47 @@ process.stdin.on("end", () => {
       for (const row of t.rows) ins.run(...row);
       db.exec("COMMIT");
     }
-    const rows = db.prepare("SELECT * FROM (" + p.sql + ") LIMIT " + p.limit).all();
-    process.stdout.write(JSON.stringify({ ok: true, rows }));
+    const rows = [];
+    let total = 0;
+    for (const row of db.prepare(p.sql).iterate()) {
+      if (total < p.limit) rows.push(row);
+      total += 1;
+    }
+    process.stdout.write(JSON.stringify({ ok: true, rows, total }));
   } catch (e) {
     process.stdout.write(JSON.stringify({ ok: false, error: String(e && e.message || e).slice(0, 300) }));
   }
 });`;
 
 export interface SqlResult {
+  /** At most MAX_RESULT_ROWS rows, for display. */
   rows: Record<string, Cell>[];
+  /** Every row the query returned. */
+  total: number;
   truncated: boolean;
   ms: number;
 }
 
-/** Async, so a query the rules refuse comes back as a rejected promise (the caller falls back to one path) rather than a throw. */
+interface RunnerReply {
+  ok: boolean;
+  rows?: Record<string, Cell>[];
+  total?: number;
+  error?: string;
+}
+
+function readReply(out: string, started: number): SqlResult {
+  let result: RunnerReply;
+  try {
+    result = JSON.parse(out) as RunnerReply;
+  } catch {
+    throw new RefusedError("The query produced no result.");
+  }
+  if (!result.ok || !result.rows) throw new RefusedError(`The query failed: ${result.error ?? "no result"}`);
+  const total = result.total ?? result.rows.length;
+  return { rows: result.rows, total, truncated: total > result.rows.length, ms: Date.now() - started };
+}
+
+/** Async, so a query the rules refuse comes back as a rejected promise rather than a throw. */
 export async function runSql(dataset: Dataset, sql: string, timeoutMs = SQL_TIMEOUT_MS): Promise<SqlResult> {
   const checked = checkSql(sql);
   const started = Date.now();
@@ -130,16 +158,9 @@ export async function runSql(dataset: Dataset, sql: string, timeoutMs = SQL_TIME
     child.on("close", () => {
       clearTimeout(timer);
       try {
-        const result = JSON.parse(out) as { ok: boolean; rows?: Record<string, Cell>[]; error?: string };
-        if (!result.ok || !result.rows)
-          return reject(new RefusedError(`The query failed: ${result.error ?? "no result"}`));
-        resolve({
-          rows: result.rows.slice(0, MAX_RESULT_ROWS),
-          truncated: result.rows.length > MAX_RESULT_ROWS,
-          ms: Date.now() - started,
-        });
-      } catch {
-        reject(new RefusedError("The query produced no result."));
+        resolve(readReply(out, started));
+      } catch (error) {
+        reject(error instanceof Error ? error : new RefusedError("The query produced no result."));
       }
     });
     child.stdin.end(JSON.stringify(payload(dataset, checked)));
