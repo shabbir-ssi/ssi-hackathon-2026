@@ -9,7 +9,7 @@ import { Tip } from "./Tip";
 
 /**
  * Runs a new audit of the same stored file and opens its live view (uploads only; samples are pre-run). The
- * stored upload is kept 72 hours; it uses one of the visitor's daily audits like any other.
+ * stored upload is kept; it uses one of the visitor's daily audits like any other.
  */
 export function FreshAuditButton({ uploadId }: { uploadId: string }) {
   const router = useRouter();

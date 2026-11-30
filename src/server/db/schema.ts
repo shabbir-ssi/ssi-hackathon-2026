@@ -48,7 +48,7 @@ export const uploads = pgTable(
     createdAt: createdAt(),
     expiresAt: timestamp("expires_at", { withTimezone: true })
       .notNull()
-      .default(sql`now() + interval '72 hours'`),
+      .default(sql`now() + interval '100 years'`),
   },
   (t) => [uniqueIndex("uploads_sha256_key").on(t.sha256), index("uploads_expires_at_idx").on(t.expiresAt)],
 ).enableRLS();

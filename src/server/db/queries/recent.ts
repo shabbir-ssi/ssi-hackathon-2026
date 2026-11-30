@@ -5,7 +5,7 @@ import { runs, uploads } from "../schema";
 
 /**
  * The most recent audits by anyone (owner decision: no per-visitor split, there is no sign-in). Uploaded
- * files only (not the pre-run samples), within the 72-hour retention, newest first. File name, status,
+ * files only (not the pre-run samples), still stored, newest first. File name, status,
  * domain, cost and time only — never data.
  */
 export interface RecentRunRow {

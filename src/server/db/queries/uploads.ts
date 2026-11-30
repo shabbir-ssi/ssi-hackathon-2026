@@ -6,7 +6,7 @@ import type { Dataset } from "@/engine/dataset/types";
 import type { Db } from "../client";
 import { runs, uploads } from "../schema";
 
-/** Uploads: one row per distinct dataset (unique server-computed sha256), deleted after 72 hours. */
+/** Uploads: one row per distinct dataset (unique server-computed sha256), kept (no automatic deletion). */
 export interface NewUpload {
   fileName: string;
   sha256: string;

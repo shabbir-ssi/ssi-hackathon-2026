@@ -5,7 +5,7 @@ import "./globals.css";
 import { MotionProvider } from "@/components/shell/MotionProvider";
 import { SiteHeader } from "@/components/shell/SiteHeader";
 import { THEME_SCRIPT } from "@/components/shell/theme";
-import { PRODUCT, retentionText } from "@/lib/product";
+import { PRODUCT } from "@/lib/product";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["600", "700", "800"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -47,8 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-2xl">
-              Files are parsed in your browser and deleted from the server after {retentionText}. Every number
-              is computed by code, never by a model.
+              Files are parsed in your browser; audits are kept so they can be reopened. Every number is
+              computed by code, never by a model.
             </p>
             <p className="font-mono">{PRODUCT.short}</p>
           </div>

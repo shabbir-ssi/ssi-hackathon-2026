@@ -50,7 +50,7 @@ test("the disclosure line sits beside the upload box, worded as the spec gives i
 }) => {
   await page.goto("/");
   await expect(page.getByTestId("disclosure")).toHaveText(
-    "To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for 72 hours, so do not upload confidential files.",
+    "To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Audits are kept and listed under Recent audits, so do not upload confidential files.",
   );
 });
 
