@@ -38,7 +38,8 @@ There is no passcode, sign-in or session cookie. Quotas key on HMAC-SHA256(`SESS
 
 ## Data retention
 
-Uploads, cubes, runs, steps and findings are deleted after 72 hours by the daily cron; the
-budget totals are kept. The original file never leaves the browser; only the compressed canonical dataset is
-stored. Recent audits (file name, domain, time, cost, status) are listed on the home page for those 72 hours,
-which the disclosure line states.
+Uploads, cubes, runs, steps and findings are kept so audits can be reopened: `uploads.expires_at` defaults
+to 100 years ahead (migration `0003_keep_audits.sql`), so the daily cron deletes nothing. The budget totals are
+kept. The original file never leaves the browser; only the compressed canonical dataset is stored. Every stored
+audit (file name, domain, time, cost, status) is listed under Recent audits on the home page, which the
+disclosure line states, and it tells visitors not to upload confidential files.

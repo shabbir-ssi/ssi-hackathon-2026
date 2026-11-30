@@ -5,7 +5,7 @@
 Upload a general ledger journal, a sales order export or an employee list saved as CSV. Two-Key says what is
 wrong with it, with the proof beside each finding. **AI agents read the file and explain it; tested code computes and checks every
 number.** Every AI result is shown with the mark code gave it. Personal data is masked, files are parsed in your
-browser, and everything is deleted after 72 hours.
+browser, and audits are kept so they can be reopened.
 
 | | |
 |---|---|
@@ -60,7 +60,7 @@ Nothing the AI says is hidden, and nothing it says is shown without its mark.
 | **Analysis** | Overview, column table, strongest relationships and outcome breakdowns with intervals, built by code |
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
 | **Four result panels** | Audit, Data Analysis, Agents and Trust |
-| **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
+| **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent, small groups hidden in HR results, audits kept so they can be reopened |
 | **Cheap and capped** | About $0.09–0.11 per audit (measured on the three samples, 2026-11-29), with real costs read from the AI gateway; pre-run samples cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |
 
@@ -236,7 +236,7 @@ and is otherwise listed as not run, with the reason.
 | Outside processors | Column names and a few masked sample values go to Claude (through the gateway) and to TypeSafe's Jev; rows stay on the server |
 | Secrets | Read only through `env()` on the server; nothing secret uses `NEXT_PUBLIC_`; CI fails on committed keys |
 | Spend | No sign-in; a cap of **$1.00 per audit** (a ceiling: real costs are cents), a global stop, a separate System 1 stop, 5 audits a day per visitor |
-| Retention | Uploads and cubes are deleted after **72 hours** by a daily cron; recent audits are listed on the home page for that time |
+| Retention | Uploads and their audits are **kept** so results can be reopened (`uploads.expires_at` defaults to 100 years ahead, so the daily job deletes nothing); every stored audit is listed under Recent audits on the home page |
 
 **Typical cost and time** (measured on the gateway with Jev on, 2026-11-29): an audit of a 5,000-row file
 takes **78–95 s** for **$0.10–0.11** (ledger 78 s, sales orders 78 s, HR 95 s); the three samples take 60–81 s

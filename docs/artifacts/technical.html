@@ -127,7 +127,7 @@ flowchart TD
   AI -->|"typed questions first"| JEV(["TypeSafe Jev API<br/>fixed release jev-1.14.0"])
   WF --> DB[("Supabase Postgres<br/>uploads · cubes · runs · steps · findings · budget · quotas")]
   API --> DB
-  CRON["Daily job<br/>delete uploads after 72 h"] --> DB
+  CRON["Daily job<br/>expiry cleanup (uploads are kept)"] --> DB
   classDef s1 stroke:#b7791f,stroke-width:2px
   classDef s2 stroke:#4f7fd6,stroke-width:2px
   classDef code stroke:#2f9461,stroke-width:2px
@@ -390,7 +390,7 @@ flowchart TD
     <div class="card"><h3>Keys, switches, disclosure</h3><ul>
       <li>Every key is read on the server through one module. Nothing uses a public prefix; no key is in the code.</li>
       <li>A kill switch sends every typed question to Claude. A missing Jev key behaves the same way.</li>
-      <li>A line beside the upload box says what goes to Claude and to TypeSafe, that rows stay on the app's server, and that results are listed under Recent audits for 72 hours.</li>
+      <li>A line beside the upload box says what goes to Claude and to TypeSafe, that rows stay on the app's server, and that audits are kept and listed under Recent audits.</li>
     </ul></div>
     <div class="card"><h3>Injection and files</h3><ul>
       <li>Injection: code's pattern scan on every cell, then Jev's typed question on text about to enter prompts, then withholding. File text sits in labelled data blocks and is never an instruction.</li>
@@ -423,7 +423,7 @@ flowchart TD
     <li><b>Bands are not calibrated on our data.</b> They use the vendor's starting thresholds and a limited number of development runs.</li>
     <li><b>The typed judge is tested on recorded replies,</b> not against the live model. A reply that does not fit the schema is rejected and the item handed off.</li>
     <li><b>An outside model.</b> Whether it is within the event's rules is pending with the organisers. The kill switch covers a "no".</li>
-    <li><b>Two data processors, and a public demo.</b> Column names and masked samples go to Claude and to TypeSafe. There is no sign-in, and results are listed under Recent audits for 72 hours. Both are disclosed beside the upload box.</li>
+    <li><b>Two data processors, and a public demo.</b> Column names and masked samples go to Claude and to TypeSafe. There is no sign-in, and audits are kept and listed under Recent audits. Both are disclosed beside the upload box.</li>
     <li><b>The domain cannot be corrected by hand.</b> Every-file checks run regardless, and checks that could not run are listed.</li>
     <li><b>Test data is generated,</b> so the evals prove each rule on planted cases, not behaviour on every messy real export.</li>
     <li><b>Cost and time on this page come from three sample audits and three 5,000-row test files</b> measured on 29 November 2026. The app shows measured figures for every run.</li>
