@@ -21,13 +21,14 @@ const sample = { sampleId: "gl-journal" };
 const answer = (question: string, rows = 1): AnswerResponse => ({
   question,
   text: "Atlas has the most hours.",
-  verifiedBy: "two_keys",
-  interpretation: { measure: "hours" },
+  verdict: "answered",
   result: {
     columns: ["project", "hours"],
     rows: Array.from({ length: rows }, (_, i) => ({ project: `P${i}`, hours: i })),
-    suppressed: 0,
   },
+  sql: "SELECT project, SUM(hours) AS hours FROM t GROUP BY project",
+  totalRows: rows,
+  attempts: 1,
   cached: false,
   uploadId: "8d9f4c1e-0000-4000-8000-000000000000",
   usage: { calls: 3, tokensIn: 10, tokensOut: 5, costUsd: 0.001, ms: 900 },
@@ -84,6 +85,14 @@ describe("serializeHistory / parseHistory", () => {
     expect(parseHistory(JSON.stringify([entry("q", 1)]), NOW)).toEqual([]);
   });
 
+  it("drops a version-1 blob of two-key answers gracefully", () => {
+    const old = {
+      savedAt: NOW - 1_000,
+      answer: { ...answer("old"), verdict: undefined, verifiedBy: "two_keys" },
+    };
+    expect(parseHistory(JSON.stringify({ version: 1, answers: [old] }), NOW)).toEqual([]);
+  });
+
   it("drops malformed entries and keeps the good ones", () => {
     const good = entry("good", 1_000);
     const raw = JSON.stringify({
@@ -91,8 +100,8 @@ describe("serializeHistory / parseHistory", () => {
       answers: [
         good,
         { savedAt: "yesterday", answer: answer("bad time") },
-        { savedAt: NOW, answer: { ...answer("bad verdict"), verifiedBy: "maybe" } },
-        { savedAt: NOW, answer: { ...answer("bad keys"), keys: { plan: {}, agree: true, detail: "" } } },
+        { savedAt: NOW, answer: { ...answer("bad verdict"), verdict: "maybe" } },
+        { savedAt: NOW, answer: { ...answer("bad sql"), sql: 42 } },
         { savedAt: NOW, answer: { ...answer("no usage"), usage: undefined } },
         null,
       ],

@@ -22,7 +22,7 @@ export const TIPS = {
   // Tabs
   tabAudit: "Audit: what the AI read in the file, what code confirmed or turned down, and every check run.",
   tabDataAnalysis: "Data Analysis: a picture of the file built by code, from its columns to a summary table.",
-  tabAsk: "Ask: ask a question in plain words and get an answer worked out two separate ways.",
+  tabAsk: "Ask: ask a question in plain words; the AI writes a query and code runs it on your file.",
   tabAgents: "Agents: which AI agents and code steps ran, in what order, and what each one cost.",
   tabTrust:
     "Trust: the methods, safety rules, tests and limits behind this result, and what each AI receives.",
@@ -57,29 +57,22 @@ export const TIPS = {
   dataCube:
     "Summary tables the AI designed and code checked, each on its own subject, so totals by any grouping add up.",
   cubeTable: "One summary table: what a row stands for, how it groups, what it totals, and a sample.",
-  cubeGroupings:
-    "The groupings code worked out ahead; Ask can also group this cube by any of its dimensions.",
+  cubeGroupings: "The groupings code worked out ahead for this cube, each total tied out to the raw data.",
   cubeMeasures:
     "What the cube totals. Sums and counts add up across groups; averages and distinct counts are rebuilt per group.",
   cubeRejected: "Designs that still failed code's checks after one redo, and why. The other cubes stand.",
 
   // Ask tab
   askInput:
-    "Type a question about this file. Code works out the answer; the AI only helps read the question.",
+    "Type any question this file can answer. Questions needing facts from outside the file are declined.",
   askSuggestions:
     "Three questions the AI analyst wrote for this file, answerable from its own columns. Tap one to ask it.",
   askFailed: "This question got no answer. The reason is shown; you can ask it again or reword it.",
   freshAudit: "Audit the same stored file again from scratch. It uses one of today's five audits.",
-  answerCard: "One answer with its proof: how it was checked, the result, and how it was worked out.",
-  askVerdict:
-    "Whether two separate methods reached the same answer. Two agreeing methods give the strongest answer.",
-  bothKeys: "The two separate ways the answer was worked out, side by side, and whether they agree.",
-  routeChip:
-    "How the question was first sorted: sent straight to both methods, or checked again before answering.",
-  answerDecision:
-    "Who settled this answer when the two methods did not simply agree, and the reason they gave.",
-  askWorking:
-    "The fixed formula used, how many rows it read, and what the answer cost in AI calls, money and time.",
+  answerCard: "One answer: the written answer, the result rows and chart, and the query behind them.",
+  askVerdict: "Answered means the AI wrote a query and code ran it on every row of your file.",
+  askSql: "The SQL query the AI wrote. Code ran it on every row; numbers in the answer come from its result.",
+  askWorking: "How many rows the query returned, and what the answer cost in AI calls, money and time.",
 
   // Agents tab
   auditFlow: "Every step of this audit from start to end. Hover over or tap a step to see its details.",
@@ -166,10 +159,8 @@ export const TIP_TOPICS: Record<TipId, string> = {
   freshAudit: "running a fresh audit",
   answerCard: "this answer",
   askVerdict: "the verdict",
-  bothKeys: "the two keys",
-  routeChip: "the route",
-  answerDecision: "who decided",
-  askWorking: "how it was worked out",
+  askSql: "how it was worked out",
+  askWorking: "the cost line",
   auditFlow: "how this audit ran",
   steps: "steps in this run",
   bandLegend: "the System 1 chips",

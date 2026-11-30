@@ -70,7 +70,7 @@ function Hero() {
       <div className="rise-in space-y-5 lg:pt-4">
         <p className="flex items-center gap-2 font-mono text-xs tracking-wide text-muted uppercase">
           <span aria-hidden className="h-px w-6 bg-accent" />
-          Two keys on every number
+          AI leads, code verifies every number
         </p>
         <h1 className="font-heading text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-[3.25rem]">
           Find what’s wrong with a business CSV file, and ask it questions you can trust.

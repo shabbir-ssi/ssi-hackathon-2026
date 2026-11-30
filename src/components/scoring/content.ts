@@ -117,7 +117,7 @@ export const FILTER: FilterCheck[] = [
       },
       { text: "Token limit, timeout and effort per agent role." },
       {
-        text: "Code screens every question before any model sees it; the question guard decides whatever the System 1 router does not send straight to the keys.",
+        text: "Code checks every question's size before any model sees it; Ask's SQL runs read-only in a separate process, killed after 10 s.",
       },
       { text: "Personal data is masked before a model sees it." },
       {
@@ -144,11 +144,11 @@ export const FILTER: FilterCheck[] = [
     badge: "Passed",
     evidence: [
       {
-        text: `System 1: TypeSafe's Jev makes 6 kinds of quick typed decision, each with a band; Claude's typed judge answers whenever Jev is unsure.`,
+        text: `System 1: TypeSafe's Jev makes 5 kinds of quick typed decision, each with a band; Claude's typed judge answers whenever Jev is unsure.`,
         link: page("/runs/gl-journal", "Agents panel"),
       },
       {
-        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template): the AI analyst and the Arbiter on Sonnet, the rest on Haiku with a Sonnet redo when code rejects their work, each with its own prompt, model and limits.`,
+        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template): the AI analyst on Sonnet, the rest on Haiku with a Sonnet redo when code rejects their work, each with its own prompt, model and limits.`,
       },
       {
         text: "Agents hand work on through two flows; code verifies every result and computes every number.",
@@ -205,11 +205,11 @@ export const CRITERIA: Criterion[] = [
         text: "Audit: System 1 (first pick, column readings, injection screen, applicability labels, claim check; Jev first, the typed judge when it is unsure), AI analyst, cube architect, three interpreters, skeptic, reporter.",
       },
       {
-        text: "Bands route the work: act uses Jev's answer, review sends the same question to Claude, hand off passes it to the AI analyst or the question guard.",
+        text: "Bands route the work: act uses Jev's answer, review sends the same question to Claude, hand off passes it to the AI analyst.",
         link: page("/runs/gl-journal", "Agents panel"),
       },
       {
-        text: "Ask: code screen, value linker, System 1 router, question guard on a no go, two keys, comparator, arbiter only when the keys disagree.",
+        text: "Ask: code's size check, one AI key (one SQL query or outside the file), code runs it on every row with one fix on error, the answer writer words the result.",
         link: page("/runs/sales-orders", "Ask panel"),
       },
       {
@@ -245,7 +245,7 @@ export const CRITERIA: Criterion[] = [
     where: page("/#standout", "Why it stands out"),
     evidence: [
       {
-        text: "Two independent keys per answer: a metric plan and a SQL query.",
+        text: "Ask answers anything the file holds: the AI writes the query, code runs it on every row and states the numbers.",
         link: page("/#standout"),
       },
       {
@@ -313,7 +313,7 @@ export const MOVES: WinningMove[] = [
     title: "Distinct roles that hand work on and check each other",
     evidence: [
       {
-        text: "Skeptic challenges code's findings; arbiter settles the two keys.",
+        text: "Skeptic challenges code's findings; the Ask key fixes its own query from code's error.",
         link: page("/artifacts/technical.html", "Technical Artifact"),
       },
     ],

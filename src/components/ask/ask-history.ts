@@ -17,7 +17,8 @@ export interface StoredAnswer {
 
 export type HistoryStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const HISTORY_VERSION = 1;
+/** Version 2 holds one-key answers (owner, 2026-11-30); a version-1 blob is dropped on load. */
+export const HISTORY_VERSION = 2;
 export const HISTORY_CAP = 50;
 export const RETENTION_MS = 72 * 60 * 60 * 1000;
 /** Rows kept per answer when a full write does not fit the storage quota. */
@@ -31,8 +32,7 @@ const strings = z.array(z.string());
 const answerSchema = z.looseObject({
   question: z.string(),
   text: z.string(),
-  verifiedBy: z.enum(["two_keys", "one_path", "refused", "not_answerable"]),
-  interpretation: z.record(z.string(), z.string()),
+  verdict: z.enum(["answered", "outside_file", "not_answered"]),
   result: z.looseObject({ columns: strings, rows: z.array(z.record(z.string(), z.unknown())) }).nullable(),
   cached: z.boolean(),
   uploadId: z.string(),
@@ -43,22 +43,10 @@ const answerSchema = z.looseObject({
     costUsd: z.number(),
     ms: z.number(),
   }),
-  clarify: z.looseObject({ choices: strings }).optional(),
-  missing: strings.optional(),
-  keys: z
-    .looseObject({
-      plan: z.looseObject({
-        kind: z.string(),
-        groupBy: strings,
-        filters: z.array(z.looseObject({ dimension: z.string(), values: strings })),
-      }),
-      agree: z.boolean(),
-      detail: z.string(),
-    })
-    .optional(),
-  formula: z.string().optional(),
-  rowsUsed: z.number().optional(),
-  path: z.enum(["plan", "sql"]).optional(),
+  sql: z.string().optional(),
+  totalRows: z.number().optional(),
+  reason: z.string().optional(),
+  attempts: z.number().optional(),
 });
 const entrySchema = z.object({ savedAt: z.number().finite(), answer: answerSchema });
 const blobSchema = z.object({ version: z.literal(HISTORY_VERSION), answers: z.array(z.unknown()) });

@@ -19,19 +19,19 @@ export const PRODUCT = {
 export const DISCLOSURE = `To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Audits are kept and listed under Recent audits, so do not upload confidential files.`;
 
 /**
- * The home page's key points, under the upload card: the System 1 → System 2 → code → two keys flow, one short
+ * The home page's key points, under the upload card: the System 1 → System 2 → code → Ask flow, one short
  * card each (no step numbers), all true in the code; the agent count comes from the graph. `KEY_FACTS` is the one line under them.
  */
 export const KEY_POINTS = [
   {
     icon: "system1",
     title: "System 1 · Jev",
-    text: "A fast typed model makes 6 kinds of quick decisions, each with a confidence band.",
+    text: "A fast typed model makes 5 kinds of quick decisions, each with a confidence band.",
   },
   {
     icon: "agents",
     title: `System 2 · ${CLAUDE_AGENT_COUNT} orchestrated Claude agents`,
-    text: "Sonnet analyst and Arbiter, Haiku elsewhere, on the Vercel AI SDK; they reason, back up Jev.",
+    text: "Sonnet analyst, Haiku elsewhere, on the Vercel AI SDK; they reason, back up Jev.",
   },
   {
     icon: "verify",
@@ -40,8 +40,8 @@ export const KEY_POINTS = [
   },
   {
     icon: "keys",
-    title: "Two keys on Ask",
-    text: "A metric plan and a SQL query must agree before an answer is verified.",
+    title: "One AI key on Ask",
+    text: "The AI writes a query; code runs it on every row and states the numbers.",
   },
 ] as const;
 

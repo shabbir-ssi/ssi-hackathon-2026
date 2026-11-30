@@ -16,8 +16,8 @@ export const STANDOUT = [
     body: "General ledger, sales orders and HR, each with its standard checks and fixed metric formulas. The AI decides the domain; any other file gets the basic checks.",
   },
   {
-    title: "Two keys on every answer",
-    body: "A metric plan on the data cube and an independent SQL query answer each question. You see whether they agree; an arbiter steps in only when they don't.",
+    title: "Ask anything the file can answer",
+    body: "One AI key writes a SQL query; code runs it on every row and states the numbers. You see the query, the rows and a chart.",
   },
   {
     title: "Modelled like a data warehouse",
@@ -25,11 +25,11 @@ export const STANDOUT = [
   },
   {
     title: "Honest when it can't answer",
-    body: '"Not answerable from this file", "did you mean…", "refused: about one person". Never a confident guess, and no number a model made up.',
+    body: '"That isn\'t in this file" when a question needs outside facts, and the reason when a query fails. Never a confident guess, and no number a model made up.',
   },
   {
     title: "HR without exposing people",
-    body: "Impact ratios and the UK gender pay gap measures, groups under 5 people hidden, special-category data never sent to a model, and questions about one person refused.",
+    body: "Impact ratios and the UK gender pay gap measures, groups under 5 people hidden in the audit's tables, and special-category data never sent to a model.",
   },
   {
     title: "Cents per audit",
