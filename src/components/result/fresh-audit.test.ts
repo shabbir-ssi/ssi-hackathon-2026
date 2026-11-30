@@ -12,9 +12,9 @@ describe("fresh audit", () => {
     expect(freshRunId(null)).toBeNull();
   });
 
-  it("says an expired file must be uploaded again", () => {
+  it("says a file no longer stored must be uploaded again", () => {
     expect(freshAuditError(404, { error: { code: "not_found", message: "Upload not found." } })).toMatch(
-      /expired.*Upload it again/,
+      /no longer stored.*Upload it again/,
     );
   });
 

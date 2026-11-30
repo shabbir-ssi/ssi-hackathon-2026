@@ -10,10 +10,9 @@ export function freshRunId(body: unknown): string | null {
   return typeof id === "string" && id.length > 0 ? id : null;
 }
 
-/** A plain message for a failed request: an expired file needs uploading again; otherwise the server's own words. */
+/** A plain message for a failed request: a file no longer stored needs uploading again; otherwise the server's own words. */
 export function freshAuditError(status: number, body: unknown): string {
-  if (status === 404)
-    return "This file has expired (uploads are kept for 72 hours). Upload it again to audit it.";
+  if (status === 404) return "This file is no longer stored. Upload it again to audit it.";
   const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
   return typeof message === "string" && message.length > 0
     ? message

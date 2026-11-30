@@ -20,7 +20,7 @@ export async function RecentAudits() {
         <h2 id="recent" className="font-heading text-xl font-bold tracking-tight">
           Recent audits
         </h2>
-        <span className="text-xs text-muted">Last 72 hours · everyone&apos;s uploads</span>
+        <span className="text-xs text-muted">Everyone&apos;s uploads, newest first</span>
       </div>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {runs.map((r) => {
