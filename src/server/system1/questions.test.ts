@@ -11,7 +11,6 @@ import {
   columnRequest,
   domainRequest,
   outcomeRequest,
-  routeRequest,
   withheldBrief,
   type ColumnBrief,
 } from "./questions";
@@ -147,7 +146,7 @@ describe("question and option ids (§5.10, must not change)", () => {
     ]);
   });
 
-  it("outcome follow-up, applicability, claim and router", () => {
+  it("outcome follow-up, applicability and claim", () => {
     const outcome = outcomeRequest("left_firm", ["Yes", "No"]);
     expect(outcome.questions.positive_value).toMatchObject({ criteria: { Yes: null, No: null } });
     expect(Object.keys(applicabilityRequest("benford", "Benford's law", b).questions)).toEqual(["applies"]);
@@ -158,19 +157,6 @@ describe("question and option ids (§5.10, must not change)", () => {
     const claim = claimRequest("Debits match credits.", facts);
     expect((claim.state as { facts: string[] }).facts).toHaveLength(20);
     expect(Object.keys(claim.questions)).toEqual(["supported", "claims_cause", "judges_person"]);
-    const route = routeRequest(
-      "What is the net balance?",
-      ["debit", "credit"],
-      ["net balance"],
-      ["Unusual users (under 1% of lines)"],
-    );
-    expect(Object.keys(route.questions)).toEqual(["changes_rules", "one_person", "answerable", "clear"]);
-    expect(route.state).toEqual({
-      question: "What is the net balance?",
-      columns: ["debit", "credit"],
-      metrics: ["net balance"],
-      checks: ["Unusual users (under 1% of lines)"],
-    });
   });
 });
 

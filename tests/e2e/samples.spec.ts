@@ -4,21 +4,21 @@ import { expect, test } from "@playwright/test";
 
 /**
  * T-55 (AC-55) and T-57 (AC-57): each pre-run sample renders the full result screen with no model call and no
- * database query: exactly five panels, the AI's reading first, a "checks run" card, and no control that changes
+ * database query: exactly four panels, the AI's reading first, a "checks run" card, and no control that changes
  * the domain.
  */
 const dir = join(process.cwd(), "samples");
 const built = existsSync(dir)
   ? readdirSync(dir).filter((id) => existsSync(join(dir, id, "result.json")))
   : [];
-const PANELS = ["Audit", "Data Analysis", "Ask", "Agents", "Trust"];
+const PANELS = ["Audit", "Data Analysis", "Agents", "Trust"];
 
 test("all three samples are committed", () => {
   expect(built.sort()).toEqual(["gl-journal", "hr-kestrel", "sales-orders"]);
 });
 
 for (const id of built) {
-  test(`sample ${id} opens with no API call and five panels`, async ({ page }) => {
+  test(`sample ${id} opens with no API call and four panels`, async ({ page }) => {
     const apiCalls: string[] = [];
     page.on("request", (r) => {
       if (new URL(r.url()).pathname.startsWith("/api/")) apiCalls.push(r.url());

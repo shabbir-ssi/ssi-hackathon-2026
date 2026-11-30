@@ -25,8 +25,8 @@ export async function deleteExpired(database: Db, now: Date): Promise<{ deleted:
 
 /**
  * Releases reservations held longer than 15 minutes (a crashed run never settles), then recomputes the
- * budget's reserved total from the runs still holding one. Question reservations last seconds, so any left
- * at this point are stale and dropped by the recompute.
+ * budget's reserved total from the runs still holding one. Any reservation not held by a run is stale and is
+ * dropped by the recompute.
  */
 export async function releaseStaleReservations(database: Db, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - STALE_RESERVATION_MS);

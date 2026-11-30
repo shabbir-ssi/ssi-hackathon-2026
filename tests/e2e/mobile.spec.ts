@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Claude and TypeSafe and what each receives.
  */
 const PAGES = ["/", "/scoring", "/trust", "/runs/gl-journal", "/runs/sales-orders", "/runs/hr-kestrel"];
-const PANELS = ["Audit", "Data Analysis", "Ask", "Agents", "Trust"];
+const PANELS = ["Audit", "Data Analysis", "Agents", "Trust"];
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

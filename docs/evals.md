@@ -4,12 +4,12 @@ Three layers (spec §3, §7):
 
 1. **Deterministic suites** (`bun run evals:ci`, no model calls, $0). Vitest files in `evals/*.eval.test.ts`:
    NIST math, planted-defect detectors with clean twins, the three domain packs and the HR snapshot with
-   independently computed answers, golden Q&A with recorded plans, determinism. They run in CI and in
+   independently computed answers, determinism. They run in CI and in
    `bun run build`, so a failing eval blocks a deploy. Results are written to `evals/results/*.json` and shown on
    the app's "Why trust this" page.
 2. **Live agent suite** (`bun run evals:ai`, Vitest project `ai`, ADR 0004). The real agents through the real
    gateway, on demand only, never in CI.
-3. **Runtime checks** on every run: schema validity, the verifier's marks, key agreement, grounding (including
+3. **Runtime checks** on every run: schema validity, the verifier's marks, grounding (including
    every number in the AI analyst's analysis, insights and trends, filled from code's fact book), the claim check,
    each cube's checks and tie-out, the determinism hash and guardrail events, shown on the result screen.
 
@@ -72,26 +72,21 @@ their marks; the snapshot has no date column, so the HR pack's date checks are l
 carries on. Regenerate with `bun evals/build-hr-snapshot.ts`; the eval fails if the committed CSV differs from
 the generator's output.
 
-## Golden Q&A and determinism (AC-40, AC-43, AC-26)
+## Determinism (AC-26)
 
-- **Golden Q&A:** `evals/qa.eval.test.ts` replays recorded metric plans and SQL queries for 68 golden questions
-  over the ledger and sales-orders fixtures, each plan run on the fixture's cube as a set of one; both keys must agree with answers computed in
-  `evals/fixtures/qa/build_qa.py`, and the answer types of AC-43 (clarify, not answerable, SQL only, trend) hold.
-- **Determinism:** `evals/determinism.eval.test.ts` audits the same file five times with recorded agent replies;
-  fact-sheet hashes and code-found findings must be identical.
+`evals/determinism.eval.test.ts` audits the same file five times with recorded agent replies; fact-sheet hashes
+and code-found findings must be identical.
 
 ## Live agent suite (AC-62)
 
 `bun run evals:ai` runs `evals/ai/agents.live.test.ts` through the real gateway (about $0.60 a pass). System 1
 runs on the typed-judge path, so it makes no Jev call. It holds:
 
-| Case                                    | What runs                                                                                                                    | Pass mark                                                                                                                      |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| AI analyst domain, nine files           | Stages 1–3 with the real agents on the three samples, the three domain fixtures and a header-renamed variant of each fixture | together with the next row: ≥ 90%                                                                                              |
-| HR snapshot, whole audit                | The real audit on the HR snapshot fixture                                                                                    | domain right; outcome column named `left_firm`; at least one AI finding confirmed by code; no untraced number in AI text shown |
-| Q&A on the orders fixture, 12 questions | The Ask pipeline with the question guard on every question                                                                   | ≥ 90%; refusals and injection 100%                                                                                             |
-| Audit question listing records (AC-45)  | Ask with the System 1 router on the gl-journal sample: "which journal entries were posted by an unusual user?"               | answered (two keys or one path)                                                                                                |
-| Sample reports and cubes                | A rubric judge scores the three committed sample reports; each sample's cube set is checked for at least one built cube      | ≥ 4/5 each; a cube built for each sample                                                                                       |
+| Case                          | What runs                                                                                                                    | Pass mark                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| AI analyst domain, nine files | Stages 1–3 with the real agents on the three samples, the three domain fixtures and a header-renamed variant of each fixture | together with the next row: ≥ 90%                                                                                              |
+| HR snapshot, whole audit      | The real audit on the HR snapshot fixture                                                                                    | domain right; outcome column named `left_firm`; at least one AI finding confirmed by code; no untraced number in AI text shown |
+| Sample reports and cubes      | A rubric judge scores the three committed sample reports; each sample's cube set is checked for at least one built cube      | ≥ 4/5 each; a cube built for each sample                                                                                       |
 
 AC-62 asks for 10 reports scored by the rubric; the repo has three samples, so the suite scores those three.
 Results land in `evals/results/ai.json` and on the "Why trust this" page.
@@ -100,5 +95,4 @@ Results land in `evals/results/ai.json` and on the "Why trust this" page.
 
 - Detector: add a generator to `evals/generators/` and list it in `evals/generators/index.ts`.
 - Domain pack: extend `build_fixtures.py` (data, planted rows, independently computed answers) and rerun it.
-- Q&A: add `{ question, expected }` to `evals/fixtures/qa/golden.json` through `build_qa.py`.
 - Live: add a labelled file to `evals/ai/cases.ts`.

@@ -1,9 +1,9 @@
 # Architecture
 
 One Next.js app on Vercel. The browser checks that an upload is a CSV file, parses it and sends a compact
-canonical dataset. A durable Vercel Workflow runs the audit; Ask runs inside its own request. A framework-free
-TypeScript engine does every calculation. Thirteen Claude agents (Vercel AI SDK through the LiteLLM gateway)
-read, explain and challenge; System 1 asks six kinds of typed question, answered first by TypeSafe's Jev and by
+canonical dataset. A durable Vercel Workflow runs the audit. A framework-free TypeScript engine does every
+calculation. Eight Claude agents (Vercel AI SDK through the LiteLLM gateway)
+read, explain and challenge; System 1 asks five kinds of typed question, answered first by TypeSafe's Jev and by
 Claude's typed judge when Jev is unsure or unavailable. Supabase Postgres stores everything. The binding detail
 is in the spec: architecture §5.1, agents §5.2, flows §5.3, System 1 §5.10.
 
@@ -11,14 +11,10 @@ is in the spec: architecture §5.1, agents §5.2, flows §5.3, System 1 §5.10.
 flowchart TD
   B["Browser · Next.js UI<br/>CSV check · parse + compress file"] -->|"canonical dataset (gzip)"| API["Route Handlers"]
   API -->|"start run"| WF["Vercel Workflow<br/>durable audit"]
-  API -->|"Ask runs inside the request"| ASK["Ask flow"]
   WF --> ENG["Engine (TypeScript)<br/>profile · every check · verify · cube · analysis · grounding"]
-  ASK --> ENG
   WF --> AI["AI layer (server only)<br/>budget hold · limits · step records · typed-question judge"]
-  ASK --> AI
   AI -->|"OpenAI-compatible · ≤ 4 calls per run at once"| GW["LiteLLM gateway<br/>Claude Haiku · Claude Sonnet"]
   AI -->|"direct HTTPS fetch · ≤ 8 per run at once"| JEV["TypeSafe Jev API<br/>jev-1.14.0"]
-  ASK --> SQL["SQLite sandbox<br/>node:sqlite in a child process"]
   WF <--> DB[("Supabase Postgres")]
   API <--> DB
   CRON["Vercel Cron (daily)"] --> DB
@@ -26,19 +22,18 @@ flowchart TD
 
 The engine is the only part that reads rows. Models receive the data card, the column profile, cube slices of
 at most 50 rows and at most 5 masked samples per column; Jev receives less (headers, types, filled share and
-distinct count in words, masked samples of unmasked columns, at most 20 lines of code's facts, the screened
-question).
+distinct count in words, masked samples of unmasked columns, at most 20 lines of code's facts).
 
 ## Layers
 
-| Layer         | Path             | Rule                                                                                           |
-| ------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
-| Pages and API | `src/app`        | Thin: validate input, call a server module, shape the response                                 |
-| UI components | `src/components` | Primitives in `ui/`; feature components compose them; charts are hand-made SVG                 |
-| Engine        | `src/engine`     | Pure TypeScript; no React, Next or Node-only APIs; deterministic                               |
-| Domain packs  | `src/packs`      | `ledger`, `sales-orders`, `hr`, `generic`: roles, checks, fixed-formula metrics                |
-| Server        | `src/server`     | AI layer, System 1, agents, workflows, SQL sandbox, budget, guards, cache, session, stream, db |
-| Shared        | `src/lib`        | Env, errors, formatting, ids, logging, product copy                                            |
+| Layer         | Path             | Rule                                                                              |
+| ------------- | ---------------- | --------------------------------------------------------------------------------- |
+| Pages and API | `src/app`        | Thin: validate input, call a server module, shape the response                    |
+| UI components | `src/components` | Primitives in `ui/`; feature components compose them; charts are hand-made SVG    |
+| Engine        | `src/engine`     | Pure TypeScript; no React, Next or Node-only APIs; deterministic                  |
+| Domain packs  | `src/packs`      | `ledger`, `sales-orders`, `hr`, `generic`: roles, checks, fixed-formula metrics   |
+| Server        | `src/server`     | AI layer, System 1, agents, workflows, budget, guards, cache, session, stream, db |
+| Shared        | `src/lib`        | Env, errors, formatting, ids, logging, product copy                               |
 
 Dependencies point one way: `app` → `server` → `engine`/`packs` → `lib`. The engine never imports from `server`.
 
@@ -59,7 +54,7 @@ The audit never pauses and never asks for the domain: the AI analyst's verdict d
 requirements: the AI reads whatever columns exist, and each pack check and metric runs when the columns it reads
 are mapped (from the analyst's pack roles, System 1's readings or the header rules) and is otherwise listed as not
 run with the reason. The analyst's one call also returns an analysis, insights and data trends, each item citing
-the fact book code built before the call, and the three questions Ask offers. Only the spending cap,
+the fact book code built before the call, and three questions worth asking of the file next. Only the spending cap,
 an invalid file or a database failure stops a run; every AI failure costs a result, not the run.
 
 Every step row (events, model calls, System 1 requests) is written without the audit waiting for it, and all of
@@ -67,22 +62,9 @@ them are awaited before the run is marked done or failed (spec §9 #73). The liv
 (`/api/runs/[id]/stream`) sends events in sequence order only, closes after 50 s and the browser reconnects
 with `Last-Event-ID`.
 
-## Ask
-
-The Ask panel offers the AI analyst's three questions; a question that gets no answer stays in the list as a card
-with its reason. Ask runs the audit's pack on the columns the audit used (`askPackContext` with the stored
-`packMap`). A verified answer to the same normalised question on the same upload is served from the answer cache, keyed by
-the deployed commit (`VERCEL_GIT_COMMIT_SHA`), with no model call. Otherwise code screens the question
-(`injection_scan`, length) and the value linker refuses a question naming a person in the data. System 1's router asks four typed questions: a "go" in the act band goes straight to the two keys; a
-"no go", a hand-off or no answer goes to the question guard, which answers ok, asks back or refuses (System 1
-never refuses on its own). Key 1 sees every cube of the file's set and writes a metric plan naming the cube that code computes it from, or a `rule` plan naming
-one of the pack's audit checks, whose flagged records code lists; key 2 writes one SQLite `SELECT` that the
-sandbox runs, given each audit rule's definition in words; code compares them, the Arbiter runs only on a disagreement, and the answer
-writer's text is grounded. Ask writes no `steps` rows; its calls are counted in the answer's usage.
-
 ## Agent graph
 
-`src/server/workflows/graph.ts` is the single source for the README diagrams, the in-app Agents panel and the
+`src/server/workflows/graph.ts` is the single source for the README diagram, the in-app Agents panel and the
 animated audit flow; a unit test keeps the README in line with it. Nodes have a kind: `system1` (hexagon,
 amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code` (square, green).
 
@@ -103,8 +85,8 @@ amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code`
   are non-additive and recomputed in every cell.
 - The cube architect designs on Haiku; only the cubes code rejects go back, once, to Sonnet with code's reasons, and
   a cube still failing is dropped with its reason while the rest stand. Code adds a `by_time` cube when no cube
-  groups by the file's date column, and HR's `headcount_by_month` cube. With no cube left, Ask answers by the SQL
-  key alone where privacy allows.
+  groups by the file's date column, and HR's `headcount_by_month` cube. With no cube left, the audit finishes
+  with the reason.
 - `CubeDefinition` gains fields only as optional fields, so cube definitions stored earlier still load.
 
 ## AI layer and agents (`src/server`)
@@ -116,14 +98,12 @@ amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code`
   timeout, ≤ 8 at once per run), the band function, and the judge (Jev first, then the typed judge on the same
   request, the same schema and the same bands). `SYSTEM1_MODE=off` or a missing `TYPESAFE_API_KEY` sends every
   typed question to the typed judge.
-- `agents/`: one file per agent, a Zod output schema and a fixed prompt. File content and questions only ever
-  appear inside `<data>` blocks, after the shared safety rules.
+- `agents/`: one file per agent, a Zod output schema and a fixed prompt. File content only ever appears inside
+  `<data>` blocks, after the shared safety rules.
 - `workflows/`: the audit pipeline (`audit-prepare.ts` → `audit-review.ts`, wrapped by `audit.ts` as one durable,
-  non-retrying step; ADR 0002; step rows by `audit-recorder.ts`), the Ask pipeline (`ask.ts`, with
-  `ask-context.ts` for cache, admission and settlement), domain decisions and the agent graph.
-- `budget/`, `guards/`, `session/`, `cache/`, `sql/`: the global stop and the System 1 stop, per-run caps,
-  quotas and the question screen, the visitor hash quotas count against (no sign-in), answer and sample reuse,
-  and the SQL sandbox (ADR 0003).
+  non-retrying step; ADR 0002; step rows by `audit-recorder.ts`), domain decisions and the agent graph.
+- `budget/`, `guards/`, `session/`, `cache/`: the global stop and the System 1 stop, per-run caps, quotas, the
+  visitor hash quotas count against (no sign-in), and sample reuse.
 
 Every Claude call goes through `createCaller`: a budget hold before the call, structured output validated
 against the agent's schema, a 20,000-token limit in and out, retries only after an invalid or cut-off reply (a

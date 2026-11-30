@@ -118,6 +118,7 @@ export const findings = pgTable(
   (t) => [index("findings_run_id_idx").on(t.runId)],
 ).enableRLS();
 
+// `questions` and `answers` are unused since Ask was removed; they stay until a migration drops them.
 export const questions = pgTable(
   "questions",
   {
@@ -169,6 +170,7 @@ export const quotas = pgTable(
     visitorHash: text("visitor_hash").notNull(),
     day: date("day").notNull(),
     audits: integer("audits").notNull().default(0),
+    /** Unused since Ask was removed; kept until a migration drops it. */
     questions: integer("questions").notNull().default(0),
     passcodeFails: integer("passcode_fails").notNull().default(0),
   },

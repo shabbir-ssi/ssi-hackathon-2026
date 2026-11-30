@@ -30,7 +30,7 @@ export function packCalls(
  * column pair, planned by code. Nothing is cut by position: what cannot be planned is listed with its reason.
  * Tools that need a rule or a role a file cannot supply by itself (`consistency`, `cross_field_rule`,
  * `foreign_key`, `cycle_detection`, `ols`, `fisher_exact`, the HR tools) come from packs and the AI analyst;
- * `modified_z` and `tukey_fences` stay for the Ask flow and are replaced here by `outliers`.
+ * `modified_z` and `tukey_fences` stay in the catalogue and are replaced here by `outliers`.
  */
 export const PAIR_COLUMN_LIMIT = 60;
 /** The trend tests compare every pair of rows, so they are planned only up to this many rows. */

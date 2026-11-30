@@ -15,7 +15,7 @@ import {
 } from "./provider";
 
 const schema = z.strictObject({ pack: z.string(), confidence: z.number() });
-const request = { role: "question_guard" as const, system: "classify", prompt: "<data>…</data>", schema };
+const request = { role: "typed_judge" as const, system: "classify", prompt: "<data>…</data>", schema };
 
 describe("extractJson", () => {
   it("reads the first object of a reply that sends two, with braces inside strings", () => {

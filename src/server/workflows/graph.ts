@@ -8,7 +8,7 @@ export interface GraphNode {
   /** `system1`: typed questions answered by Jev first, then by the typed judge (spec §5.3 "Agent graph"). */
   kind: "agent" | "code" | "system1";
   model?: "fast" | "strong";
-  flow: "audit" | "ask";
+  flow: "audit";
   /** Agents one node stands for (the three interpreters share a node and a template). */
   roles?: number;
 }
@@ -57,26 +57,6 @@ export const NODES: GraphNode[] = [
   { id: "skeptic", label: "Skeptic (votes, Sonnet tie-break)", kind: "agent", model: "fast", flow: "audit" },
   { id: "reporter", label: "Reporter (Sonnet redo)", kind: "agent", model: "fast", flow: "audit" },
   { id: "grounding", label: "Grounding check", kind: "code", flow: "audit" },
-  { id: "screen", label: "Code screen", kind: "code", flow: "ask" },
-  { id: "linker", label: "Value linker", kind: "code", flow: "ask" },
-  {
-    id: "router",
-    label: "System 1 router (go: straight to the keys)",
-    kind: "system1",
-    flow: "ask",
-  },
-  {
-    id: "question_guard",
-    label: "Question guard (on no go or unsure)",
-    kind: "agent",
-    model: "fast",
-    flow: "ask",
-  },
-  { id: "plan_key", label: "Key 1: metric plan", kind: "agent", model: "fast", flow: "ask" },
-  { id: "sql_key", label: "Key 2: SQL", kind: "agent", model: "fast", flow: "ask" },
-  { id: "comparator", label: "Comparator", kind: "code", flow: "ask" },
-  { id: "arbiter", label: "Arbiter (only on disagreement)", kind: "agent", model: "strong", flow: "ask" },
-  { id: "answer_writer", label: "Answer writer", kind: "agent", model: "fast", flow: "ask" },
 ];
 
 /** The Claude agents the spec counts (§5.2): one per agent node, three for the interpreters' node. */
@@ -105,18 +85,6 @@ export const EDGES: [string, string][] = [
   ["system1", "skeptic"],
   ["reporter", "system1"],
   ["reporter", "grounding"],
-  ["screen", "linker"],
-  ["linker", "router"],
-  ["router", "plan_key"],
-  ["router", "sql_key"],
-  ["router", "question_guard"],
-  ["question_guard", "plan_key"],
-  ["question_guard", "sql_key"],
-  ["plan_key", "comparator"],
-  ["sql_key", "comparator"],
-  ["comparator", "arbiter"],
-  ["comparator", "answer_writer"],
-  ["arbiter", "answer_writer"],
 ];
 
 /** Mermaid source for the README (agents rounded, code square, System 1 hexagonal). */

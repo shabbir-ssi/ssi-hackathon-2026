@@ -37,7 +37,6 @@ describe("friendly step names", () => {
     expect(stepName("system1:column", "posted_by")).toBe("Jev · column reading: posted_by");
     expect(stepName("system1:claim", "sentence-3")).toBe("Jev · claim check");
     expect(stepName("system1:applicability", "f7")).toBe("Jev · check applies?");
-    expect(stepName("system1:route", "question")).toBe("Jev · question route");
     expect(stepName("typed_judge")).toBe("Typed judge (Claude)");
     expect(stepName("specialist")).toBe("Interpreter");
   });

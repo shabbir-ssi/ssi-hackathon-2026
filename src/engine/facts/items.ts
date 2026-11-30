@@ -58,7 +58,7 @@ export function settledInsights(
   return { analysis: one("analysis"), insights: one("insights"), trends: one("trends") };
 }
 
-/** A suggested question that asks the user to supply or change data is never shown: Ask answers from the file. */
+/** A suggested question that asks the user to supply or change data is never shown: it must fit the file. */
 const ASKS_FOR_DATA =
   /\b(upload|provide|supply|attach|re-?export)\b|\badd(ing)?\b.{0,20}\b(column|field|data)\b|\bmissing (column|field)s?\b/i;
 

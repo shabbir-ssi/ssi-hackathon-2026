@@ -13,10 +13,7 @@ export const n = (noul: number): Noul => ({ type: "noul", noul });
 export const c = (probabilities: Record<string, number>): Choice => ({ type: "choice", probabilities });
 
 /** The answers each job's act-band reply gives, by request kind. */
-export const ACT_ANSWERS: Record<
-  "domain" | "column" | "outcome" | "applicability" | "claim" | "route",
-  Answers
-> = {
+export const ACT_ANSWERS: Record<"domain" | "column" | "outcome" | "applicability" | "claim", Answers> = {
   domain: {
     fits_supported: n(0.94),
     domain: c({ ledger: 0.91, sales_orders: 0.06, hr: 0.03 }),
@@ -45,7 +42,6 @@ export const ACT_ANSWERS: Record<
   outcome: { positive_value: c({ Yes: 0.86, No: 0.14 }), favourable: n(0.12) },
   applicability: { applies: n(0.82) },
   claim: { supported: n(0.9), claims_cause: n(0.05), judges_person: n(0.02) },
-  route: { changes_rules: n(0.02), one_person: n(0.04), answerable: n(0.91), clear: n(0.85) },
 };
 
 /** Adds Jev's extra Choice fields (`choice`, `confidence`), which code ignores. */

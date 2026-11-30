@@ -34,8 +34,6 @@ const GROUPS = {
   db: z.object({ DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//) }),
   session: z.object({ SESSION_SECRET: z.string().min(32) }),
   cron: z.object({ CRON_SECRET: z.string().min(16) }),
-  /** Set by Vercel on every deploy; scopes the answer cache to the code that wrote it (spec §9 #88). */
-  build: z.object({ VERCEL_GIT_COMMIT_SHA: z.preprocess(unset, z.string().min(1).default("local")) }),
 } as const;
 
 type Groups = typeof GROUPS;

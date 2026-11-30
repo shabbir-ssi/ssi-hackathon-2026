@@ -18,7 +18,7 @@ export interface EvalSuite {
 }
 
 const DIR = join(process.cwd(), "evals", "results");
-const ORDER = ["math", "detectors", "domains", "qa", "determinism", "ai"];
+const ORDER = ["math", "detectors", "domains", "determinism", "ai"];
 
 export async function loadEvalSuites(): Promise<EvalSuite[]> {
   "use cache";

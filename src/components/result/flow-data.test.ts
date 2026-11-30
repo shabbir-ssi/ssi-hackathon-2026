@@ -28,7 +28,6 @@ describe("auditFlow", () => {
   it("follows graph.ts order for the audit flow only", () => {
     const ids = auditFlow(sample.steps, audit).map((n) => n.id);
     expect(ids).toEqual(NODES.filter((n) => n.flow === "audit").map((n) => n.id));
-    expect(ids).not.toContain("question_guard");
   });
 
   it("sums every model call of an agent, including several rows for one agent", () => {

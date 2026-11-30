@@ -12,11 +12,6 @@ export const AGENT_ROLES = [
   "specialist",
   "skeptic",
   "reporter",
-  "question_guard",
-  "plan_key",
-  "sql_key",
-  "arbiter",
-  "answer_writer",
   /** System 1's fallback answerer (spec §5.10.1): Haiku, low effort, the same request and schema as Jev. */
   "typed_judge",
   /** Eval only: scores reports against the rubric in the live eval suite. */
@@ -26,7 +21,7 @@ export type AgentRole = (typeof AGENT_ROLES)[number];
 
 /**
  * Reasoning effort, sent to the gateway as `reasoning_effort` (spec §5.2, §9 #27: the gateway validates it,
- * `low` … `max`, and forwards it). Classification and routing run at low, Haiku's other roles at medium, and
+ * `low` … `max`, and forwards it). Classification runs at low, Haiku's other roles at medium, and
  * every call on Sonnet at high, including an escalation or a redo of a Haiku role.
  */
 export type Effort = "low" | "medium" | "high";
@@ -67,11 +62,6 @@ export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
   specialist: fast(),
   skeptic: fast(),
   reporter: fast(),
-  question_guard: fast("low"),
-  plan_key: fast("low"),
-  sql_key: fast(),
-  arbiter: strong(),
-  answer_writer: fast("low"),
   typed_judge: fast("low"),
   judge: strong(),
 };

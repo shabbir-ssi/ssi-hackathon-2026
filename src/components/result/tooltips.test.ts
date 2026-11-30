@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { TAB_TIPS, TIP_TOPICS, TIPS } from "./tooltips";
 
 /** Every tooltip id written in the result UI, read from the source: `<Tip id="…"`, `tip="…"` and `tip: "…"`. */
-const ROOTS = ["src/components/result", "src/components/ask", "src/app/runs"];
+const ROOTS = ["src/components/result", "src/app/runs"];
 const USE = /(?:<Tip\s+id=|\btip=|\btip:\s*)"([A-Za-z0-9]+)"/g;
 
 function sources(dir: string): string[] {
@@ -29,9 +29,9 @@ describe("result tooltips", () => {
     expect(missing).toEqual([]);
   });
 
-  it("every tab tooltip points at a text, for each of the five tabs", () => {
+  it("every tab tooltip points at a text, for each of the four tabs", () => {
     for (const id of Object.values(TAB_TIPS)) expect(TIPS[id]).toBeTruthy();
-    for (const tab of ["findings", "analysis", "ask", "agents", "trust"]) expect(TAB_TIPS[tab]).toBeDefined();
+    for (const tab of ["findings", "analysis", "agents", "trust"]) expect(TAB_TIPS[tab]).toBeDefined();
   });
 
   it("every text is used somewhere", () => {

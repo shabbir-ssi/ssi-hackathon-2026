@@ -144,7 +144,7 @@ export interface AiReading {
   findings: Finding[];
   notes: Note[];
   insights: AiInsights;
-  /** The analyst's suggested questions that passed grounding: the only ones the Ask tab offers. */
+  /** The analyst's suggested questions that passed grounding, listed on the Data Analysis tab. */
   questions: string[];
 }
 

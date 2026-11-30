@@ -5,10 +5,10 @@ import { BudgetError } from "@/lib/errors";
  * One run's spending against its reserved cap (spec §5.4). A call whose worst-case cost would take the run
  * past the cap is not made. Costs are tracked in micro-dollars so repeated additions stay exact.
  */
-// With 20k-token limits one strong call can hold about $0.26, and two can run at once (both Ask keys, or
-// parallel specialists, escalating together), so the caps fit two: $1.00 per audit, $0.60 per question.
+// With 20k-token limits one strong call can hold about $0.26, and two can run at once (parallel specialists,
+// escalating together), so the cap fits two: $1.00 per audit.
 // Caps are ceilings; real audits cost cents (spec §9 #11).
-export const CAPS = { audit: 1, question: 0.6 } as const;
+export const CAPS = { audit: 1 } as const;
 
 const MICRO = 1_000_000;
 const toMicro = (usd: number) => Math.round(usd * MICRO);

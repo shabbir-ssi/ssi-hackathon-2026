@@ -1,4 +1,3 @@
-import { AskPanel } from "@/components/ask/AskPanel";
 import { Tabs, type Tab } from "@/components/ui/Tabs";
 import { PACKS, type PackId } from "@/packs";
 import type { AuditResult } from "@/server/workflows/audit";
@@ -22,11 +21,11 @@ import { claimCheckLine, firstPick, withSubjects } from "./system1-view";
 
 /**
  * The result screen (spec §5.6, AC-57): headline, the domain chip, the written summary, the summary strip and
- * exactly five panels: Audit, Data Analysis, Ask, Agents and Trust.
+ * exactly four panels: Audit, Data Analysis, Agents and Trust.
  */
 type Run = Extract<ResultData["source"], { kind: "run" }> | null;
 
-export const PANELS = ["Audit", "Data Analysis", "Ask", "Agents", "Trust"] as const;
+export const PANELS = ["Audit", "Data Analysis", "Agents", "Trust"] as const;
 
 function agentGraph(data: ResultData, audit: AuditResult) {
   const nodes = auditFlow(data.steps, audit);
@@ -42,10 +41,6 @@ function agentGraph(data: ResultData, audit: AuditResult) {
 }
 
 function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
-  const target =
-    data.source.kind === "run" ? { uploadId: data.source.uploadId } : { sampleId: data.source.sampleId };
-  // Only the AI analyst's three questions (owner, 2026-11-29); results stored before then kept the Reporter's.
-  const suggestions = (audit.questions ?? audit.report.questions ?? []).slice(0, 3);
   const exportHref = run ? `/api/runs/${run.runId}/export` : null;
   const steps = withSubjects(data.steps, audit.system1 ?? []);
   return [
@@ -56,11 +51,6 @@ function buildTabs(data: ResultData, audit: AuditResult, run: Run): Tab[] {
       content: <FindingsPanel audit={audit} steps={steps} exportHref={exportHref} />,
     },
     { id: "analysis", label: "Data Analysis", content: <AnalysisPanel audit={audit} /> },
-    {
-      id: "ask",
-      label: "Ask",
-      content: <AskPanel target={target} suggestions={suggestions} />,
-    },
     {
       id: "agents",
       label: "Agents",

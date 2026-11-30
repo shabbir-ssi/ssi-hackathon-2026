@@ -28,11 +28,11 @@ export type S1Answer =
 export type S1Answers = Record<string, S1Answer>;
 
 export type Band = "act" | "review" | "hand_off";
-export type S1Job = "domain" | "column" | "injection" | "applicability" | "claim" | "route";
+export type S1Job = "domain" | "column" | "injection" | "applicability" | "claim";
 
 export interface S1Judgement {
   job: S1Job;
-  /** Column id, finding id, sentence id, or "question". Column readings use `<column>.<reading>` (see bands). */
+  /** Column id, finding id or sentence id. Column readings use `<column>.<reading>` (see bands). */
   subject: string;
   /** The chosen option, or yes / no. */
   answer: string | boolean;
@@ -44,14 +44,14 @@ export interface S1Judgement {
   /** Jev's answer, when Claude's was used instead. */
   also?: { source: "jev"; probability: number };
   /** Set when a hand-off was resolved. */
-  resolvedBy?: "ai_analyst" | "question_guard";
+  resolvedBy?: "ai_analyst";
   model: string;
   ms: number;
 }
 
 /** One typed question for one subject: what a stage hands to the judge. */
 export interface S1Item {
-  /** The subject (column id, finding id, sentence id or "question"); unique within a stage. */
+  /** The subject (column id, finding id or sentence id); unique within a stage. */
   id: string;
   request: S1Request;
 }
