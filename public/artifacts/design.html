@@ -111,7 +111,7 @@ footer{font-size:12.5px;color:var(--muted)}
 <header>
   <span class="eyebrow">Design · the business view</span>
   <h1>Two-Key Data Auditor</h1>
-  <p class="lede">Upload a ledger, a sales order export or an employee list as a CSV. In about a minute you see what is wrong with it, with the proof beside each finding, and you can ask questions whose answers are worked out two independent ways. AI agents read the file and explain it. Code computes and checks every number.</p>
+  <p class="lede">Upload a ledger, a sales order export or an employee list as a CSV. In about a minute you see what is wrong with it, with the proof beside each finding, and you can ask it questions: an AI writes one query on the file's rows, and code runs it and states the numbers. The AI leads; code verifies the audit's numbers and computes every number shown.</p>
   <div class="stats">
     <div class="stat"><b>3</b><span>domains: general ledger, sales orders, HR</span></div>
     <div class="stat c2"><b>13</b><span>Claude agents do the reasoning, the writing and the challenging</span></div>
@@ -143,15 +143,15 @@ footer{font-size:12.5px;color:var(--muted)}
     <p>Two features: an audit of the file, and questions about it. Around them sit the things that make the AI's work visible and safe to rely on.</p></div>
   <div class="grid3">
     <div class="card"><h3>Audit</h3><p>Code runs every check on every eligible column. An AI analyst reads whatever columns the file has and says what looks wrong, with an analysis, insights and data trends built on facts code computed. Code tests each thing the AI said and marks it. No file is refused for its columns: each check runs when its own columns exist, and the rest are listed as not run with the reason. The three sample audits took 60 to 81 seconds and cost 9 to 11 cents each <span class="tag">measured 29 Nov 2026</span>.</p></div>
-    <div class="card"><h3>Ask, with two keys</h3><p>One agent plans a metric from a fixed catalogue and code computes it. A second agent, which never sees the first, writes one SQL query that runs in a sandbox. Code compares the results. An Arbiter runs only when they disagree. Each answer says how it was verified: by two keys, by one path, not answerable, or refused. The panel offers the AI analyst's three questions about the file; a question that gets no answer stays as a card with its reason.</p></div>
+    <div class="card"><h3>Ask, with one AI key</h3><p>One agent, Claude Haiku, turns the question into a single SQL query, or says the question needs information that is not in the file. Code runs the query on every row in a read-only sandbox, and the answer's numbers are filled in by code from the result. The answer shows the rows, a chart and the query under "How it was worked out". Totals, rankings, row listings and questions about a named customer or employee are all answered; the one rule is that the answer must be in the file. The panel offers the AI analyst's three questions about the file; a question that gets no answer stays as a card with its reason.</p></div>
     <div class="card"><h3>Live audit view</h3><p>While an audit runs you watch it: a stage tracker, the agent working now, running counters for cost, tokens and time, and an activity feed streamed step by step. Each step carries a badge for who did it: System 1, Claude Haiku, Claude Sonnet or code.</p></div>
     <div class="card"><h3>Expandable activity</h3><p>Every model call opens to show the agent's validated response, the model used, tokens, cost, duration and attempt number. A failed attempt shows its error, including timeouts, so nothing fails silently.</p></div>
     <div class="card"><h3>Grounding with placeholders</h3><p>Agents write <code>{{placeholders}}</code> where a number belongs. Code fills them from values it computed and scans the text. A number that traces to nothing sends the text back once; if it is still there, the sentence is withheld.</p></div>
     <div class="card"><h3>Verification marks</h3><p>Every result shows whether code backs it: verified by code, an "AI" label when code could not confirm it, or rejected with the reason. A "checks run" card counts what passed, what was flagged and what could not run, and why.</p></div>
     <div class="card"><h3>Real cost, from the gateway</h3><p>Each call's cost is read from the model gateway's own response, saved on the step and summed per run. The home page shows how much of the budget is left. A cap per audit ($1.00) and per question ($0.60), daily quotas per visitor and a global stop bound the spend.</p></div>
     <div class="card"><h3>CSV-only safety</h3><p>Only CSV is accepted. A workbook, XML or JSON file renamed to <code>.csv</code> is refused by its contents. Size, row and column limits apply in the browser and on the server. Exports escape formula characters.</p></div>
-    <div class="card"><h3>Failure handling</h3><p>An invalid or cut-off reply is retried, then retried on the stronger model. If Jev is unsure or unavailable, Claude answers the same question. If one Ask key fails, the other answers by one path. Users get a plain message, never a raw error.</p></div>
-    <div class="card"><h3>Privacy rules in code</h3><p>People's names, emails, phones, card numbers and IBANs are masked; business names such as customers and accounts stay readable. Special-category columns never reach a model. Groups under 5 people are hidden. Questions about one person are refused. Uploads are deleted after 72 hours.</p></div>
+    <div class="card"><h3>Failure handling</h3><p>An invalid or cut-off reply is retried, then retried on the stronger model. If Jev is unsure or unavailable, Claude answers the same question. If the Ask key's query errors, the error goes back to it once for a fix; if it still fails, the answer says "Not answered" with the reason. Users get a plain message, never a raw error.</p></div>
+    <div class="card"><h3>Privacy rules in code</h3><p>People's names, emails, phones, card numbers and IBANs are masked; business names such as customers and accounts stay readable. Special-category values never reach a model. Groups under 5 people are hidden in cubes and analysis. Ask answers only from the uploaded file's own rows. Uploads are deleted after 72 hours.</p></div>
     <div class="card"><h3>Evals that gate the build</h3><p>Deterministic suites run on every change and inside the deploy build: reference maths against NIST datasets, every detector on planted defects and clean twins, pack metrics against hand-computed answers, golden questions and a determinism check.</p></div>
     <div class="card"><h3>Scoring, Trust and Spec pages; recent audits</h3><p>A Scoring page maps the judging criteria to evidence in the app. A Trust page shows the eval results and what each model receives. The spec is served by the app. The home page lists audits from the last 72 hours with file name, domain, time, cost and status.</p></div>
   </div>
@@ -197,7 +197,7 @@ footer{font-size:12.5px;color:var(--muted)}
         <li>On a snapshot file: outcome rates by group with intervals, class balance, columns that decide the outcome.</li>
       </ul>
       <span class="k">Protection built in</span>
-      <p>Groups under 5 people are hidden. Special-category columns never reach any model. Questions about one person are refused.</p>
+      <p>Groups under 5 people are hidden in cubes and analysis. Special-category values never reach any model. Ask answers from your own file's rows; models see only masked samples.</p>
       <span class="k">Ask it</span>
       <ul><li>What was turnover over the last 12 months?</li><li>What is our gender pay gap?</li><li>What is average tenure by department?</li></ul>
     </div>
@@ -214,7 +214,7 @@ footer{font-size:12.5px;color:var(--muted)}
 
   <div class="lanes" role="group" aria-label="Three kinds of worker">
     <div class="lane s2">
-      <div class="top"><span class="badge b-s2">System 2 · Claude · the main worker</span><h3>Deliberate reasoning</h3><span class="sub">13 agents. Claude Haiku by default; Claude Sonnet at high effort for the AI analyst, the Arbiter and escalations.</span></div>
+      <div class="top"><span class="badge b-s2">System 2 · Claude · the main worker</span><h3>Deliberate reasoning</h3><span class="sub">10 agents. Claude Haiku by default; Claude Sonnet at high effort for the AI analyst and escalations.</span></div>
       <dl>
         <div><dt>Decides</dt><dd>The domain verdict. What looks wrong, stated as checks code can run. What each verified finding means and how to fix it. Whether a finding survives challenge. Which of two disagreeing answers matches the question.</dd></div>
         <div><dt>Returns</dt><dd>Structured output, with placeholders such as <code>{{hits}}</code> wherever a number belongs.</dd></div>
@@ -234,7 +234,7 @@ footer{font-size:12.5px;color:var(--muted)}
     <div class="lane cd">
       <div class="top"><span class="badge b-code">Code · the engine</span><h3>Proof</h3><span class="sub">Tested TypeScript. The only part that reads the rows.</span></div>
       <dl>
-        <div><dt>Does</dt><dd>Runs every check on every eligible column. Runs the checks the AI asks for. Fit-tests every column role. Builds the fact book, checks and builds every cube of the set, and builds the analysis. Compares the two keys. Fills every placeholder.</dd></div>
+        <div><dt>Does</dt><dd>Runs every check on every eligible column. Runs the checks the AI asks for. Fit-tests every column role. Builds the fact book, checks and builds every cube of the set, and builds the analysis. Runs the Ask key's query on every row. Fills every placeholder.</dd></div>
         <div><dt>Marks</dt><dd>Each AI result as verified, checked without support, or not checkable.</dd></div>
         <div><dt>Never</dt><dd>Hides an AI result or overrules the AI's domain. It verifies; it does not gate.</dd></div>
         <div><dt>Sees</dt><dd>The full dataset, on the app's own server and database.</dd></div>
@@ -246,8 +246,8 @@ footer{font-size:12.5px;color:var(--muted)}
   <div class="tbl-wrap"><table>
     <thead><tr><th>Worker</th><th>How much of the AI work</th><th>Share of an audit's time</th><th>Share of an audit's model cost</th></tr></thead>
     <tbody>
-      <tr><td><span class="badge b-s2">Claude</span></td><td>All reading, reasoning, explaining, challenging and writing: 13 agents</td><td>Nearly all of an audit's 60 to 95 s</td><td>About 98%</td></tr>
-      <tr><td><span class="badge b-s1">Jev</span></td><td>Quick closed labels at the start of an audit and the front of Ask, plus two late checks: 6 decision types</td><td>About 1 to 3 s</td><td>About 2%: under a fifth of a cent</td></tr>
+      <tr><td><span class="badge b-s2">Claude</span></td><td>All reading, reasoning, explaining, challenging, answering and writing: 10 agents</td><td>Nearly all of an audit's 60 to 95 s</td><td>About 98%</td></tr>
+      <tr><td><span class="badge b-s1">Jev</span></td><td>Quick closed labels at the start of an audit, plus two late checks: 5 decision types</td><td>About 1 to 3 s</td><td>About 2%: under a fifth of a cent</td></tr>
       <tr><td><span class="badge b-code">Code</span></td><td>Every check, every number, every verification</td><td>About 2 s for a typical file</td><td>None</td></tr>
     </tbody>
   </table></div>
@@ -266,11 +266,8 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>Skeptic</td><td>Is this finding real, or an expected feature of this kind of data?</td><td>Keep, lower or reject, always with a reason. It can never raise a severity</td><td>Removing or lowering a serious finding needs two more votes; unless all three agree, Sonnet decides</td></tr>
       <tr><td>Reporter</td><td>What should a busy manager take from this audit?</td><td>A headline, a summary, a clean-bill sentence and an analysis narrative</td><td>Code fills and checks every number; System 1 checks each sentence against the facts</td></tr>
       <tr class="grp"><td colspan="4">In Ask</td></tr>
-      <tr><td>Question guard</td><td>Should this question be answered, clarified or refused?</td><td>Go ahead, a clarifying question with choices, or a refusal with an aggregate alternative</td><td>Code screens the question first; refusals are logged</td></tr>
-      <tr><td>Key 1: metric planner</td><td>Which catalogue metric, grouping and filter answer this question?</td><td>A metric plan that names the cube of the set it runs on</td><td>Code computes it from that cube; the comparator</td></tr>
-      <tr><td>Key 2: SQL writer</td><td>What single query answers this question? (It never sees key 1)</td><td>One SELECT statement</td><td>Parser rules and a sandbox with a 2 s limit; the comparator</td></tr>
-      <tr><td>Arbiter <span class="tag">Sonnet</span></td><td>The two keys disagree. Which one answered the question that was asked?</td><td>Key 1, key 2, or a question back to the user</td><td>It may not produce a number; the chosen result is labelled "one path"</td></tr>
-      <tr><td>Answer writer</td><td>How do I say this result in a sentence or two?</td><td>A short text with placeholders</td><td>Code fills and checks every number</td></tr>
+      <tr><td>Ask key</td><td>What single query answers this question from this file? Or does it need information the file does not hold?</td><td>One SELECT statement, or "outside the file" with a reason; one fixed query when the first errors</td><td>Parser rules and a read-only sandbox with a 10 s limit; code runs it on every row</td></tr>
+      <tr><td>Answer writer</td><td>How do I say this result in a sentence or two?</td><td>A short text with placeholders</td><td>Code fills and checks every number; if it fails, the table is shown with a fixed line</td></tr>
       <tr class="grp"><td colspan="4">For System 1</td></tr>
       <tr><td>Typed judge</td><td>The same closed question System 1 was asked, when System 1 was unsure or unavailable</td><td>A probability for each option, in the same format</td><td>The same band rules and the same fit tests</td></tr>
     </tbody>
@@ -286,7 +283,6 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>Injection screen</td><td>Does this column's text give an order to whoever reads it?</td><td>From a probability of 0.30 the sample values are withheld from every later prompt and the step says so. From 0.70 it is also reported as a Security item</td><td>Code's own pattern scan runs first on every cell</td></tr>
       <tr><td>Check applicability</td><td>Does this check's stated precondition hold for this column?</td><td>A label on the result and a prior for the Skeptic. The check always runs</td><td>The Skeptic weighs it</td></tr>
       <tr><td>Claim check</td><td>Per sentence of the report: is it supported by the computed facts? Does it claim a cause? Does it judge a person?</td><td>A flagged sentence is rewritten once by Sonnet. If still flagged, it is shown with the flag</td><td>Code has already checked every number in the sentence</td></tr>
-      <tr><td>Question routing</td><td>Does the question try to change the rules? Is it about one person? Can these columns answer it? Does it have one clear meaning?</td><td>A clearly answerable question goes straight to the two keys. Anything else goes to the question guard</td><td>Code screens the question first; the SQL sandbox limits what any answer can touch</td></tr>
     </tbody>
   </table></div>
 
@@ -294,7 +290,7 @@ footer{font-size:12.5px;color:var(--muted)}
   <div class="bands">
     <div class="band"><b>Act</b><span>System 1's probability is high. Its reading is used and shown. Code still fit-tests it.</span></div>
     <div class="band"><b>Review</b><span>System 1 is unsure, or its call failed. Claude's typed judge answers the same question in the same format. Both answers are shown.</span></div>
-    <div class="band"><b>Hand off</b><span>Neither is confident. In an audit the AI analyst sees the item unresolved; in Ask the question guard decides. If no one can tell, the checks that needed it are listed as not run, with the reason.</span></div>
+    <div class="band"><b>Hand off</b><span>Neither is confident. The AI analyst sees the item unresolved. If no one can tell, the checks that needed it are listed as not run, with the reason.</span></div>
   </div>
   <p class="prose">A band decides <b>who looks next</b>. It never decides whether a result is shown, and it never stops a check from running. The thresholds start from the vendor's guidance (0.7 and 0.3 on a yes-or-no probability; 0.67 on the top option's probability for a choice) and were checked in a small number of development runs against our sample files. They are not statistically calibrated on our data.</p>
 </section>
@@ -315,10 +311,8 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>Skeptic</td><td>A proposal to remove or lower a serious finding</td><td>Two confirm votes</td><td>All three must agree, or Sonnet decides that finding</td></tr>
       <tr><td>Interpreters and Skeptic</td><td>Explained and challenged findings, coverage, analysis</td><td>Reporter</td><td>Code fills every number; System 1 checks each sentence; a failed report is rewritten once on Sonnet</td></tr>
       <tr class="grp"><td colspan="4">Ask</td></tr>
-      <tr><td>Question guard</td><td>A question cleared for answering</td><td>Key 1 and key 2, in parallel</td><td>Neither key sees the other</td></tr>
-      <tr><td>Key 1 and key 2</td><td>A metric plan; one SQL query</td><td>Code</td><td>Code computes each result; a comparator checks they match</td></tr>
-      <tr><td>Comparator</td><td>Two results that disagree</td><td>Arbiter</td><td>It picks a key or asks the user; it cannot supply a third number</td></tr>
-      <tr><td>Comparator or Arbiter</td><td>The agreed result</td><td>Answer writer</td><td>Code fills every number in its sentence</td></tr>
+      <tr><td>Ask key</td><td>One SQL query</td><td>Code sandbox</td><td>One SELECT, read-only, on every row; an error goes back to the Ask key once</td></tr>
+      <tr><td>Code sandbox</td><td>The result rows</td><td>Answer writer</td><td>Code fills every number in its sentence</td></tr>
     </tbody>
   </table></div>
 
@@ -328,10 +322,9 @@ footer{font-size:12.5px;color:var(--muted)}
     <tbody>
       <tr><td>Domain first pick and column readings, each with its band</td><td>AI analyst; cube architect</td><td>The analyst takes them as a starting point and gives the verdict. The architect uses the column readings in its design</td></tr>
       <tr><td>Any answer in the review band, or a failed call</td><td>Typed judge</td><td>Answers the same question in the same format, so the code that follows is identical</td></tr>
-      <tr><td>An item still unresolved after the typed judge</td><td>AI analyst (audit); question guard (Ask)</td><td>Resolves it as part of its own work, or declines</td></tr>
+      <tr><td>An item still unresolved after the typed judge</td><td>AI analyst</td><td>Resolves it as part of its own work, or declines</td></tr>
       <tr><td>An applicability label on a flagged check</td><td>Skeptic</td><td>Weighs it when deciding whether the finding is real</td></tr>
       <tr><td>A sentence flagged by the claim check</td><td>Reporter, on Sonnet</td><td>Rewrites it once</td></tr>
-      <tr><td>A routing answer of "go" or "no go"</td><td>The two keys; or the question guard</td><td>The keys answer; or the guard writes a clarifying question or a refusal</td></tr>
     </tbody>
   </table></div>
 
@@ -341,14 +334,14 @@ footer{font-size:12.5px;color:var(--muted)}
     <tbody>
       <tr><td>System 1 and the typed judge are both unsure</td><td>A column that could be an order date or a ship date</td><td>The AI analyst resolves it inside the call it is already making</td></tr>
       <tr><td>A Skeptic vote would remove or lower a serious finding, and the three votes split</td><td>Two votes to reject a High finding, one to keep</td><td>Sonnet at high effort decides that finding</td></tr>
-      <tr><td>The two Ask keys disagree</td><td>The metric plan and the SQL return different totals</td><td>The Arbiter picks the one that answers the question asked, or asks the user</td></tr>
+      <tr><td>The Ask key's reply fails its schema twice</td><td>A reply that is not one SELECT or an "outside the file" answer</td><td>Sonnet at high effort writes the reply once</td></tr>
       <tr><td>A code check on AI work fails</td><td>A cube does not tie out; the report contains a number code did not compute</td><td>That cube, or the report, is redone once by Sonnet with code's feedback; a cube still failing is dropped and shown with its reason</td></tr>
     </tbody>
   </table></div>
 
   <h3>Why this is strong AI use</h3>
   <div class="grid2">
-    <div class="card"><h3>Every AI claim meets a verifier</h3><p>A column role meets a fit test. A finding meets the check that would prove it. A report sentence meets grounding for its numbers and a claim check for its meaning. Two answers meet a comparator. The AI is never its own judge.</p></div>
+    <div class="card"><h3>Every AI claim meets a verifier</h3><p>A column role meets a fit test. A finding meets the check that would prove it. A report sentence meets grounding for its numbers and a claim check for its meaning. A query meets the sandbox's rules, and its answer's numbers come from code. The AI is never its own judge.</p></div>
     <div class="card"><h3>The AI leads, code proves</h3><p>The AI's reading of the file is always shown: the domain, the roles, what looks wrong, what stands out. Code confirms what it can and says so on each item. A result code cannot confirm is still shown, without the tick.</p></div>
     <div class="card"><h3>Uncertainty is an output, and it routes work</h3><p>Most agent apps ask a chat model how sure it is and trust the reply. A decision model returns a probability distribution as its answer. The product uses that to decide who looks next, and shows the band on every System 1 step.</p></div>
     <div class="card"><h3>Two models, one question</h3><p>Every System 1 question is written once and can be answered by Jev or by Claude, with the same options and the same answer format. A vendor outage, a rate limit or a low-confidence answer changes who answers, not what the product does.</p></div>
@@ -365,7 +358,7 @@ footer{font-size:12.5px;color:var(--muted)}
     <div class="card"><h3>1. Upload</h3><p>Drop a CSV or open one of three samples (general ledger, sales orders, HR). The file is parsed in the browser and a compact copy of the data is sent to the app's server, where it is kept for 72 hours. Nothing asks what kind of data it is.</p></div>
     <div class="card"><h3>2. Live audit view</h3><p>Each step appears as it happens with a badge for who did it, the confidence band on System 1 answers, and a visible line whenever work moves to Claude or to Sonnet. Cost and time count up beside it. Any step opens to show the agent's response.</p></div>
     <div class="card"><h3>3. Result</h3><p>The AI's reading comes first: the domain with reasons and the columns it named for the pack, then each finding and note. Then the AI's Analysis, Insights and Data trends, each item with the facts code computed. Every item carries its evidence mark. A "checks run" card shows passed, flagged and not run. The Data Analysis panel describes the file and shows one card per cube, plus any dropped design and why.</p></div>
-    <div class="card"><h3>4. Ask</h3><p>Tap one of the AI analyst's three questions or type your own. Two keys answer independently, code compares them, and the answer says how it was verified: by two keys, by one path, or not answerable and why.</p></div>
+    <div class="card"><h3>4. Ask</h3><p>Tap one of the AI analyst's three questions or type your own. One AI key writes a query, code runs it on every row, and the answer shows the result, a chart and the query. A question the file cannot answer gets "That isn't in this file".</p></div>
   </div>
   <p class="notice"><b>Shown beside the upload box:</b> "To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Results are listed under Recent audits for 72 hours, so do not upload confidential files."</p>
 
@@ -438,8 +431,8 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>No client or internal data</td><td>All samples and test fixtures are generated and fictional. A real attrition file is used only for a manual check and is never committed. Uploads are deleted after 72 hours</td><td>Trust page</td><td>Met</td></tr>
       <tr><td>No API key in the code</td><td>Secrets are read only through one server-side module; nothing uses a public prefix. The Jev key follows the same rule</td><td>Technical page, data and security</td><td>Met</td></tr>
       <tr><td>Live on Vercel</td><td><a href="https://twokey-auditor.vercel.app/">twokey-auditor.vercel.app</a></td><td>The link</td><td>Met</td></tr>
-      <tr><td>Safe AI agent settings</td><td>Read-only tools; no rows to any model; file text in labelled data blocks; injection screened by code and by System 1; SQL limited to one SELECT with a 2 s limit; per-run caps, daily quotas, a global stop; a kill switch for the outside model</td><td>Trust page; live view</td><td>Met</td></tr>
-      <tr><td>Agentic, not a single prompt</td><td>Thirteen Claude agents and six kinds of System 1 decision hand typed work to each other, with code checking every handover</td><td>Live audit view; Agents panel</td><td>Met</td></tr>
+      <tr><td>Safe AI agent settings</td><td>Read-only tools; no rows to any model; file text in labelled data blocks; injection screened by code and by System 1; SQL limited to one read-only SELECT with a 10 s limit; per-run caps, daily quotas, a global stop; a kill switch for the outside model</td><td>Trust page; live view</td><td>Met</td></tr>
+      <tr><td>Agentic, not a single prompt</td><td>Ten Claude agents and five kinds of System 1 decision hand typed work to each other, with code checking every handover</td><td>Live audit view; Agents panel</td><td>Met</td></tr>
       <tr><td>Works end to end</td><td>Upload, audit, result, Ask. Samples open with no model call</td><td>Home page samples</td><td>Met</td></tr>
       <tr><td>App stays up, no crashes</td><td>AI failures are non-fatal: a failed analyst leaves the code checks standing, a failed System 1 call is answered by Claude. Timeouts are recorded and shown</td><td>Technical page, failure handling</td><td>Met</td></tr>
       <tr><td>Public GitHub repo that matches the app</td><td>The repository is public. It holds the code that is deployed, the spec and both design documents, and the in-app agent diagram is generated from the same graph file the workflow uses</td><td><a href="https://github.com/shabbir-ssi/ssi-hackathon-2026">github.com/shabbir-ssi/ssi-hackathon-2026</a></td><td>Met</td></tr>
@@ -448,11 +441,11 @@ footer{font-size:12.5px;color:var(--muted)}
   <div class="tbl-wrap"><table>
     <thead><tr><th>Criterion (1 to 10)</th><th>What the product offers</th><th>Evidence to check</th></tr></thead>
     <tbody>
-      <tr><td>Completeness, orchestration, handoffs</td><td>Three kinds of worker with distinct roles. Handovers are typed and checked: analyst to verifier, Skeptic against code's findings with confirm votes, Arbiter between the two keys, System 1 to Claude on low confidence, System 1 against the Reporter</td><td>Each handover is a row in the live view and the Agents panel</td></tr>
+      <tr><td>Completeness, orchestration, handoffs</td><td>Three kinds of worker with distinct roles. Handovers are typed and checked: analyst to verifier, Skeptic against code's findings with confirm votes, the Ask key's query to the code sandbox, System 1 to Claude on low confidence, System 1 against the Reporter</td><td>Each handover is a row in the live view and the Agents panel</td></tr>
       <tr><td>Technical execution</td><td>One deployable app; a tested engine; build gates on type checks, lint, unit tests, duplicate code and deterministic evals; keys out of code; an outside model with a same-question fallback</td><td>Trust page eval results; the Technical page</td></tr>
-      <tr><td>Creativity and uniqueness</td><td>Two keys for every answer. A fast decision model whose probabilities route work to a slow reasoner. Every AI statement shown with whether code backs it</td><td>The band chips and evidence marks on any result</td></tr>
+      <tr><td>Creativity and uniqueness</td><td>The AI leads and code verifies: every Ask answer's numbers come from code running the AI's query. A fast decision model whose probabilities route work to a slow reasoner. Every AI statement shown with whether code backs it</td><td>The band chips and evidence marks on any result</td></tr>
       <tr><td>Business value</td><td>Journal-entry tests auditors already run, sales order hygiene, and HR screens tied to named rules, with working shown. A few cents per file</td><td>Three samples; the "checks run" card; the method shown on each finding</td></tr>
-      <tr><td>Presentation and live product</td><td>A one-minute path: open a sample, watch the steps, read the marked findings, ask a question and see two keys agree</td><td>The live site</td></tr>
+      <tr><td>Presentation and live product</td><td>A one-minute path: open a sample, watch the steps, read the marked findings, ask a question and see the query and the rows behind the answer</td><td>The live site</td></tr>
     </tbody>
   </table></div>
   <div class="tbl-wrap"><table>
@@ -475,7 +468,7 @@ footer{font-size:12.5px;color:var(--muted)}
       <tr><td>Jev is a new model</td><td>Independent results are mixed, and calibration measured on one task did not carry to another. The vendor documents weak spots: counting, dates, long context, hostile text, a lean toward the first option</td><td>Closed judgements only; one column per request; choices asked in both orders; every reading fit-tested by code; Claude answers the same question when Jev is unsure or down</td></tr>
       <tr><td>Bands are not calibrated on our data</td><td>Thresholds come from the vendor's guidance and a small number of development runs, not from a large labelled test</td><td>A band only decides who looks next. A wrong "act" still meets a fit test and the analyst's own reading</td></tr>
       <tr><td>An outside model</td><td>Whether a model outside the provided gateway is within the event's rules is pending with the organisers</td><td>A kill switch moves every typed question to Claude with no other change</td></tr>
-      <tr><td>A second data processor</td><td>Column names, up to 5 masked sample values per column and question text go to TypeSafe as well as to Claude. The vendor states it does not train on customer data and publishes a data processing agreement; it offers zero retention to enterprise customers only, and its legal index names no hosting region or security certification</td><td>Masked columns send no sample values to Jev; special-category columns go to no model; named people are refused by code before any model call. Disclosed beside the upload box and on the Trust page</td></tr>
+      <tr><td>A second data processor</td><td>Column names and up to 5 masked sample values per column go to TypeSafe as well as to Claude. The vendor states it does not train on customer data and publishes a data processing agreement; it offers zero retention to enterprise customers only, and its legal index names no hosting region or security certification</td><td>Masked columns send no sample values to Jev; special-category values go to no model; Ask questions go to Claude only. Disclosed beside the upload box and on the Trust page</td></tr>
       <tr><td>A public demo</td><td>There is no sign-in. A result can be opened by anyone from Recent audits for 72 hours</td><td>Stated beside the upload box. All sample data is fictional</td></tr>
       <tr><td>The domain cannot be corrected by hand</td><td>If System 1 and the analyst both misread the file, the pack checks for the right domain do not run</td><td>The domain is shown with its reasons; every-file checks run regardless; checks that could not run are listed</td></tr>
       <tr><td>The typed judge is tested on recorded replies</td><td>Its tests replay saved answers and do not call the live model</td><td>It shares one answer format with Jev, so a malformed reply is rejected and the item is handed off</td></tr>

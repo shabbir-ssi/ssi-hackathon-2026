@@ -2,8 +2,8 @@
 
 One Next.js app on Vercel. The browser checks that an upload is a CSV file, parses it and sends a compact
 canonical dataset. A durable Vercel Workflow runs the audit; Ask runs inside its own request. A framework-free
-TypeScript engine does every calculation. Thirteen Claude agents (Vercel AI SDK through the LiteLLM gateway)
-read, explain and challenge; System 1 asks six kinds of typed question, answered first by TypeSafe's Jev and by
+TypeScript engine does every calculation. Ten Claude agents (Vercel AI SDK through the LiteLLM gateway)
+read, explain, challenge and answer questions; System 1 asks five kinds of typed question during the audit, answered first by TypeSafe's Jev and by
 Claude's typed judge when Jev is unsure or unavailable. Supabase Postgres stores everything. The binding detail
 is in the spec: architecture §5.1, agents §5.2, flows §5.3, System 1 §5.10.
 
@@ -24,10 +24,11 @@ flowchart TD
   CRON["Vercel Cron (daily)"] --> DB
 ```
 
-The engine is the only part that reads rows. Models receive the data card, the column profile, cube slices of
+The engine and the SQL sandbox are the only parts that read rows. Models receive the data card, the column profile, cube slices of
 at most 50 rows and at most 5 masked samples per column; Jev receives less (headers, types, filled share and
-distinct count in words, masked samples of unmasked columns, at most 20 lines of code's facts, the screened
-question).
+distinct count in words, masked samples of unmasked columns, at most 20 lines of code's facts; never a
+question). In Ask, the SQL a model writes runs on every row inside the sandbox; the model never sees the rows,
+only masked samples, and code fills the answer's numbers from the result.
 
 ## Layers
 
@@ -70,15 +71,26 @@ with `Last-Event-ID`.
 ## Ask
 
 The Ask panel offers the AI analyst's three questions; a question that gets no answer stays in the list as a card
-with its reason. Ask runs the audit's pack on the columns the audit used (`askPackContext` with the stored
-`packMap`). A verified answer to the same normalised question on the same upload is served from the answer cache, keyed by
-the deployed commit (`VERCEL_GIT_COMMIT_SHA`), with no model call. Otherwise code screens the question
-(`injection_scan`, length) and the value linker refuses a question naming a person in the data. System 1's router asks four typed questions: a "go" in the act band goes straight to the two keys; a
-"no go", a hand-off or no answer goes to the question guard, which answers ok, asks back or refuses (System 1
-never refuses on its own). Key 1 sees every cube of the file's set and writes a metric plan naming the cube that code computes it from, or a `rule` plan naming
-one of the pack's audit checks, whose flagged records code lists; key 2 writes one SQLite `SELECT` that the
-sandbox runs, given each audit rule's definition in words; code compares them, the Arbiter runs only on a disagreement, and the answer
-writer's text is grounded. Ask writes no `steps` rows; its calls are counted in the answer's usage.
+with its reason. One AI key answers, and its only rule is the file itself: a question that needs information
+from outside the file is declined politely, and everything else (totals, rankings, row listings, a named person)
+is answered from the rows.
+
+1. **Cache.** An `answered` reply to the same normalised question on the same upload is served from the answer
+   cache, keyed by the deployed commit (`VERCEL_GIT_COMMIT_SHA`), with no model call.
+2. **Screen.** Code checks that the question is not empty and fits in 500 characters.
+3. **Ask key** (`sql_key`, Claude Haiku, medium effort). It receives the question in a labelled data block, every
+   column (name, header, SQLite type, up to 5 masked sample values), the data card, the column roles the audit
+   stored (`packMap`) and the pack's audit rules in words (`askPackContext`), and returns one SQLite `SELECT` or
+   `{ outside: true, reason }`.
+4. **Sandbox.** Code runs the `SELECT` on every row of an in-memory copy, in its own process, read-only, killed
+   after 10 s. A query that errors goes back to the Ask key once with the error, and its fixed query runs again.
+5. **Answer.** The answer writer words the result in one or two sentences with placeholders that code fills from
+   the rows; grounding withholds an untraced number, and then the table is shown with a fixed line. Up to 500
+   rows are shown, with "showing N of M" past that.
+
+The verdict is `answered` (with the SQL and rows), `outside_file` ("That isn't in this file: …") or
+`not_answered` (the query still failed after its one fix). Ask writes no `steps` rows; its calls are counted in
+the answer's usage. The cube set serves the audit and Data Analysis.
 
 ## Agent graph
 
@@ -103,8 +115,7 @@ amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code`
   are non-additive and recomputed in every cell.
 - The cube architect designs on Haiku; only the cubes code rejects go back, once, to Sonnet with code's reasons, and
   a cube still failing is dropped with its reason while the rest stand. Code adds a `by_time` cube when no cube
-  groups by the file's date column, and HR's `headcount_by_month` cube. With no cube left, Ask answers by the SQL
-  key alone where privacy allows.
+  groups by the file's date column, and HR's `headcount_by_month` cube.
 - `CubeDefinition` gains fields only as optional fields, so cube definitions stored earlier still load.
 
 ## AI layer and agents (`src/server`)
@@ -120,9 +131,9 @@ amber), `agent` (rounded, ink blue; `fast` = Haiku, `strong` = Sonnet) or `code`
   appear inside `<data>` blocks, after the shared safety rules.
 - `workflows/`: the audit pipeline (`audit-prepare.ts` → `audit-review.ts`, wrapped by `audit.ts` as one durable,
   non-retrying step; ADR 0002; step rows by `audit-recorder.ts`), the Ask pipeline (`ask.ts`, with
-  `ask-context.ts` for cache, admission and settlement), domain decisions and the agent graph.
+  `ask-context.ts` for cache, admission and settlement, and `ask-rules.ts` for the audit rules in words), domain decisions and the agent graph.
 - `budget/`, `guards/`, `session/`, `cache/`, `sql/`: the global stop and the System 1 stop, per-run caps,
-  quotas and the question screen, the visitor hash quotas count against (no sign-in), answer and sample reuse,
+  quotas and the question screen (empty and length), the visitor hash quotas count against (no sign-in), answer and sample reuse,
   and the SQL sandbox (ADR 0003).
 
 Every Claude call goes through `createCaller`: a budget hold before the call, structured output validated

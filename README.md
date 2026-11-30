@@ -3,9 +3,10 @@
 **Find what's wrong with a business CSV file, and ask it questions you can trust.**
 
 Upload a general ledger journal, a sales order export or an employee list saved as CSV. Two-Key says what is
-wrong with it, with the proof beside each finding, and answers plain-English questions about it with numbers
-computed two independent ways. **AI agents read the file and explain it; tested code computes and checks every
-number.** Every AI result is shown with the mark code gave it. Personal data is masked, files are parsed in your
+wrong with it, with the proof beside each finding, and answers plain-English questions about it: an AI writes
+one query on your file's rows, and code runs it and states the numbers. **AI agents lead: they read the file,
+explain it and ask it questions; tested code computes and checks every number.** Every AI result in the audit is
+shown with the mark code gave it. Personal data is masked, files are parsed in your
 browser, and everything is deleted after 72 hours.
 
 | | |
@@ -20,7 +21,7 @@ browser, and everything is deleted after 72 hours.
 
 ## Contents
 
-1. [Why two keys?](#why-two-keys)
+1. [Why "Two-Key"?](#why-two-key)
 2. [What it does](#what-it-does)
 3. [How an audit runs](#how-an-audit-runs)
 4. [How a result is marked](#how-a-result-is-marked)
@@ -36,19 +37,19 @@ browser, and everything is deleted after 72 hours.
 
 ---
 
-## Why two keys?
+## Why "Two-Key"?
 
-A general AI assistant asked "what is revenue by customer?" may compute the number, or may guess it. You can't
-tell which. Two-Key never lets a model produce a number:
+Two keys open the result: **the AI leads, and code verifies.** A general AI assistant asked "what is revenue by
+customer?" may compute the number, or may guess it. You can't tell which. Two-Key never lets a model produce a
+number:
 
-- **Key 1:** an agent picks a metric, groups and filters from a fixed catalogue and names the cube that fits; **code** computes it from that cube.
-- **Key 2:** a separate agent writes one SQL query without seeing key 1; a **sandbox** runs it on a copy of the data.
-- **Code compares them.** If they agree, the answer is *verified by two keys*. If not, an arbiter picks one
-  verified result with a reason, or asks you. It never invents a third number.
-
-The same idea runs through the audit: the **AI analyst** says what the file is and what looks wrong, naming the
-catalogue check that would test each claim, and **code runs that check** and marks the result. Nothing the AI
-says is hidden, and nothing it says is shown without its mark.
+- **In the audit,** the **AI analyst** says what the file is and what looks wrong, naming the catalogue check
+  that would test each claim, and **code runs that check** and marks the result. Nothing the AI says is hidden,
+  and nothing it says is shown without its mark.
+- **In Ask,** one AI agent turns your question into a single SQL query; a **sandbox** runs it on every row of
+  your file, and the answer's numbers are filled in by code from the result. You see the query under "How it was
+  worked out". A question that needs information the file does not hold (a stock price, the weather, general
+  knowledge) gets a polite "That isn't in this file".
 
 ## What it does
 
@@ -60,10 +61,10 @@ says is hidden, and nothing it says is shown without its mark.
 | **Three domains in depth** | General ledger, sales orders and HR, each with fixed checks and metric formulas. The AI decides the domain; any other file runs as "Other data: basic checks". No column is mandatory: each check and metric runs when the columns it reads are there, and is listed as not run, with the reason, when they are not |
 | **A set of real data cubes** | Several Kimball cubes per file, each on its own subject: grain, facts and dimensions with correct additivity (headcount is never summed across months), distinct counts, time levels from day to year, roll-ups such as orders from order lines, ratios rebuilt from their parts, every total tied out to the raw data. Each cube is a card on Data Analysis |
 | **Analysis** | Overview, column table, strongest relationships and outcome breakdowns with intervals, built by code |
-| **Ask in plain English** | Three questions the AI wrote for your file, or your own. Numbers, rankings, trends (Mann-Kendall, Theil–Sen, Pettitt) and comparisons answered by two independent keys; an honest "not answerable from this file" or "did you mean…?" when that is the truth; a question that fails keeps its card with the reason |
+| **Ask in plain English** | Three questions the AI wrote for your file, or your own. Totals, rankings, breakdowns, row listings ("show the 10 orders with the biggest discount") and questions about a named customer or employee, answered by one AI query that code runs on every row; the SQL is shown; a question the file cannot answer gets "That isn't in this file"; a question that fails keeps its card with the reason |
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
 | **Five result panels** | Audit, Data Analysis, Ask, Agents and Trust |
-| **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent, small groups hidden in HR results, everything deleted after 72 hours |
+| **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent to a model, small groups hidden in HR cubes and analysis, everything deleted after 72 hours |
 | **Cheap and capped** | About $0.09–0.11 per audit (measured on the three samples, 2026-11-29) and well under a cent per question (estimate), with real costs read from the AI gateway; pre-run samples and repeat questions within a deploy cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |
 
@@ -82,7 +83,7 @@ flowchart LR
   V --> I["5 · Interpreters ∥ Skeptic ∥ analysis"]
   I --> R["6 · Report<br/>every number traced"]
   R --> RS["Result screen"]
-  RS -->|"ask a question"| Q["Two keys<br/>plan ∥ SQL → compare"]
+  RS -->|"ask a question"| Q["Ask key writes one SQL query<br/>code runs it on every row"]
   Q --> RS
 ```
 
@@ -131,7 +132,7 @@ flowchart LR
   WF --> AG["AI layer<br/>budget hold · limits · step records"]
   AG -->|"OpenAI-compatible"| GW["LiteLLM gateway<br/>Claude Haiku · Sonnet"]
   AG -->|"server-side fetch"| JEV["TypeSafe Jev"]
-  API --> SQL["SQLite sandbox<br/>(child process, 2 s kill)"]
+  API --> SQL["SQLite sandbox<br/>(child process, 10 s kill)"]
   WF <--> DB[("Supabase Postgres")]
   CRON["Vercel Cron (daily)"] --> DB
 ```
@@ -201,65 +202,55 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  screen["Code screen"]
-  linker["Value linker"]
-  router{{"System 1 router (go: straight to the keys)"}}
-  question_guard(["Question guard (on no go or unsure) · fast"])
-  plan_key(["Key 1: metric plan · fast"])
-  sql_key(["Key 2: SQL · fast"])
-  comparator["Comparator"]
-  arbiter(["Arbiter (only on disagreement) · strong"])
+  screen["Code screen (empty, 500 characters)"]
+  sql_key(["Ask key: one SELECT or outside the file · fast"])
+  sandbox["SQL sandbox (all rows, read-only, 10 s)"]
   answer_writer(["Answer writer · fast"])
-  screen --> linker
-  linker --> router
-  router --> plan_key
-  router --> sql_key
-  router --> question_guard
-  question_guard --> plan_key
-  question_guard --> sql_key
-  plan_key --> comparator
-  sql_key --> comparator
-  comparator --> arbiter
-  comparator --> answer_writer
-  arbiter --> answer_writer
+  screen --> sql_key
+  sql_key --> sandbox
+  sandbox --> sql_key
+  sandbox --> answer_writer
 ```
 
-The **code screen** refuses injection attempts and requests for the raw file, and the **value linker** refuses a
-question naming one person, both before any model is called. **System 1's router** then asks four typed questions: a clear "go" goes straight to the two keys; a "no go" or an unsure answer goes to the **question guard**, which answers ok, asks back or refuses. System 1 never refuses on its own.
+The **code screen** checks only that the question is not empty and fits in 500 characters. The **Ask key**
+(Claude Haiku) reads the question, every column with a few masked sample values, the data card and the column
+roles the audit stored, and writes one SQLite `SELECT`, or says the question needs information that is not in
+the file. The **sandbox** runs the query on every row; if it errors, the error goes back to the Ask key once for
+a fix. The **answer writer** puts the result in one or two sentences whose numbers code fills from the rows; up
+to 500 rows are shown, with "showing N of M" past that. The one rule is the file itself: questions about
+totals, rankings, listed rows or a named person are answered; a question about the outside world is not.
 
 ## The agents
 
-Thirteen Claude agents (the three interpreters share one template) and System 1's typed questions. Each agent
+Ten Claude agents (the three interpreters share one template) and System 1's typed questions. Each agent
 has one job, a Zod output schema and a fixed prompt (`src/server/agents/`), and hands its work to code that
 checks it before the next step.
 
 | Agent | Flow | Model | What it does | Checked by code |
 |---|---|---|---|---|
-| System 1 (typed questions) | Audit and Ask | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), applicability labels, the claim check on each report sentence, and the Ask router | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
+| System 1 (typed questions) | Audit | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), applicability labels and the claim check on each report sentence | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
 | AI analyst | Audit | strong | In one call: the domain with reasons, the columns that play the pack's roles, the general column roles, what looks wrong (with the check that would test it), notes, an analysis, insights and data trends citing code's fact book, and three questions for Ask | Code runs each check it names and marks it; roles are fit-tested; a pack role is used only on a column of the right type; every number is filled from the fact book, and an untraced one is withheld |
 | Cube architect | Audit | fast, one Sonnet redo | Designs a set of 1 to 8 cubes, each with a name and subject: grain, facts, dimensions with time levels, additivity, distinct counts, roll-ups and grouping sets | Each cube on its own: unique grain, additivity rules, privacy and tie-out; only rejected cubes get the one Sonnet redo, with code's reasons; a cube still failing is dropped with its reason. Code adds a time cube when none groups by date, and HR's monthly headcount cube |
 | Interpreters ×3 | Audit | fast | Business rules, integrity and statistics: what each verified finding means and a fix from a fixed list | Claims are written by code; a meaning with an untraced number is withheld |
 | Skeptic | Audit | fast; Sonnet tie-break | Challenges the findings code found on its own, like a senior auditor; rejecting or lowering a High or Critical finding needs two more votes in other orders, else Sonnet decides | May only lower a severity or reject, always with a reason; never sees or hides an AI result |
 | Reporter | Audit | fast, one Sonnet redo | Writes the headline, summary, clean-bill sentence and analysis narrative with `{{placeholders}}` for every number | Grounding: an untraced number blocks the text; a code-written summary is the fallback |
-| Typed judge | Audit and Ask | fast | Answers System 1's typed questions when Jev is unsure or unavailable | The same schema and band function as Jev |
-| Question guard | Ask | fast | Answerable, ambiguous (ask back with choices) or refused | The code screen and value linker run first |
-| Key 1: metric plan | Ask | fast | A metric plan over one cube of the set, which it names, and the pack metrics, or a rule plan naming a pack check whose flagged records code lists | Executed by code on that cube; compared with key 2 |
-| Key 2: SQL | Ask | fast | One SQLite `SELECT`, without seeing key 1 | SQL parser and sandbox (no personal columns, 2 s kill) |
-| Arbiter | Ask | strong | Runs only when the keys disagree | Must pick a verified result or ask you |
-| Answer writer | Ask | fast | Puts the verified result into a sentence | Grounding check |
+| Typed judge | Audit | fast | Answers System 1's typed questions when Jev is unsure or unavailable | The same schema and band function as Jev |
+| Ask key | Ask | fast (Haiku, medium effort) | One SQLite `SELECT` that answers the question from every column (masked samples, the data card, the stored column roles, the audit rules in words), or "outside the file" with a reason; one fix when its query errors | SQL parser and sandbox (one `SELECT`, read-only, in memory, 10 s kill); code runs it on every row |
+| Answer writer | Ask | fast | Puts the result into one or two sentences with `{{placeholders}}` | Grounding check; if it fails, the table is shown with a fixed line |
 
 **Reliability:** every call may read and write up to **20,000 tokens**, with a timeout per role
 (`src/server/ai/models.ts`); a larger input is refused before any call with a plain message. A malformed or
 cut-off reply is retried, then sent to the strong model. Every AI failure costs a result, not the run: when the
-AI analyst fails, the audit finishes on the first pick with code's checks and a fixed note. If one Ask key fails,
-the other answers alone.
+AI analyst fails, the audit finishes on the first pick with code's checks and a fixed note. When the Ask key's
+query fails twice, the answer says "Not answered" with the reason.
 
 ## Domain packs
 
 A pack is data, not code paths: the columns it understands, the checks it runs and its metrics with fixed
 formulas (`src/packs/`). The AI picks a pack and names the columns that play its roles; it can never add a check
 or change a formula. No column is mandatory: each check and metric runs when the columns it reads are there,
-and is otherwise listed as not run, with the reason. Ask runs the same pack on the same columns as the audit.
+and is otherwise listed as not run, with the reason. Ask passes the same pack's roles and audit rules to the Ask
+key.
 
 | Pack | Checks | Metrics |
 |---|---|---|
@@ -273,9 +264,9 @@ and is otherwise listed as not run, with the reason. Ask runs the same pack on t
 | Area | Control |
 |---|---|
 | Files | CSV only: workbooks, JSON, XML and anything else refused, even when renamed to `.csv` (contents checked); size, row and column caps; parsed in the browser, never stored; the server refuses any non-CSV dataset |
-| Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings, and System 1 withholds a suspect column's samples; code screen on every question, then System 1's router and the question guard |
-| SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy without personal columns, killed after 2 seconds |
-| Personal data | People's names, emails, phones, card numbers and IBANs masked before any model sees them (customer, account and product names stay readable); special-category columns never sent; questions about one person refused; HR groups under 5 hidden |
+| Prompt injection | File content only ever in labelled `<data>` blocks; instruction-like cells reported as Security findings, and System 1 withholds a suspect column's samples; questions also go to the Ask key only inside a data block, and its SQL runs in a read-only sandbox |
+| SQL from the AI | One `SELECT` only, parsed and checked, run on an in-memory copy in its own process with no secrets, killed after 10 seconds |
+| Personal data | People's names, emails, phones, card numbers and IBANs masked before any model sees them (customer, account and product names stay readable); special-category columns never sent to a model; HR groups under 5 hidden in cubes and analysis. Ask answers from your own file's rows, including questions naming a person; models see only masked samples |
 | Outside processors | Column names and a few masked sample values go to Claude (through the gateway) and to TypeSafe's Jev; rows stay on the server |
 | Secrets | Read only through `env()` on the server; nothing secret uses `NEXT_PUBLIC_`; CI fails on committed keys |
 | Spend | No sign-in; caps of **$1.00 per audit** and **$0.60 per question** (ceilings: real costs are cents), a global stop, a separate System 1 stop, 5 audits and 30 questions a day per visitor |
@@ -284,7 +275,7 @@ and is otherwise listed as not run, with the reason. Ask runs the same pack on t
 **Typical cost and time** (measured on the gateway with Jev on, 2026-11-29): an audit of a 5,000-row file
 takes **78–95 s** for **$0.10–0.11** (ledger 78 s, sales orders 78 s, HR 95 s); the three samples take 60–81 s
 for $0.09–0.11 with 12 to 14 Claude calls each, and Jev answers 98 of their 107 typed questions for $0.005 in all. A
-question is a few fast calls for **under $0.01**; samples and repeated questions are **free**. The remaining AI budget is shown on the home page.
+question is two or three Haiku calls for **under $0.01**; samples and repeated questions are **free**. The remaining AI budget is shown on the home page.
 
 ## Run it locally
 
@@ -333,13 +324,13 @@ The eval suites that gate every build:
 | Math | The statistics engine matches NIST's certified reference results |
 | Detectors | Every check finds its planted defect in 40 seeded files and stays quiet on the clean twins |
 | Domains | Each pack's checks fire on their planted defects; each metric matches an independently computed answer; the HR snapshot gives its nine planted results |
-| Golden Q&A | Both keys agree with answers computed independently |
+| Golden Q&A | Each golden question's recorded SQL, run through the Ask flow, returns the answer computed independently; person questions are answered and outside-file questions declined |
 | Determinism | The same file audited five times gives identical results |
 
 The live suite (`bun run evals:ai`) scores the AI analyst's domain on ten labelled files (≥ 90%), runs a whole
 audit of the HR snapshot (outcome column named, an AI finding confirmed by code, no untraced number), twelve
-Ask questions (≥ 90%, refusals and injection 100%), the audit question "which journal entries were posted by
-an unusual user?" through System 1's router, and the three sample reports against a rubric (≥ 4/5).
+Ask questions (≥ 90%; outside-file and injection questions 100%), the audit question "which journal entries were
+posted by an unusual user?" through the Ask key, and the three sample reports against a rubric (≥ 4/5).
 
 Results are listed case by case on the app's **Why trust this** page.
 
