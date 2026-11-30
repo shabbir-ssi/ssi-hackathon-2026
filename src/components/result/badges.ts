@@ -77,7 +77,7 @@ export const BAND_HELP: Record<string, string> = {
   act: "Jev was sure, and its answer was used",
   review:
     "Jev was unsure, so Claude answered the same question (for a column's kind, a check's applicability or the injection screen, code's safe default is kept)",
-  hand_off: "neither was sure, so the AI analyst or the question guard decided",
+  hand_off: "neither was sure, so the AI analyst decided",
 };
 
 const RANK: Record<string, number> = { act: 0, review: 1, hand_off: 2 };

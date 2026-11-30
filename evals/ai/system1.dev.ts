@@ -3,7 +3,7 @@
  * snapshot and the header-style variants, plus about 20 questions, straight to TypeSafe's Jev, and prints each
  * answer beside the label the generator knows. Run by hand only; it spends the TypeSafe key (well under $0.05).
  *
- *   bun --conditions=react-server evals/ai/system1.dev.ts [domain|column|route]
+ *   bun --conditions=react-server evals/ai/system1.dev.ts [domain|column]
  *
  * It reads only `TYPESAFE_API_KEY` and never calls the LiteLLM gateway. The model is the pinned default.
  */

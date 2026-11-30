@@ -15,7 +15,6 @@ import {
   judgeDomain,
   judgeOutcome,
   raisesSecurityItem,
-  routeQuestion,
   screenInjection,
   type ColumnInput,
 } from "./jobs";
@@ -33,8 +32,7 @@ function kindOf(questions: Questions): keyof typeof ACT_ANSWERS {
   if ("measures" in questions) return "column";
   if ("positive_value" in questions) return "outcome";
   if ("applies" in questions) return "applicability";
-  if ("supported" in questions) return "claim";
-  return "route";
+  return "claim";
 }
 
 const recorded = (questions: Questions): Answers =>
@@ -122,8 +120,6 @@ const JOBS: Record<keyof typeof ACT_ANSWERS, (s1: S1) => Promise<S1Judgement[]>>
     judgeApplicability(s1, [{ ...debit, finding: "f-1", check: "benford", title: "Benford's law" }]),
   claim: (s1) =>
     checkClaims(s1, [{ id: "s-1", sentence: "Debits equal credits.", facts: ["Debits equal credits."] }]),
-  route: (s1) =>
-    routeQuestion(s1, "What is the net balance?", { columns: ["debit"], metrics: ["net balance"] }),
 };
 
 const comparable = (js: S1Judgement[]) =>
@@ -238,7 +234,7 @@ describe("fallback triggers (AC-34)", () => {
       [1, 2, 3].map((i) => ({ id: `s-${i}`, sentence: "x", facts: [] })),
     );
     expect(env.fetchMock).toHaveBeenCalledTimes(3);
-    const [later] = await routeQuestion(env.s1, "What is revenue?", { columns: [], metrics: [] });
+    const [later] = await checkClaims(env.s1, [{ id: "s-4", sentence: "x", facts: [] }]);
     expect(env.fetchMock).toHaveBeenCalledTimes(3);
     expect(later?.source).toBe("claude");
     expect(triggers(env.rows).at(-1)).toBe("jev_failures");

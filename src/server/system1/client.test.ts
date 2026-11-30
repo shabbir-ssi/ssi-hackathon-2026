@@ -186,7 +186,6 @@ describe("development script (AC-63)", () => {
     expect(output).toContain("gl-journal · camelCase");
     expect(output).toContain("hr-snapshot · abbreviations · left_firm\n  label: outcome");
     expect(output).toContain("label: role=debit");
-    expect(output).toContain("question · Which journal entries were posted by an unusual user?\n  label: go");
     expect(output).toMatch(/requests · 0 without an answer/);
   });
 });

@@ -2,11 +2,11 @@ import { dataBlock } from "./audit-replies";
 import type { Turn } from "./recorded";
 
 /**
- * Recorded replies for the typed judge (System 1's Claude answerer), so audits and questions on recorded agents
- * run stage 2, the applicability labels, the claim check and the Ask router for $0. By default the replies change
- * nothing code would otherwise decide: the domain is the scripted first pick, no column reading acts on a type or
- * a role, nothing looks like an instruction, every claim is supported, no applicability label is given, and every
- * question routes "go". `overrides` changes single answers by item id and question id.
+ * Recorded replies for the typed judge (System 1's Claude answerer), so audits on recorded agents run stage 2,
+ * the applicability labels and the claim check for $0. By default the replies change nothing code would otherwise
+ * decide: the domain is the scripted first pick, no column reading acts on a type or a role, nothing looks like an
+ * instruction, every claim is supported, and no applicability label is given. `overrides` changes single answers
+ * by item id and question id.
  */
 export const TYPED_JUDGE_TASK = "Answer each question in the request about its state";
 
@@ -22,8 +22,8 @@ export type Overrides = (itemId: string, questionId: string) => Answer | undefin
 
 const OPTION_OF: Record<string, string> = { ledger: "ledger", "sales-orders": "sales_orders", hr: "hr" };
 
-/** Nouls whose neutral answer is "yes": a supported claim, an answerable and clear question. */
-const YES = new Set(["supported", "answerable", "clear"]);
+/** Nouls whose neutral answer is "yes": a supported claim. */
+const YES = new Set(["supported"]);
 /** Nouls left in the review band: no label for applicability. */
 const UNSURE = new Set(["applies"]);
 
