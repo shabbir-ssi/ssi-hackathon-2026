@@ -53,13 +53,14 @@ Nothing the AI says is hidden, and nothing it says is shown without its mark.
 | Feature | What you get |
 |---|---|
 | **AI-first reading** | An AI analyst reads whatever columns the file has and gives the domain with its reasons, the columns that play the domain's roles, what looks wrong and notes. Each claim is shown with code's mark |
-| **AI analysis, insights and trends** | The same analyst writes an analysis, insights and data trends (5 to 8 of each) from a fact book code computed: every number in them is a fact code filled in, shown beside the sentence |
+| **AI analysis, insights and trends** | The same analyst writes an analysis, insights and data trends (5 to 8 of each) from a fact book code computed: every number in them is a fact code filled in, shown beside the sentence. It also suggests up to three questions worth exploring next, shown on Data Analysis |
 | **Every check on every column** | Quality, export forensics (`#REF!` cells, IDs turned into dates, totals that don't tie out, files cut off at a row limit), structure, relationships, outliers, outcome rates and the domain's standard checks, run by code on every eligible column. A "checks run" card counts passed, flagged and not run, with the reasons |
 | **Three domains in depth** | General ledger, sales orders and HR, each with fixed checks and metric formulas. The AI decides the domain; any other file runs as "Other data: basic checks". No column is mandatory: each check and metric runs when the columns it reads are there, and is listed as not run, with the reason, when they are not |
 | **A set of real data cubes** | Several Kimball cubes per file, each on its own subject: grain, facts and dimensions with correct additivity (headcount is never summed across months), distinct counts, time levels from day to year, roll-ups such as orders from order lines, ratios rebuilt from their parts, every total tied out to the raw data. Each cube is a card on Data Analysis |
 | **Analysis** | Overview, column table, strongest relationships and outcome breakdowns with intervals, built by code |
 | **Live audit view** | The stage now running, each step with a badge (System 1, Haiku, Sonnet or code), running cost, tokens and time; any step opens to the agent's validated response |
-| **Four result panels** | Audit, Data Analysis, Agents and Trust |
+| **Four result panels** | Audit (findings with their marks), Data Analysis (overview, cubes, insights, questions to explore), Agents (every step and its response) and Trust (what each model received) |
+| **Reopen and re-run** | Audits are kept and listed under Recent audits; uploading the same file again opens its finished audit with no model call, and "Run a fresh audit" audits the stored file again |
 | **Private by design** | Parsed in the browser, people's personal values masked before any model sees them (business names stay readable), special-category data never sent, small groups hidden in HR results, audits kept so they can be reopened |
 | **Cheap and capped** | About $0.09–0.11 per audit (measured on the three samples, 2026-11-29), with real costs read from the AI gateway; pre-run samples cost nothing |
 | **Try without uploading** | Three pre-run samples (general ledger journal, sales order lines, staff list) open instantly |
@@ -200,7 +201,7 @@ checks it before the next step.
 | Agent | Model | What it does | Checked by code |
 |---|---|---|---|
 | System 1 (typed questions) | Jev, then the typed judge | First pick of the domain, each column's readings (what it measures, its roles, instruction-like text), applicability labels and the claim check on each report sentence | Bands decide who looks next; roles are fit-tested; the AI analyst gives the domain verdict |
-| AI analyst | strong | In one call: the domain with reasons, the columns that play the pack's roles, the general column roles, what looks wrong (with the check that would test it), notes, an analysis, insights and data trends citing code's fact book, and three questions worth asking of the file next | Code runs each check it names and marks it; roles are fit-tested; a pack role is used only on a column of the right type; every number is filled from the fact book, and an untraced one is withheld |
+| AI analyst | strong | In one call: the domain with reasons, the columns that play the pack's roles, the general column roles, what looks wrong (with the check that would test it), notes, an analysis, insights and data trends citing code's fact book, and up to three questions worth exploring next (the "Questions to explore" card) | Code runs each check it names and marks it; roles are fit-tested; a pack role is used only on a column of the right type; every number is filled from the fact book, and an untraced one is withheld |
 | Cube architect | fast, one Sonnet redo | Designs a set of 1 to 8 cubes, each with a name and subject: grain, facts, dimensions with time levels, additivity, distinct counts, roll-ups and grouping sets | Each cube on its own: unique grain, additivity rules, privacy and tie-out; only rejected cubes get the one Sonnet redo, with code's reasons; a cube still failing is dropped with its reason. Code adds a time cube when none groups by date, and HR's monthly headcount cube |
 | Interpreters ×3 | fast | Business rules, integrity and statistics: what each verified finding means and a fix from a fixed list | Claims are written by code; a meaning with an untraced number is withheld |
 | Skeptic | fast; Sonnet tie-break | Challenges the findings code found on its own, like a senior auditor; rejecting or lowering a High or Critical finding needs two more votes in other orders, else Sonnet decides | May only lower a severity or reject, always with a reason; never sees or hides an AI result |
@@ -236,7 +237,7 @@ and is otherwise listed as not run, with the reason.
 | Outside processors | Column names and a few masked sample values go to Claude (through the gateway) and to TypeSafe's Jev; rows stay on the server |
 | Secrets | Read only through `env()` on the server; nothing secret uses `NEXT_PUBLIC_`; CI fails on committed keys |
 | Spend | No sign-in; a cap of **$1.00 per audit** (a ceiling: real costs are cents), a global stop, a separate System 1 stop, 5 audits a day per visitor |
-| Retention | Uploads and their audits are **kept** so results can be reopened (`uploads.expires_at` defaults to 100 years ahead, so the daily job deletes nothing); every stored audit is listed under Recent audits on the home page |
+| Retention | Uploads and their audits are **kept** so results can be reopened (`uploads.expires_at` defaults to 100 years ahead, so the daily job deletes nothing); every stored audit is listed under Recent audits on the home page and can be opened by anyone, so the upload box says not to upload confidential files |
 
 **Typical cost and time** (measured on the gateway with Jev on, 2026-11-29): an audit of a 5,000-row file
 takes **78–95 s** for **$0.10–0.11** (ledger 78 s, sales orders 78 s, HR 95 s); the three samples take 60–81 s
@@ -262,7 +263,7 @@ bun run dev                     # http://localhost:3000
 | `MODEL_FAST` / `MODEL_STRONG` | Model names on the gateway: a Claude Haiku and a Claude Sonnet |
 | `DATABASE_URL` | Postgres connection string (the Supabase transaction pooler works) |
 | `SESSION_SECRET` | 32+ random characters; keys the per-visitor quota hash (no IP is stored) |
-| `CRON_SECRET` | 16+ random characters protecting the daily clean-up route |
+| `CRON_SECRET` | 16+ random characters protecting the daily expiry route (`/api/cron/daily`) |
 | `TYPESAFE_API_KEY` | TypeSafe key for System 1; without it every typed question goes to Claude |
 | `SYSTEM1_MODE` | `on` (default) or `off`, the kill switch that sends every typed question to Claude |
 | `JEV_MODEL` | The pinned Jev model, `jev-1.14.0` |
@@ -305,7 +306,8 @@ Results are listed case by case on the app's **Why trust this** page.
 4. Deploy, then check `GET /api/health`, open a sample and run one audit.
 
 Production runs at [https://twokey-auditor.vercel.app/](https://twokey-auditor.vercel.app/). Vercel Speed
-Insights is on (`<SpeedInsights />` in the root layout). The daily clean-up cron is configured in `vercel.json`.
+Insights is on (`<SpeedInsights />` in the root layout). The daily expiry cron (03:00 UTC) is configured in `vercel.json`; it removes only uploads past
+`expires_at`, which is 100 years out, so in practice it deletes nothing.
 
 ## Project layout
 
