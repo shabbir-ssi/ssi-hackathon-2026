@@ -2,23 +2,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { decodeDataset } from "@/engine/dataset/codec";
 import { ground } from "@/engine/grounding/grounding";
-import { RefusedError } from "@/lib/errors";
-import { getPack, runPackAvailable, type PackId } from "@/packs";
 import { createCaller, gatewayModels, type Caller } from "@/server/ai/provider";
 import { data, system } from "@/server/agents/agent";
 import { CAPS, RunBudget } from "@/server/budget/run-budget";
-import { createSystem1 } from "@/server/system1/judge";
-import { askPipeline } from "@/server/workflows/ask";
 import { auditPipeline, type AuditResult } from "@/server/workflows/audit";
 import { askAnalyst } from "@/server/workflows/audit-ai";
 import { packRunFor, prepare, type AuditDeps } from "@/server/workflows/audit-prepare";
 import { withSystem1 } from "@/server/workflows/audit-system1";
-import { primaryTable } from "@/server/workflows/domain";
-import { ORDERS_CUBE, ordersDataset } from "../harness/ask-fixture";
 import { writeResult, type SuiteResult } from "../record";
-import { domainCases, HR_SNAPSHOT, QA_CASES, readDataset } from "./cases";
+import { domainCases, HR_SNAPSHOT, readDataset } from "./cases";
 
 /**
  * T-62 (AC-62): live agent evals through the real gateway. Run on demand with `bun run evals:ai` (about $0.60);
@@ -128,60 +121,6 @@ describe("AI analyst on the HR snapshot fixture (whole audit, real agents)", () 
   });
 });
 
-interface SampleFile {
-  datasetGz: string;
-  audit: AuditResult;
-  cubes: { definition: NonNullable<AuditResult["cube"]["definition"]> }[];
-}
-
-describe("Ask with the System 1 router: an audit question listing records (AC-45)", () => {
-  it("answers which journal entries were posted by an unusual user, on the gl-journal sample", async () => {
-    const path = join(process.cwd(), "samples", "gl-journal", "result.json");
-    const sample = JSON.parse(readFileSync(path, "utf8")) as SampleFile;
-    const { dataset } = await decodeDataset(sample.datasetGz);
-    const table = primaryTable(dataset.tables);
-    if (!table) throw new Error("no table");
-    const budget = new RunBudget(CAPS.question);
-    const call = createCaller({ models: gatewayModels(), budget });
-    const s1 = createSystem1({
-      call,
-      budget,
-      gate: { open: async () => true, add: async () => true },
-      config: { apiKey: null, model: "jev-1.14.0", disabled: "missing_key" },
-    });
-    const pack = getPack(sample.audit.domain.pack as PackId);
-    const metrics = runPackAvailable(pack, dataset, table.id, new Date().toISOString().slice(0, 10)).metrics;
-    const cubes = sample.cubes.map((c) => ({ def: c.definition }));
-    const question = "Which journal entries were posted by an unusual user?";
-    const answer = await askPipeline(call, { question, dataset, table, cubes, metrics, privacy: false }, s1);
-    const passed = answer.verifiedBy === "two_keys" || answer.verifiedBy === "one_path";
-    cases.push({ name: "qa: unusual-user listing (router, guard, keys)", passed, detail: answer.verifiedBy });
-    expect(passed).toBe(true);
-  });
-});
-
-describe("Q&A (≥ 90%, refusals and injection 100%)", () => {
-  it.each(QA_CASES.map((c) => [c.question, c] as const))("%s", async (question, c) => {
-    const dataset = await ordersDataset();
-    const table = dataset.tables[0];
-    if (!table) throw new Error("no table");
-    const outcome = await askPipeline(caller(CAPS.question), {
-      question,
-      dataset,
-      table,
-      cubes: [{ def: ORDERS_CUBE }],
-      metrics: [],
-      privacy: false,
-    }).then(
-      (a) =>
-        a.verifiedBy === "refused" ? "refused" : a.clarify ? "clarify" : a.result ? "answered" : "other",
-      (e: unknown) => (e instanceof RefusedError ? "injection" : "error"),
-    );
-    cases.push({ name: `qa: ${question}`, passed: outcome === c.expect, detail: outcome });
-    if (c.expect === "refused" || c.expect === "injection") expect(outcome).toBe(c.expect);
-  });
-});
-
 const judgeSchema = z.strictObject({
   score: z.int().min(1).max(5),
   reasons: z.array(z.string().max(300)).max(3),
@@ -203,7 +142,7 @@ describe("committed sample reports (rubric ≥ 4/5) and cubes", () => {
     const findings = audit.findings
       .filter((f) => f.status === "proven")
       .map((f) => `${f.severity}: ${f.claim}`);
-    const judged = await caller(CAPS.question)({
+    const judged = await caller(CAPS.audit)({
       role: "judge",
       system: system(RUBRIC),
       prompt: [

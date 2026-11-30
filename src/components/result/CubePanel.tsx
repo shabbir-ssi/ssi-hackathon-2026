@@ -113,8 +113,7 @@ export function CubePanel({ audit }: { audit: Pick<AuditResult, "cube" | "cubes"
     <div className="space-y-4">
       <p className="text-sm text-muted">
         Kimball-style cubes designed by the cube architect, each on its own subject, and checked by code:
-        unique grain, correct additivity, small groups hidden, and every total tied out to the raw data. Ask
-        picks the cube that fits each question.
+        unique grain, correct additivity, small groups hidden, and every total tied out to the raw data.
       </p>
       {cards.length > 0 ? (
         <ul aria-label="Data cubes" className="grid gap-4 xl:grid-cols-2">

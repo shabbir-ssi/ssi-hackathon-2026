@@ -4,12 +4,11 @@ import { CLAUDE_AGENT_COUNT } from "@/server/workflows/graph";
 export const PRODUCT = {
   name: "Two-Key Data Auditor",
   short: "Two-Key",
-  tagline:
-    "Audit a business CSV file and ask it questions. AI reads the file; code computes and checks every number.",
+  tagline: "Audit a business CSV file. AI reads the file; code computes and checks every number.",
   description: [
-    "Two-Key Data Auditor audits a general ledger journal, a sales order export or an employee list saved as CSV, says what is wrong with it with the proof beside each finding, and answers your questions about it.",
+    "Two-Key Data Auditor audits a general ledger journal, a sales order export or an employee list saved as CSV, says what is wrong with it, with the proof beside each finding.",
     "AI agents read the file and explain it; tested code computes every number, runs every check on every column, and marks each AI claim as verified, unsupported or not checkable.",
-    "Every answer is worked out two independent ways and compared before you see it.",
+    "A Skeptic agent reviews every finding code proves, and every number in the written summary is traced back to code.",
     "Personal data is masked, files are parsed in your browser, and audits are kept so they can be reopened.",
     "The result is an audit you can trust and explain, not a confident guess.",
   ],
@@ -19,19 +18,19 @@ export const PRODUCT = {
 export const DISCLOSURE = `To read your file, column names and a few masked sample values are sent to Claude and to TypeSafe's Jev. Rows stay on our server. Audits are kept and listed under Recent audits, so do not upload confidential files.`;
 
 /**
- * The home page's key points, under the upload card: the System 1 → System 2 → code → two keys flow, one short
+ * The home page's key points, under the upload card: the System 1 → System 2 → code → Skeptic flow, one short
  * card each (no step numbers), all true in the code; the agent count comes from the graph. `KEY_FACTS` is the one line under them.
  */
 export const KEY_POINTS = [
   {
     icon: "system1",
     title: "System 1 · Jev",
-    text: "A fast typed model makes 6 kinds of quick decisions, each with a confidence band.",
+    text: "A fast typed model makes 5 kinds of quick decisions, each with a confidence band.",
   },
   {
     icon: "agents",
     title: `System 2 · ${CLAUDE_AGENT_COUNT} orchestrated Claude agents`,
-    text: "Sonnet analyst and Arbiter, Haiku elsewhere, on the Vercel AI SDK; they reason, back up Jev.",
+    text: "Sonnet analyst, Haiku elsewhere, on the Vercel AI SDK; they reason, back up Jev.",
   },
   {
     icon: "verify",
@@ -40,8 +39,8 @@ export const KEY_POINTS = [
   },
   {
     icon: "keys",
-    title: "Two keys on Ask",
-    text: "A metric plan and a SQL query must agree before an answer is verified.",
+    title: "Two keys on every finding",
+    text: "Code proves each finding, then a Skeptic agent reviews it before it is reported.",
   },
 ] as const;
 

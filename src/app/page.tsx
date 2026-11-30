@@ -25,8 +25,8 @@ const STEPS = [
     body: "Code runs every check on every eligible column, tests each AI claim it can, and builds a data cube whose totals tie out.",
   },
   {
-    title: "Ask",
-    body: "Two independent methods answer every question; you see whether they agree, and the working.",
+    title: "Report",
+    body: "A Reporter writes the summary from code's numbers; every number is traced and each sentence is fact-checked.",
   },
 ];
 
@@ -73,7 +73,7 @@ function Hero() {
           Two keys on every number
         </p>
         <h1 className="font-heading text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-[3.25rem]">
-          Find what’s wrong with a business CSV file, and ask it questions you can trust.
+          Find what’s wrong with a business CSV file, with every number checked by code.
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
           {PRODUCT.description[0]} {PRODUCT.description[1]}

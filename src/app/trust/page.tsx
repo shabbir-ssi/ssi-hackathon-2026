@@ -13,9 +13,8 @@ const ABOUT: Record<string, string> = {
   detectors: "Every integrity detector on 40 seeded cases with planted defects and their clean twins.",
   domains:
     "Every domain pack on a labelled file: each check fires on its planted defect, each metric matches an independent answer.",
-  qa: "Golden questions where both keys must agree with an answer computed independently.",
   determinism: "The same file audited five times gives identical results.",
-  ai: "Live agent evals: domain detection, refusals, injection and report quality.",
+  ai: "Live agent evals: domain detection, the AI analyst on the HR snapshot, and report quality.",
 };
 
 export default async function Trust() {

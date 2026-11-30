@@ -11,7 +11,6 @@ import {
   columnRequest,
   domainRequest,
   outcomeRequest,
-  routeRequest,
   withheldBrief,
   type ColumnBrief,
   type PreconditionCheck,
@@ -19,9 +18,9 @@ import {
 import type { S1Item, S1Judgement } from "./types";
 
 /**
- * The six typed decisions (spec §5.2, §5.10), each returning `S1Judgement[]`. Later steps wire them into the
- * audit (stages 2, 4, 5, 6) and Ask. Column readings carry the subject `<column>.<reading>`; the injection
- * screen and the other jobs carry the plain subject.
+ * The typed decisions (spec §5.2, §5.10), each returning `S1Judgement[]`, wired into the audit (stages 2, 4,
+ * 5, 6). Column readings carry the subject `<column>.<reading>`; the injection screen and the other jobs carry
+ * the plain subject.
  */
 export interface ColumnInput {
   id: string;
@@ -112,15 +111,4 @@ export function checkClaims(
     "claim",
     sentences.map((s) => ({ id: s.id, request: claimRequest(s.sentence, s.facts) })),
   );
-}
-
-/** Ask step 4: the router, after code's screen and people check. Subject: "question". */
-export function routeQuestion(
-  s1: System1,
-  question: string,
-  fields: { columns: readonly string[]; metrics: readonly string[]; checks?: readonly string[] },
-): Promise<S1Judgement[]> {
-  return judgeStage(s1, "route", [
-    { id: "question", request: routeRequest(question, fields.columns, fields.metrics, fields.checks) },
-  ]);
 }

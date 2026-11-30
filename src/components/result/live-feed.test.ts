@@ -109,7 +109,7 @@ describe("feed lines", () => {
   });
 
   it("shows nothing for event types it does not know", () => {
-    expect(feedItem(ev("question.received", "user"))).toBeNull();
+    expect(feedItem(ev("retired.event", "user"))).toBeNull();
     expect(feedItem(ev("made.up", "x"))).toBeNull();
   });
 });

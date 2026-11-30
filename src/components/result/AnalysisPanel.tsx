@@ -7,13 +7,14 @@ import type { Analysis } from "@/engine/profile/analysis";
 import type { AuditResult } from "@/server/workflows/audit";
 import { BandChip } from "./BandChip";
 import { CubePanel } from "./CubePanel";
+import { SuggestedQuestions } from "./SuggestedQuestions";
 import { columnReadings, type ColumnReading } from "./system1-view";
 import { Tip } from "./Tip";
 
 /**
  * The Data Analysis panel (spec §5.6): built by code. The Reporter's analysis narrative, the overview, one line
  * per column with System 1's reading of it, the strongest relationships, the outcome breakdown as rates with
- * intervals ("associations, not causes"), and the data cube.
+ * intervals ("associations, not causes"), the data cube, and the AI analyst's suggested questions.
  */
 const num = (v: number | undefined) => (v === undefined ? "—" : display(v));
 
@@ -179,6 +180,7 @@ export function AnalysisPanel({ audit }: { audit: AuditResult }) {
         </div>
         <CubePanel audit={audit} />
       </section>
+      <SuggestedQuestions audit={audit} />
     </div>
   );
 }

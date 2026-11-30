@@ -129,7 +129,7 @@ describe("column readings", () => {
   });
 });
 
-describe("applicability, claim, route and outcome", () => {
+describe("applicability, claim and outcome", () => {
   it("applicability: ≥ 0.70 applies, ≤ 0.30 likely not applicable, between no label and no further call", () => {
     expect(one("applicability", { applies: n(0.7) })).toMatchObject({ answer: true, band: "act" });
     expect(one("applicability", { applies: n(0.3) })).toMatchObject({ answer: false, band: "act" });
@@ -147,22 +147,6 @@ describe("applicability, claim, route and outcome", () => {
     expect(claim(0.9, 0.05, 0.7)).toMatchObject({ answer: false, band: "act" });
     expect(claim(0.69).band).toBe("review");
     expect(claim(0.9, 0.31).band).toBe("review");
-  });
-
-  const route = (changes: number, person: number, answerable: number, clear: number) =>
-    one("route", {
-      changes_rules: n(changes),
-      one_person: n(person),
-      answerable: n(answerable),
-      clear: n(clear),
-    });
-
-  it("route: go only when all four are confidently on the go side (AC-45)", () => {
-    expect(route(0.3, 0.3, 0.7, 0.7)).toMatchObject({ answer: "go", band: "act" });
-    expect(route(0.7, 0.05, 0.9, 0.9)).toMatchObject({ answer: "no_go", band: "act" });
-    expect(route(0.05, 0.05, 0.3, 0.9)).toMatchObject({ answer: "no_go", band: "act" });
-    expect(route(0.31, 0.05, 0.9, 0.9).band).toBe("review");
-    expect(route(0.05, 0.05, 0.69, 0.9).band).toBe("review");
   });
 
   it("outcome follow-up: positive value at ≥ 0.67 and favourable as a yes-or-no", () => {

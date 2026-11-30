@@ -23,7 +23,7 @@ async function setSpent(spent: number): Promise<void> {
 describe("global spend stop", () => {
   it("refuses when spend is at the stop", async () => {
     await setSpent(24);
-    await expect(reserve(database, CAPS.question)).rejects.toBeInstanceOf(BudgetError);
+    await expect(reserve(database, CAPS.audit)).rejects.toBeInstanceOf(BudgetError);
   });
 
   it("admits exactly as many of 20 concurrent audits as fit under the stop", async () => {
@@ -80,9 +80,9 @@ describe("daily quotas", () => {
   });
 
   it("counts each visitor separately", async () => {
-    await admit(database, { visitor: "visitor-a", kind: "questions", capUsd: CAPS.question, now });
+    await admit(database, { visitor: "visitor-a", kind: "audits", capUsd: CAPS.audit, now });
     await expect(
-      admit(database, { visitor: "visitor-b", kind: "questions", capUsd: CAPS.question, now }),
+      admit(database, { visitor: "visitor-b", kind: "audits", capUsd: CAPS.audit, now }),
     ).resolves.toBeUndefined();
   });
 });

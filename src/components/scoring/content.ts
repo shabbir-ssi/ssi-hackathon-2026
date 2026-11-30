@@ -82,8 +82,8 @@ export const FILTER: FilterCheck[] = [
         link: page("/#how"),
       },
       {
-        text: "Ask: two independent keys answer each question.",
-        link: page("/runs/sales-orders", "Ask panel"),
+        text: "Data Analysis: code's picture of the file, the AI's cubes and its suggested questions.",
+        link: page("/runs/sales-orders", "Data Analysis panel"),
       },
       { text: "Three pre-run samples open with no upload.", link: page("/#samples") },
       { text: "Playwright opens every sample and every result panel." },
@@ -108,16 +108,16 @@ export const FILTER: FilterCheck[] = [
     state: "passed",
     badge: "Passed",
     evidence: [
-      { text: "Caps: $1.00 per audit, $0.60 per question; at most 20,000 tokens in and out per agent call." },
+      { text: "Caps: $1.00 per audit; at most 20,000 tokens in and out per agent call." },
       {
         text: "Global stop: spend can never pass the stop line; System 1 has its own $2.00 stop and a kill switch.",
       },
       {
-        text: "5 audits and 30 questions a day per visitor.",
+        text: "5 audits a day per visitor.",
       },
       { text: "Token limit, timeout and effort per agent role." },
       {
-        text: "Code screens every question before any model sees it; the question guard decides whatever the System 1 router does not send straight to the keys.",
+        text: "Instruction-like text in a file is reported, never followed, and Jev's injection screen withholds a suspect column's samples.",
       },
       { text: "Personal data is masked before a model sees it." },
       {
@@ -144,14 +144,14 @@ export const FILTER: FilterCheck[] = [
     badge: "Passed",
     evidence: [
       {
-        text: `System 1: TypeSafe's Jev makes 6 kinds of quick typed decision, each with a band; Claude's typed judge answers whenever Jev is unsure.`,
+        text: `System 1: TypeSafe's Jev makes 5 kinds of quick typed decision, each with a band; Claude's typed judge answers whenever Jev is unsure.`,
         link: page("/runs/gl-journal", "Agents panel"),
       },
       {
-        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template): the AI analyst and the Arbiter on Sonnet, the rest on Haiku with a Sonnet redo when code rejects their work, each with its own prompt, model and limits.`,
+        text: `System 2: ${AGENT_COUNT} Claude agents (the three interpreters share one template): the AI analyst on Sonnet, the rest on Haiku with a Sonnet redo when code rejects their work, each with its own prompt, model and limits.`,
       },
       {
-        text: "Agents hand work on through two flows; code verifies every result and computes every number.",
+        text: "Agents hand work on through one audit flow; code verifies every result and computes every number.",
       },
       {
         text: "Code checks the work between agents.",
@@ -205,12 +205,8 @@ export const CRITERIA: Criterion[] = [
         text: "Audit: System 1 (first pick, column readings, injection screen, applicability labels, claim check; Jev first, the typed judge when it is unsure), AI analyst, cube architect, three interpreters, skeptic, reporter.",
       },
       {
-        text: "Bands route the work: act uses Jev's answer, review sends the same question to Claude, hand off passes it to the AI analyst or the question guard.",
+        text: "Bands route the work: act uses Jev's answer, review sends the same question to Claude, hand off passes it to the AI analyst.",
         link: page("/runs/gl-journal", "Agents panel"),
-      },
-      {
-        text: "Ask: code screen, value linker, System 1 router, question guard on a no go, two keys, comparator, arbiter only when the keys disagree.",
-        link: page("/runs/sales-orders", "Ask panel"),
       },
       {
         text: "The cube architect gets code's problems back and fixes its design.",
@@ -233,7 +229,7 @@ export const CRITERIA: Criterion[] = [
       },
       { text: "Duplicate-code threshold is 0." },
       {
-        text: "Eval suites gate the build: NIST maths, detectors, domains, golden questions.",
+        text: "Eval suites gate the build: NIST maths, detectors, domains.",
         link: page("/trust"),
       },
       { text: "Playwright at 375 px in light and dark, and on desktop." },
@@ -245,7 +241,7 @@ export const CRITERIA: Criterion[] = [
     where: page("/#standout", "Why it stands out"),
     evidence: [
       {
-        text: "Two independent keys per answer: a metric plan and a SQL query.",
+        text: "Two keys on every finding: code proves it, then a Skeptic agent reviews it.",
         link: page("/#standout"),
       },
       {
@@ -288,7 +284,7 @@ export const CRITERIA: Criterion[] = [
         text: "Live progress streams while an audit runs.",
       },
       {
-        text: "Five result panels: Audit, Data Analysis, Ask, Agents, Trust.",
+        text: "Four result panels: Audit, Data Analysis, Agents, Trust.",
         link: page("/runs/gl-journal"),
       },
       {
@@ -304,7 +300,7 @@ export const MOVES: WinningMove[] = [
     title: "One agent flow working end to end first",
     evidence: [
       {
-        text: "The build plan finished the audit flow before starting Ask.",
+        text: "The build plan finished the audit flow end to end before adding anything else.",
         link: page("/spec", "Spec"),
       },
     ],
@@ -313,7 +309,7 @@ export const MOVES: WinningMove[] = [
     title: "Distinct roles that hand work on and check each other",
     evidence: [
       {
-        text: "Skeptic challenges code's findings; arbiter settles the two keys.",
+        text: "Skeptic challenges code's findings; a stronger model breaks a tie.",
         link: page("/artifacts/technical.html", "Technical Artifact"),
       },
     ],
@@ -340,7 +336,7 @@ export const MOVES: WinningMove[] = [
     title: "Solves a specific problem",
     evidence: [
       {
-        text: "Checks business CSV files for errors and answers questions with proof.",
+        text: "Checks business CSV files for errors, with proof beside each finding.",
         link: page("/"),
       },
     ],

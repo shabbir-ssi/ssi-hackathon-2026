@@ -93,7 +93,7 @@ export function buildDataCard(sheet: FactSheet, options: CardOptions = {}): Data
   const pruned = sheet.tables.reduce((n, t) => n + t.columns.length, 0) - withheld.length - kept;
   const footer = [
     withheld.length > 0 ? `${withheld.length} special-category column(s) withheld.` : "",
-    pruned > 0 ? `${pruned} column(s) not shown; ask about them by name.` : "",
+    pruned > 0 ? `${pruned} column(s) not shown.` : "",
     ...sheet.limits,
   ].filter(Boolean);
   // Fewer example values per column until the card fits the budget.

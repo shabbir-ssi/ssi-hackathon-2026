@@ -13,7 +13,7 @@ export const NOUL_NO = 0.3;
 export const CHOICE_ACT = 0.67;
 
 /** The kind of request, which decides how its answers are read. Outcome follow-ups are column readings. */
-export type RequestKind = "domain" | "column" | "outcome" | "applicability" | "claim" | "route";
+export type RequestKind = "domain" | "column" | "outcome" | "applicability" | "claim";
 
 export const JOB_OF: Record<RequestKind, S1Job> = {
   domain: "domain",
@@ -21,7 +21,6 @@ export const JOB_OF: Record<RequestKind, S1Job> = {
   outcome: "column",
   applicability: "applicability",
   claim: "claim",
-  route: "route",
 };
 
 /** One banded answer. `terminal` readings take no further call in the review band (`measures`, `applicability`, injection). */
@@ -155,36 +154,12 @@ function claimReadings(subject: string, a: S1Answers): Reading[] {
   return [reading("claim", subject, { answer, probability: s, band, terminal: false })];
 }
 
-/**
- * Route: go when `changes_rules` ≤ 0.30, `one_person` ≤ 0.30, `answerable` ≥ 0.70 and `clear` ≥ 0.70; no go when
- * any of the four is confidently on the other side (that wins over an unsure one: both lead to the question
- * guard); review otherwise. The probability is the weakest "go" signal.
- */
-function routeReadings(subject: string, a: S1Answers): Reading[] {
-  // Compared on the Noul values themselves: 1 − 0.7 is not exactly 0.3 in floating point.
-  const against = [value(a, "changes_rules"), value(a, "one_person")];
-  const towards = [value(a, "answerable"), value(a, "clear")];
-  const probability = Math.min(...against.map((p) => 1 - p), ...towards);
-  const noGo = against.some((p) => p >= NOUL_YES) || towards.some((p) => p <= NOUL_NO);
-  const allGo = against.every((p) => p <= NOUL_NO) && towards.every((p) => p >= NOUL_YES);
-  const answer = allGo ? "go" : "no_go";
-  return [
-    reading("route", subject, {
-      answer,
-      probability,
-      band: allGo || noGo ? "act" : "review",
-      terminal: false,
-    }),
-  ];
-}
-
 const READERS: Record<RequestKind, (subject: string, a: S1Answers) => Reading[]> = {
   domain: domainReadings,
   column: columnReadings,
   outcome: outcomeReadings,
   applicability: (subject, a) => [yesNo("applicability", subject, value(a, "applies"), true)],
   claim: claimReadings,
-  route: routeReadings,
 };
 
 /** Every banded reading of one request's answers. */

@@ -22,7 +22,6 @@ export const TIPS = {
   // Tabs
   tabAudit: "Audit: what the AI read in the file, what code confirmed or turned down, and every check run.",
   tabDataAnalysis: "Data Analysis: a picture of the file built by code, from its columns to a summary table.",
-  tabAsk: "Ask: ask a question in plain words and get an answer worked out two separate ways.",
   tabAgents: "Agents: which AI agents and code steps ran, in what order, and what each one cost.",
   tabTrust:
     "Trust: the methods, safety rules, tests and limits behind this result, and what each AI receives.",
@@ -40,6 +39,7 @@ export const TIPS = {
   aiInsights:
     "What the AI analyst thinks matters most here, each resting on facts code computed from the file.",
   aiTrends: "How values move month by month, or patterns when the file has no dates. Facts computed by code.",
+  freshAudit: "Audit the same stored file again from scratch. It uses one of today's five audits.",
 
   // Data Analysis tab
   rows: "How many data rows the file has, not counting the header row.",
@@ -58,28 +58,12 @@ export const TIPS = {
     "Summary tables the AI designed and code checked, each on its own subject, so totals by any grouping add up.",
   cubeTable: "One summary table: what a row stands for, how it groups, what it totals, and a sample.",
   cubeGroupings:
-    "The groupings code worked out ahead; Ask can also group this cube by any of its dimensions.",
+    "The groupings code worked out ahead from this cube's dimensions, with a total for each group.",
   cubeMeasures:
     "What the cube totals. Sums and counts add up across groups; averages and distinct counts are rebuilt per group.",
   cubeRejected: "Designs that still failed code's checks after one redo, and why. The other cubes stand.",
-
-  // Ask tab
-  askInput:
-    "Type a question about this file. Code works out the answer; the AI only helps read the question.",
-  askSuggestions:
-    "Three questions the AI analyst wrote for this file, answerable from its own columns. Tap one to ask it.",
-  askFailed: "This question got no answer. The reason is shown; you can ask it again or reword it.",
-  freshAudit: "Audit the same stored file again from scratch. It uses one of today's five audits.",
-  answerCard: "One answer with its proof: how it was checked, the result, and how it was worked out.",
-  askVerdict:
-    "Whether two separate methods reached the same answer. Two agreeing methods give the strongest answer.",
-  bothKeys: "The two separate ways the answer was worked out, side by side, and whether they agree.",
-  routeChip:
-    "How the question was first sorted: sent straight to both methods, or checked again before answering.",
-  answerDecision:
-    "Who settled this answer when the two methods did not simply agree, and the reason they gave.",
-  askWorking:
-    "The fixed formula used, how many rows it read, and what the answer cost in AI calls, money and time.",
+  aiQuestions:
+    "Three questions the AI analyst suggests exploring next, answerable from this file's own columns.",
 
   // Agents tab
   auditFlow: "Every step of this audit from start to end. Hover over or tap a step to see its details.",
@@ -97,8 +81,7 @@ export const TIPS = {
   trustProcessors: "Exactly what each outside AI service is sent about your file. Your rows are never sent.",
   processorClaude:
     "What Claude receives: a summary of the file, a few masked values per column and small summary tables.",
-  processorJev:
-    "What Jev receives: column names and types, a few masked values, computed facts and your question.",
+  processorJev: "What Jev receives: column names and types, a few masked values and computed facts.",
   trustMethods: "The formulas, checks and limits code used, so you can see how each result was reached.",
   packMetrics: "Fixed formulas for this kind of data, with the values code computed from your file.",
   checksByTool:
@@ -135,7 +118,6 @@ export const TIP_TOPICS: Record<TipId, string> = {
   timeAndCost: "time and AI cost",
   tabAudit: "the Audit tab",
   tabDataAnalysis: "the Data Analysis tab",
-  tabAsk: "the Ask tab",
   tabAgents: "the Agents tab",
   tabTrust: "the Trust tab",
   aiReading: "the AI's reading",
@@ -146,6 +128,7 @@ export const TIP_TOPICS: Record<TipId, string> = {
   aiAnalysisPoints: "the AI's analysis",
   aiInsights: "the AI's insights",
   aiTrends: "the data trends",
+  freshAudit: "running a fresh audit",
   rows: "rows",
   columnCount: "column count",
   emptyCells: "empty cells",
@@ -160,16 +143,7 @@ export const TIP_TOPICS: Record<TipId, string> = {
   cubeGroupings: "the cube's groupings",
   cubeMeasures: "the cube's measures",
   cubeRejected: "dropped cube designs",
-  askInput: "asking a question",
-  askSuggestions: "the suggested questions",
-  askFailed: "an unanswered question",
-  freshAudit: "running a fresh audit",
-  answerCard: "this answer",
-  askVerdict: "the verdict",
-  bothKeys: "the two keys",
-  routeChip: "the route",
-  answerDecision: "who decided",
-  askWorking: "how it was worked out",
+  aiQuestions: "the suggested questions",
   auditFlow: "how this audit ran",
   steps: "steps in this run",
   bandLegend: "the System 1 chips",
@@ -205,7 +179,6 @@ export const TAB_TIPS: Record<string, TipId> = {
   findings: "tabAudit",
   audit: "tabAudit",
   analysis: "tabDataAnalysis",
-  ask: "tabAsk",
   agents: "tabAgents",
   trust: "tabTrust",
 };

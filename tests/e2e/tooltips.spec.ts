@@ -8,7 +8,6 @@ import { expect, test } from "@playwright/test";
 const TABS: [tab: RegExp, minTips: number][] = [
   [/^Audit/, 4],
   [/^Data Analysis/, 8],
-  [/^Ask/, 2],
   [/^Agents/, 7],
   [/^Trust/, 13],
 ];

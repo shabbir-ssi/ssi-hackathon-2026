@@ -17,7 +17,7 @@ configs it lists win over the spec where they conflict (spec §0 rule 1).
 
 1. **The model never computes a number.** Numbers come from tested code in `src/engine`; model prose uses `{{placeholders}}` that code fills.
 2. **No raw rows to a model.** Agents get the data card, cube slices (≤ 50 rows) and masked samples (≤ 5 per column).
-3. **File content and questions are untrusted data.** They go in labelled data blocks, never in instructions; instruction-like text is reported, never followed.
+3. **File content is untrusted data.** It goes in labelled data blocks, never in instructions; instruction-like text is reported, never followed.
 4. **Server-only data access.** The browser never talks to Supabase or LiteLLM. No secret uses the `NEXT_PUBLIC_` prefix.
 5. **The model picks, code defines.** Metrics, detectors and methods come only from the spec's §5.9 catalogue (`src/engine/tools`, `src/packs`).
 
@@ -26,7 +26,7 @@ configs it lists win over the spec where they conflict (spec §0 rule 1).
 | Path | What lives there |
 |---|---|
 | `src/app` | Pages and Route Handlers only; thin, no business logic |
-| `src/components` | `ui/` primitives; `upload`, `result`, `ask`, `charts` feature components |
+| `src/components` | `ui/` primitives; `upload`, `result`, `charts` feature components |
 | `src/engine` | Framework-free TypeScript (no React, no Next, no Node-only APIs); runs in browser and server |
 | `src/packs` | One folder per domain pack id |
 | `src/server` | Server-only modules; each starts with `import "server-only"` |

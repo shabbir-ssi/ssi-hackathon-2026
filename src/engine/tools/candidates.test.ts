@@ -80,7 +80,7 @@ describe("auditCalls on a 120-column file", () => {
     expect(count("threshold_dependency")).toBe(11 * 49);
   });
 
-  it("leaves out the Ask-flow outlier tools and tools that need a pack rule", () => {
+  it("leaves out the single-method outlier tools and tools that need a pack rule", () => {
     const planned = new Set(plan.calls.map((c) => c.tool));
     const absent = TOOL_NAMES.filter((t) => !planned.has(t)).sort();
     expect(absent).toEqual(

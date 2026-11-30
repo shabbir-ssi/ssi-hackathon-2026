@@ -8,7 +8,7 @@ const ICONS: Record<(typeof KEY_POINTS)[number]["icon"], LucideIcon> = {
   keys: KeyRound,
 };
 
-/** System 1 colours amber, Claude ink blue, code green (spec §5.6); the two keys are code's comparison. */
+/** System 1 colours amber, Claude ink blue, code green (spec §5.6); the two keys are code's proof and the Skeptic. */
 const INK: Record<(typeof KEY_POINTS)[number]["icon"], string> = {
   system1: "text-warn",
   agents: "text-model",
@@ -16,7 +16,7 @@ const INK: Record<(typeof KEY_POINTS)[number]["icon"], string> = {
   keys: "text-accent",
 };
 
-/** The flow under the upload card: Jev decides fast, Claude reasons, code verifies, two keys answer Ask. */
+/** The flow under the upload card: Jev decides fast, Claude reasons, code verifies, the Skeptic reviews. */
 export function KeyPoints() {
   return (
     <div className="space-y-1.5">

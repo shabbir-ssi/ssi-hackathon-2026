@@ -36,7 +36,10 @@ const ANALYST: Record<keyof typeof analystSchema.shape, Path[]> = {
     at("result/FindingsPanel.tsx", /insights=\{audit\.insights\}/),
     at("result/InsightsPanel.tsx", /list: "trends"/),
   ],
-  questions: [at("result/ResultView.tsx", /audit\.questions/), at("ask/AskPanel.tsx", /items\.map\(\(s\)/)],
+  questions: [
+    at("result/AnalysisPanel.tsx", /<SuggestedQuestions audit=\{audit\}/),
+    at("result/SuggestedQuestions.tsx", /audit\.questions/),
+  ],
   findings: [at("result/FindingsPanel.tsx", /findings=\{ai\}/), at("result/AiReading.tsx", /<AiFindingItem/)],
   notes: [at("result/AiReading.tsx", /audit\.notes/), at("result/AiReading.tsx", /<NoteItem/)],
 };

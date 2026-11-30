@@ -9,7 +9,6 @@ const JOB_NAME: Record<string, string> = {
   injection: "injection screen",
   applicability: "check applies?",
   claim: "claim check",
-  route: "question route",
 };
 
 const AGENT_NAME: Record<string, string> = {
@@ -20,11 +19,6 @@ const AGENT_NAME: Record<string, string> = {
   skeptic: "Skeptic",
   reporter: "Reporter",
   restater: "Restater",
-  question_guard: "Question guard",
-  plan_key: "Key 1: metric planner",
-  sql_key: "Key 2: SQL writer",
-  arbiter: "Arbiter",
-  answer_writer: "Answer writer",
 };
 
 /** `system1:column` → "column"; any other agent → "". */

@@ -101,11 +101,11 @@ export interface AuditResult {
   system1?: S1Judgement[];
   /** The AI analyst's analysis points, insights and data trends, each with the facts code computed. */
   insights?: AiInsights;
-  /** The analyst's three suggested questions: the only ones the Ask tab offers. */
+  /** The analyst's three suggested questions, listed on the Data Analysis tab. */
   questions?: string[];
   /** The analyst's pack-role readings, each marked used when the pack ran on that column. */
   packRoles?: PackRoleReading[];
-  /** Role id → column id the verdict's pack ran on; Ask runs the same pack on the same columns. */
+  /** Role id → column id the verdict's pack ran on. */
   packMap?: Record<string, string>;
 }
 

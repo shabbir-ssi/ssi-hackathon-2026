@@ -16,24 +16,24 @@ export const STANDOUT = [
     body: "General ledger, sales orders and HR, each with its standard checks and fixed metric formulas. The AI decides the domain; any other file gets the basic checks.",
   },
   {
-    title: "Two keys on every answer",
-    body: "A metric plan on the data cube and an independent SQL query answer each question. You see whether they agree; an arbiter steps in only when they don't.",
+    title: "Two keys on every finding",
+    body: "Code proves each finding by re-running its check; a Skeptic agent then reviews it, and a stronger model breaks a tie.",
   },
   {
     title: "Modelled like a data warehouse",
     body: "Grain, facts, dimensions and additivity (Kimball). Totals are never added where adding is wrong, such as headcount across months.",
   },
   {
-    title: "Honest when it can't answer",
-    body: '"Not answerable from this file", "did you mean…", "refused: about one person". Never a confident guess, and no number a model made up.',
+    title: "Honest about what it can't check",
+    body: "Checks a file can't support are listed as not run, with the reason, and AI claims code can't test are marked not checkable. No number a model made up.",
   },
   {
     title: "HR without exposing people",
-    body: "Impact ratios and the UK gender pay gap measures, groups under 5 people hidden, special-category data never sent to a model, and questions about one person refused.",
+    body: "Impact ratios and the UK gender pay gap measures, groups under 5 people hidden, and special-category data never sent to a model.",
   },
   {
     title: "Cents per audit",
-    body: "About $0.08 per audit and well under a cent per question, with real costs read from the AI gateway. Samples and repeat questions cost nothing.",
+    body: "About $0.08 per audit, with real costs read from the AI gateway. Samples cost nothing.",
   },
 ] as const;
 
@@ -50,12 +50,6 @@ export const COMPARISON: {
     twoKey: "Always, enforced",
     assistant: ["partly", "When it chooses to"],
     copilot: ["partly", "Partly"],
-  },
-  {
-    capability: "Each answer computed two independent ways",
-    twoKey: "Yes",
-    assistant: ["no", "No"],
-    copilot: ["no", "No"],
   },
   {
     capability: "Each AI claim shown with the mark code gave it",

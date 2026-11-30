@@ -200,7 +200,7 @@ describe("live state", () => {
   });
 
   it("ignores unknown event types but remembers their sequence", () => {
-    const state = run([ev("something.new", "x", { ok: true }), ev("question.received", "user")]);
+    const state = run([ev("something.new", "x", { ok: true }), ev("retired.event", "user")]);
     expect(state.counters.calls).toBe(0);
     expect(running(state)).toBe("system1");
     expect(state.lastSeq).toBe(seq);
@@ -276,10 +276,10 @@ describe("who did each step (T-58, AC-58)", () => {
       judgements: [{ band: "review", source: "claude" }],
     });
     expect(feedItem(byClaude)?.text).toBe("Jev · domain pick · review · answered by Claude");
-    const fallback = ev("system1.fallback", "system1:route", { job: "route", trigger: "timeout" });
+    const fallback = ev("system1.fallback", "system1:claim", { job: "claim", trigger: "timeout" });
     expect(feedItem(fallback)).toMatchObject({
       who: "system1",
-      text: "Jev · question route · Jev timed out, so Claude answers",
+      text: "Jev · claim check · Jev timed out, so Claude answers",
     });
   });
 
