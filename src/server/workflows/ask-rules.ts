@@ -1,24 +1,18 @@
 import "server-only";
-import { executePlan, type PlanCube, type PlanOutcome } from "@/engine/cube/plan";
-import type { Cell, Dataset, Table } from "@/engine/dataset/types";
-import { runTool } from "@/engine/tools/registry";
+import type { Table } from "@/engine/dataset/types";
 import type { ToolName } from "@/engine/tools/types";
 import type { PackRun } from "@/packs";
-import type { MetricResult } from "@/packs/run";
-import type { MetricPlan } from "../agents/plan-key";
 
 /**
  * Audit-rule questions in Ask (spec §5.3 answer types, "Audit question listing records"): a question in the
- * words of one of the pack's checks ("posted by an unusual user") is answered by that check. Key 1 names the
- * rule and code runs the pack's own check, listing the records it flags; key 2 writes SQL from the rule's
- * definition, which code words from the same arguments. Neither key invents the rule or its threshold.
+ * words of one of the pack's checks ("posted by an unusual user") is answered by that check's definition. Code
+ * words each definition from the check's own arguments and the Ask key writes SQL from it, so the key never
+ * invents the rule or its threshold.
  */
 export interface AuditRule {
   id: string;
   title: string;
-  tool: ToolName;
-  args: Record<string, unknown>;
-  /** The rule in words over the file's own columns, for the SQL key; null for a statistical screen. */
+  /** The rule in words over the file's own columns, for the Ask key; null for a statistical screen. */
   definition: string | null;
   /** The columns each listed record shows: the record's id, then the columns the rule reads. */
   columns: string[];
@@ -26,7 +20,6 @@ export interface AuditRule {
 
 /** The role that identifies a record in each pack. */
 const RECORD_ROLE: Record<string, string> = { ledger: "entry", "sales-orders": "order", hr: "employee" };
-const MAX_ROWS = 50;
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 interface RuleArgs {
@@ -78,67 +71,13 @@ export function auditRules(run: PackRun, table: Table): AuditRule[] {
     return {
       id: `rule_${i + 1}`,
       title: check.title,
-      tool: check.tool,
-      args: check.args,
       definition: definitionOf(check.tool, args),
       columns,
     };
   });
 }
 
-/** The distinct records a rule flags, each with the rule's columns (at most 50). */
-function runRule(dataset: Dataset, table: Table, rule: AuditRule): PlanOutcome {
-  const output = runTool(dataset, rule.tool, rule.args);
-  if (!output.applicable)
-    return {
-      ok: false,
-      reason: `the check "${rule.title}" does not apply: ${output.reason ?? ""}`,
-      missing: [],
-    };
-  const index = new Map(table.columns.map((c, i) => [c.id, i]));
-  const seen = new Map<string, Record<string, Cell>>();
-  for (const hit of output.hits) {
-    if (hit.row === undefined) continue;
-    const row = Object.fromEntries(
-      rule.columns.map((c) => [c, table.values[index.get(c) ?? -1]?.[hit.row ?? 0] ?? null]),
-    );
-    seen.set(JSON.stringify(row), row);
-  }
-  const rows = [...seen.values()].slice(0, MAX_ROWS);
-  return {
-    ok: true,
-    result: { columns: rule.columns, rows, suppressed: 0 },
-    formula: `the audit check "${rule.title}"${rule.definition ? `: ${rule.definition}` : ""}`,
-    rowsUsed: table.rows,
-    interpretation: { rule: rule.title },
-  };
-}
-
-export interface PlanInput {
-  dataset: Dataset;
-  table: Table;
-  /** The file's cube set: key 1 picks one of them; code runs its plan there. */
-  cubes: PlanCube[];
-  metrics: MetricResult[];
-  rules?: AuditRule[];
-}
-
-/** Key 1's plan, run by code: a named audit rule runs the pack's check; anything else runs on the cube. */
-export function runPlan(plan: MetricPlan, input: PlanInput): PlanOutcome {
-  if (plan.kind !== "rule")
-    return executePlan(
-      { ...plan, kind: plan.kind },
-      { table: input.table, cubes: input.cubes, packMetrics: input.metrics },
-    );
-  const rule = input.rules?.find((r) => r.id === plan.target);
-  return rule
-    ? runRule(input.dataset, input.table, rule)
-    : { ok: false, reason: "the metric planner named no known audit rule", missing: [] };
-}
-
-/** What the keys see of the rules: key 1 their ids and titles; key 2 the definitions it can write SQL from. */
-export const rulesForPlan = (rules: readonly AuditRule[] = []) =>
-  rules.map(({ id, title }) => ({ id, title }));
+/** What the Ask key sees of the rules: the definitions it can write SQL from. */
 export const rulesForSql = (rules: readonly AuditRule[] = []) =>
   rules.flatMap((r) =>
     r.definition ? [{ title: r.title, definition: r.definition, columns: r.columns }] : [],

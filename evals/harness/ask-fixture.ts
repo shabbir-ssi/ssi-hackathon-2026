@@ -1,7 +1,6 @@
 import type { CubeDefinition } from "@/engine/cube/definition";
 import { parseFile } from "@/engine/parse";
 import { byTask, type Responder } from "./recorded";
-import { TYPED_JUDGE_TASK, typedJudgeReply, type Overrides } from "./typed-judge";
 
 /** A small orders file, its cube and recorded Ask replies, shared by the Ask tests and the golden Q&A eval. */
 export const ORDERS_CSV = [
@@ -34,57 +33,34 @@ export const ORDERS_CUBE: CubeDefinition = {
 
 export const ordersDataset = () => parseFile(new TextEncoder().encode(ORDERS_CSV), "orders.csv");
 
-const plan = (overrides: Record<string, unknown>) => ({
-  kind: "cube",
-  cube: null,
-  target: "revenue",
-  groupBy: [],
-  filters: [],
-  order: null,
-  limit: null,
-  over: null,
-  missing: [],
-  ...overrides,
-});
+/** The Ask key's task text and the answer writer's, as their system prompts say them. */
+export const ASK_KEY_TASK = "Answer the question with exactly one SQLite SELECT";
+export const WRITER_TASK = "Answer the question in one or two plain sentences";
 
 export interface AskScript {
-  guard?: unknown;
-  plan?: Record<string, unknown>;
-  sql?: string;
-  arbiter?: unknown;
-  /** Router answers to change (item "question"); by default the router says "go". */
-  router?: Overrides;
+  /** The Ask key's queries, one per call in order (the last repeats). Default: total revenue. */
+  sql?: string | string[];
+  /** The Ask key says the question is outside the file, with this reason. */
+  outside?: string;
+  /** The writer's reply (default: "Revenue was {{r1.revenue}}."). */
+  writer?: unknown;
 }
 
-/**
- * A scripted guard that clarifies or refuses stands for a question the router would not send straight to the
- * keys: its recorded router answer is then "not clear" (a confident "no go"), so the guard runs as it would live.
- */
-function routerFor(script: AskScript): Overrides | undefined {
-  const decision = (script.guard as { decision?: string } | undefined)?.decision;
-  if (!decision || decision === "ok") return undefined;
-  return (_item, question) => (question === "clear" ? { type: "noul", noul: 0.1 } : undefined);
+/** Replies in order: each call takes the next one, and the last one repeats. */
+function inTurn(replies: readonly unknown[]): Responder {
+  let next = 0;
+  return () => replies[Math.min(next++, replies.length - 1)];
+}
+
+function keyReplies(script: AskScript): unknown[] {
+  if (script.outside !== undefined) return [{ outside: true, reason: script.outside }];
+  const queries = script.sql ?? "SELECT SUM(amount) AS revenue FROM orders";
+  return (Array.isArray(queries) ? queries : [queries]).map((sql) => ({ sql }));
 }
 
 export function askReplies(script: AskScript = {}): Responder {
   return byTask({
-    [TYPED_JUDGE_TASK]: typedJudgeReply(
-      { pack: "generic", confidence: 0.9 },
-      script.router ?? routerFor(script),
-    ),
-    "Decide how to handle a question": script.guard ?? {
-      decision: "ok",
-      reason: "answerable",
-      clarify: null,
-      alternative: null,
-    },
-    "Translate the question into a metric plan": plan(script.plan ?? {}),
-    "Write exactly one SQLite SELECT": { sql: script.sql ?? "SELECT SUM(amount) AS revenue FROM orders" },
-    "Two independent methods answered": script.arbiter ?? {
-      outcome: "plan",
-      reason: "The SQL ignored the region filter.",
-      clarify: null,
-    },
-    "Answer the question in one or two plain sentences": { text: "Revenue was {{r1.revenue}}." },
+    [ASK_KEY_TASK]: inTurn(keyReplies(script)),
+    [WRITER_TASK]: script.writer ?? { text: "Revenue was {{r1.revenue}}." },
   });
 }

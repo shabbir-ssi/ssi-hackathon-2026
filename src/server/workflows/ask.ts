@@ -1,127 +1,57 @@
 import "server-only";
 import { RefusedError } from "@/lib/errors";
-import type { PlanCube, PlanOutcome, ResultTable, TrendResult } from "@/engine/cube/plan";
-import { cubeCatalogue } from "@/engine/cube/pick";
-import type { Dataset, Table } from "@/engine/dataset/types";
+import { log } from "@/lib/log";
+import type { Cell, Dataset } from "@/engine/dataset/types";
 import { ground } from "@/engine/grounding/grounding";
-import { linkQuestion, type Link } from "@/engine/linker/linker";
-import { compareResults } from "@/engine/verify/compare";
-import type { MetricResult } from "@/packs/run";
 import { SchemaFailure, type Caller } from "../ai/provider";
 import { ask } from "../agents/agent";
 import { answerWriter } from "../agents/answer-writer";
-import { arbiter } from "../agents/arbiter";
-import { planKey, type MetricPlan } from "../agents/plan-key";
-import { questionGuard } from "../agents/question-guard";
-import { sqlKey } from "../agents/sql-key";
+import { sqlKey, type SqlKeyInput } from "../agents/sql-key";
 import { screenQuestion } from "../guards/question";
-import { routeQuestion } from "../system1/jobs";
-import type { System1 } from "../system1/judge";
-import type { S1Judgement } from "../system1/types";
-import { runSql, schemaOf, type SqlResult } from "../sql/sandbox";
-import { rulesForPlan, rulesForSql, runPlan, type AuditRule } from "./ask-rules";
+import { runSql, type SqlResult } from "../sql/sandbox";
+import { rulesForSql, type AuditRule } from "./ask-rules";
 
-/** The Ask flow (spec §5.3): two independent keys, compared by code, an arbiter only on disagreement. */
+/**
+ * The Ask flow (spec §5.3, owner 2026-11-30): one AI key writes one SELECT, or says the question needs
+ * information that is not in the file. Code runs the query on every row; a failing query goes back to the
+ * same key once with its error. The answer writer words the result with placeholders code fills.
+ */
+export type Verdict = "answered" | "outside_file" | "not_answered";
+
+export interface AnswerTable {
+  columns: string[];
+  rows: Record<string, Cell>[];
+}
+
 export interface Answer {
   question: string;
-  verifiedBy: "two_keys" | "one_path" | "refused" | "not_answerable";
+  verdict: Verdict;
   text: string;
-  interpretation: Record<string, string>;
-  result: ResultTable | null;
-  formula?: string;
-  rowsUsed?: number;
-  trend?: TrendResult;
-  clarify?: { question: string; choices: string[] };
-  missing?: string[];
-  keys?: { plan: MetricPlan; sql?: string; agree: boolean; detail: string };
+  /** The query's rows, at most the display cap. */
+  result: AnswerTable | null;
+  /** The SELECT code ran. */
+  sql?: string;
+  /** Every row the query returned (the table shows at most the display cap). */
+  totalRows?: number;
+  /** Why the question was outside the file or not answered. */
   reason?: string;
-  /** For a one-path answer: which key it came from (key 1, the metric plan, or key 2, the SQL query). */
-  path?: "plan" | "sql";
-  /** System 1's router judgement (§5.10.4): "go" sent the question straight to the two keys. */
-  route?: S1Judgement[];
+  /** Queries the key wrote: 1, or 2 when the first one failed and was fixed or failed again. */
+  attempts?: number;
 }
 
 export interface AskInput {
   question: string;
   dataset: Dataset;
-  table: Table;
-  /** The file's cube set: key 1 picks one of them; code runs its plan there. */
-  cubes: PlanCube[];
-  metrics: MetricResult[];
-  /** True for packs whose results must hide small groups (HR): SQL-only answers are not shown there. */
-  privacy: boolean;
-  /** The pack's checks that ran on this file, which audit-rule questions are answered by. */
+  /** Every column of the file with its type and masked samples. */
+  tables: SqlKeyInput["tables"];
+  card: string;
+  /** The column roles stored with the file's audit (role → column id). */
+  roles: Record<string, string>;
+  /** The pack's checks that ran on this file, so audit-rule questions follow the rule's definition. */
   rules?: AuditRule[];
 }
 
-const done = (
-  question: string,
-  partial: Omit<Answer, "question" | "interpretation" | "result"> & Partial<Answer>,
-): Answer => ({
-  question,
-  interpretation: {},
-  result: null,
-  ...partial,
-});
-
-const catalogue = (input: AskInput) => ({
-  packMetrics: input.metrics.map((m) => ({ id: m.id, label: m.label, formula: m.formula })),
-  cubes: cubeCatalogue(input.cubes, input.table.id),
-  rules: rulesForPlan(input.rules),
-});
-
-const toResult = (sql: SqlResult): ResultTable => ({
-  columns: Object.keys(sql.rows[0] ?? {}),
-  rows: sql.rows,
-  suppressed: 0,
-});
-
-/** An agent whose replies never matched its schema, even after retries, counts as failed (null), not a crash. */
-const orNull = <T>(work: Promise<T>) =>
-  work.catch((error: unknown) => (error instanceof SchemaFailure ? null : Promise.reject(error)));
-
-async function guard(call: Caller, input: AskInput, question: string): Promise<Answer | null> {
-  const columns = input.table.columns
-    .filter((c) => !c.specialCategory)
-    .map((c) => `${c.id} (${c.physical})`)
-    .join(", ");
-  const checked = await orNull(
-    ask(call, questionGuard, { question, columns, metrics: input.metrics.map((m) => m.label) }),
-  );
-  if (!checked) {
-    return done(question, {
-      verifiedBy: "not_answerable",
-      text: "This question couldn't be checked, so it wasn't run. Try asking it more simply.",
-      reason: "the question guard gave no usable decision",
-    });
-  }
-  const { output } = checked;
-  if (output.decision === "refuse") {
-    const alternative = output.alternative ? plain(output.alternative) : "";
-    return done(question, {
-      verifiedBy: "refused",
-      text: alternative
-        ? `This can't be answered as asked. Try instead: ${alternative}`
-        : "This question can't be answered.",
-      reason: plain(output.reason),
-    });
-  }
-  if (output.decision === "clarify" && output.clarify) {
-    const clarify = { question: plain(output.clarify.question), choices: output.clarify.choices.map(plain) };
-    return done(question, {
-      verifiedBy: "not_answerable",
-      text: clarify.question,
-      clarify,
-      reason: plain(output.reason),
-    });
-  }
-  return null;
-}
-
-/**
- * Guard text is shown as written (code fills no placeholders in it), so any `{{…}}` a model slipped in is
- * removed rather than shown raw.
- */
+/** Model text shown as written (code fills no placeholders in it): any `{{…}}` a model slipped in is removed. */
 export function plain(text: string): string {
   return text
     .replace(/\{\{[^}]*\}\}/g, "")
@@ -131,224 +61,110 @@ export function plain(text: string): string {
     .trim();
 }
 
-const NO_PLAN: MetricPlan = {
-  kind: "none",
-  cube: null,
-  target: null,
-  groupBy: [],
-  filters: [],
-  order: null,
-  limit: null,
-  over: null,
-  missing: [],
-};
+type Step =
+  | { kind: "outside"; reason: string }
+  | { kind: "ran"; sql: string; result: SqlResult }
+  | { kind: "failed"; sql: string; error: string };
 
-async function runKeys(call: Caller, input: AskInput, question: string, links: Link[]) {
-  const linked = links.map((l) => ({ word: l.word, kind: l.kind, target: l.target }));
-  const [plan, sql] = await Promise.all([
-    orNull(ask(call, planKey, { question, catalogue: catalogue(input), linked })),
-    orNull(
-      ask(call, sqlKey, {
-        question,
-        schema: schemaOf(input.dataset),
-        linked,
-        rules: rulesForSql(input.rules),
-      }),
-    ),
-  ]);
-  const planOutcome: PlanOutcome = plan
-    ? runPlan(plan.output, input)
-    : { ok: false, reason: "the metric planner could not build a plan", missing: [] };
-  const sqlOutcome = sql
-    ? await runSql(input.dataset, sql.output.sql).catch((error: unknown) =>
-        error instanceof RefusedError ? error : Promise.reject(error),
-      )
-    : new RefusedError("the SQL key could not write a usable query");
-  return {
-    plan: plan?.output ?? NO_PLAN,
-    planOutcome,
-    sql: sql?.output.sql ?? "",
-    sqlOutcome,
-    bothFailed: !plan && !sql,
-  };
-}
+const NO_REPLY = "the AI gave no usable query";
 
-type Keys = Awaited<ReturnType<typeof runKeys>>;
-
-async function reconcile(
+/** One turn of the key: its reply, and the query run by code when it wrote one. */
+async function attempt(
   call: Caller,
+  input: AskInput,
   question: string,
-  keys: Keys & { planOutcome: Extract<PlanOutcome, { ok: true }>; sqlOutcome: SqlResult },
-  detail: string,
-): Promise<Answer> {
-  const { output } = await ask(call, arbiter, {
+  failed?: { sql: string; error: string },
+): Promise<Step> {
+  const reply = await ask(call, sqlKey, {
     question,
-    plan: { description: keys.planOutcome.formula, rows: keys.planOutcome.result.rows.slice(0, 20) },
-    sql: { query: keys.sql, rows: keys.sqlOutcome.rows.slice(0, 20) },
-  });
-  const base = { keys: { plan: keys.plan, sql: keys.sql, agree: false, detail }, reason: output.reason };
-  if (output.outcome === "ask_user") {
-    return done(question, {
-      ...base,
-      verifiedBy: "not_answerable",
-      text: output.clarify?.question ?? "Which did you mean?",
-      ...(output.clarify ? { clarify: output.clarify } : {}),
-    });
-  }
-  if (output.outcome === "plan")
-    return done(question, {
-      ...base,
-      verifiedBy: "one_path",
-      path: "plan",
-      text: "",
-      result: keys.planOutcome.result,
-      interpretation: keys.planOutcome.interpretation,
-      formula: keys.planOutcome.formula,
-      rowsUsed: keys.planOutcome.rowsUsed,
-    });
-  return done(question, {
-    ...base,
-    verifiedBy: "one_path",
-    path: "sql",
-    text: "",
-    result: toResult(keys.sqlOutcome),
-    interpretation: { method: "SQL" },
-    formula: keys.sql,
-  });
-}
-
-async function decide(call: Caller, input: AskInput, question: string, keys: Keys): Promise<Answer> {
-  const { planOutcome, sqlOutcome } = keys;
-  const sqlOk = !(sqlOutcome instanceof RefusedError);
-  if (planOutcome.ok && sqlOk) {
-    const comparison = compareResults(planOutcome.result.rows, sqlOutcome.rows);
-    if (comparison.agree) {
-      return done(question, {
-        verifiedBy: "two_keys",
-        text: "",
-        result: planOutcome.result,
-        interpretation: planOutcome.interpretation,
-        formula: planOutcome.formula,
-        rowsUsed: planOutcome.rowsUsed,
-        ...(planOutcome.trend ? { trend: planOutcome.trend } : {}),
-        keys: { plan: keys.plan, sql: keys.sql, agree: true, detail: comparison.detail },
-      });
-    }
-    return reconcile(call, question, { ...keys, planOutcome, sqlOutcome }, comparison.detail);
-  }
-  if (planOutcome.ok) {
-    return done(question, {
-      verifiedBy: "one_path",
-      path: "plan",
-      text: "",
-      result: planOutcome.result,
-      interpretation: planOutcome.interpretation,
-      formula: planOutcome.formula,
-      rowsUsed: planOutcome.rowsUsed,
-      keys: {
-        plan: keys.plan,
-        sql: keys.sql,
-        agree: false,
-        detail: `SQL key failed: ${sqlOk ? "" : sqlOutcome.message}`,
-      },
-    });
-  }
-  if (sqlOk && !input.privacy) {
-    return done(question, {
-      verifiedBy: "one_path",
-      path: "sql",
-      text: "",
-      result: toResult(sqlOutcome),
-      interpretation: { method: "SQL only: no catalogue metric" },
-      formula: keys.sql,
-      keys: { plan: keys.plan, sql: keys.sql, agree: false, detail: planOutcome.reason },
-    });
-  }
-  return done(question, {
-    verifiedBy: "not_answerable",
-    text: `This file can't answer that: ${planOutcome.reason}.`,
-    missing: planOutcome.missing,
-  });
+    tables: input.tables,
+    card: input.card,
+    roles: input.roles,
+    rules: rulesForSql(input.rules),
+    ...(failed ? { failed } : {}),
+  }).catch((error: unknown) => (error instanceof SchemaFailure ? null : Promise.reject(error)));
+  if (!reply) return { kind: "failed", sql: "", error: NO_REPLY };
+  if ("outside" in reply.output) return { kind: "outside", reason: plain(reply.output.reason) };
+  const { sql } = reply.output;
+  return runSql(input.dataset, sql).then(
+    (result): Step => ({ kind: "ran", sql, result }),
+    (error: unknown) =>
+      error instanceof RefusedError
+        ? { kind: "failed", sql, error: error.message }
+        : Promise.reject(error instanceof Error ? error : new Error(String(error))),
+  );
 }
 
 function placeholders(answer: Answer) {
-  const values: Record<string, number | string | null> = { "count.rows": answer.result?.rows.length ?? 0 };
-  const meanings: { key: string; meaning: string }[] = [
-    { key: "count.rows", meaning: "number of result rows" },
-  ];
+  const values: Record<string, number | string | null> = { "count.rows": answer.totalRows ?? 0 };
+  const meanings = [{ key: "count.rows", meaning: "number of rows the query returned" }];
   answer.result?.rows.slice(0, 5).forEach((row, i) =>
     Object.entries(row).forEach(([col, v]) => {
       values[`r${i + 1}.${col}`] = typeof v === "boolean" ? String(v) : v;
       meanings.push({ key: `r${i + 1}.${col}`, meaning: `${col} in result row ${i + 1}` });
     }),
   );
-  if (answer.trend) {
-    values["trend.direction"] = answer.trend.direction;
-    meanings.push({ key: "trend.direction", meaning: "trend direction (up, down or none)" });
-  }
   return { values, meanings };
 }
 
-async function write(call: Caller, answer: Answer): Promise<Answer> {
-  if (answer.verifiedBy === "refused" || answer.verifiedBy === "not_answerable" || !answer.result)
-    return answer;
+export const FIXED_LINE = "Here is the result of the query on your data.";
+const WITHHELD =
+  "Here is the result of the query on your data; the written summary was withheld because it held a number that is not in the result.";
+
+/** The writer's sentence with code's numbers, or a fixed line when the writer fails or invents a number. */
+async function write(call: Caller, answer: Answer): Promise<string> {
   const { values, meanings } = placeholders(answer);
-  const { output } = await ask(call, answerWriter, {
-    question: answer.question,
-    placeholders: meanings,
-    interpretation: answer.interpretation,
-  });
-  const labels = [answer.question, ...(answer.result.columns ?? [])];
-  const grounded = ground(output.text, values, labels);
-  return {
-    ...answer,
-    text: grounded.ok
-      ? grounded.text
-      : "Here is the verified result; the written summary was withheld because it contained an untraced number.",
-  };
-}
-
-/**
- * Ask step 4 (spec §5.3, AC-45): System 1's router, after code's screen and the value linker. Only a "go" in the
- * act band skips the question guard; "no go", an unsure answer or no answer goes to the guard, which writes the
- * reply. System 1 never refuses on its own. Without a System 1 (tests and evals) the guard screens every question.
- */
-async function route(s1: System1 | undefined, input: AskInput, question: string) {
-  if (!s1) return { go: false, judgements: undefined };
-  const columns = input.table.columns.filter((c) => !c.specialCategory).map((c) => c.header);
-  const judgements = await routeQuestion(s1, question, {
-    columns,
-    metrics: input.metrics.map((m) => m.label),
-    checks: (input.rules ?? []).map((r) => r.title),
-  });
-  const go = judgements.some((j) => j.band === "act" && j.answer === "go");
-  const marked = go ? judgements : judgements.map((j) => ({ ...j, resolvedBy: "question_guard" as const }));
-  return { go, judgements: marked };
-}
-
-export async function askPipeline(call: Caller, input: AskInput, s1?: System1): Promise<Answer> {
-  const question = screenQuestion(input.question, "ask");
-  const linked = linkQuestion(question, input.table, input.metrics);
-  if (linked.people > 0) {
-    return done(question, {
-      verifiedBy: "refused",
-      text: "Two-Key Data Auditor doesn't answer questions about one person. Try an aggregate, such as an average by department.",
-      reason: "names an individual",
+  try {
+    const { output } = await ask(call, answerWriter, {
+      question: answer.question,
+      placeholders: meanings,
+      sql: answer.sql ?? "",
     });
+    const grounded = ground(output.text, values, [answer.question, ...(answer.result?.columns ?? [])]);
+    return grounded.ok && grounded.text.trim() ? grounded.text : WITHHELD;
+  } catch (error) {
+    log("warn", "ask.writer_failed", { reason: error instanceof Error ? error.name : "unknown" });
+    return FIXED_LINE;
   }
-  const routed = await route(s1, input, question);
-  const withRoute = (a: Answer): Answer => (routed.judgements ? { ...a, route: routed.judgements } : a);
-  const stop = routed.go ? null : await guard(call, input, question);
-  if (stop) return withRoute(stop);
-  const keys = await runKeys(call, input, question, linked.links);
-  if (keys.bothFailed) {
-    return withRoute(
-      done(question, {
-        verifiedBy: "not_answerable",
-        text: "This question was too complex to answer reliably. Try a narrower one: one measure, grouped by one thing, such as total hours by project.",
-        reason: "neither key produced a usable reply",
-      }),
-    );
-  }
-  return withRoute(await write(call, await decide(call, input, question, keys)));
+}
+
+async function finish(call: Caller, question: string, step: Step, attempts: number): Promise<Answer> {
+  if (step.kind === "outside")
+    return {
+      question,
+      verdict: "outside_file",
+      text: `That isn't in this file: ${step.reason}`,
+      result: null,
+      reason: step.reason,
+      attempts,
+    };
+  if (step.kind === "failed")
+    return {
+      question,
+      verdict: "not_answered",
+      text: `This question couldn't be answered from the file: ${step.error.replace(/\.$/, "")}.`,
+      result: null,
+      ...(step.sql ? { sql: step.sql } : {}),
+      reason: step.error,
+      attempts,
+    };
+  const { rows, total } = step.result;
+  const answer: Answer = {
+    question,
+    verdict: "answered",
+    text: "",
+    result: { columns: Object.keys(rows[0] ?? {}), rows },
+    sql: step.sql,
+    totalRows: total,
+    attempts,
+  };
+  return { ...answer, text: await write(call, answer) };
+}
+
+export async function askPipeline(call: Caller, input: AskInput): Promise<Answer> {
+  const question = screenQuestion(input.question, "ask");
+  const first = await attempt(call, input, question);
+  if (first.kind !== "failed") return finish(call, question, first, 1);
+  const second = await attempt(call, input, question, { sql: first.sql, error: first.error });
+  return finish(call, question, second, 2);
 }

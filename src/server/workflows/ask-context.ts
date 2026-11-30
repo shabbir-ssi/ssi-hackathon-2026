@@ -1,5 +1,4 @@
 import "server-only";
-import type { PlanCube } from "@/engine/cube/plan";
 import type { Dataset, Table } from "@/engine/dataset/types";
 import { getPack, PACK_IDS, runPackWith, type PackId } from "@/packs";
 import { createCaller, type CallRecord, type ModelSource } from "../ai/provider";
@@ -9,14 +8,12 @@ import { answerCacheKey } from "../cache/answer-key";
 import { findCachedAnswer, saveAnswer } from "../cache/answers";
 import { ensureSampleUpload, isSampleId, loadSample, sampleIdSchema, SAMPLES_DIR } from "../cache/samples";
 import type { Db } from "../db/client";
-import { listCubes } from "../db/queries/results";
 import { getRun } from "../db/queries/runs";
 import { getUpload, latestFinishedRun, loadDataset } from "../db/queries/uploads";
 import { normalizeQuestion, screenQuestion } from "../guards/question";
 import { admit } from "../guards/quotas";
-import { createSystem1 } from "../system1/judge";
-import { dbGate } from "../system1/run-state";
 import { askPipeline, type Answer } from "./ask";
+import { describeFile } from "./ask-input";
 import { auditRules } from "./ask-rules";
 import type { AuditResult } from "./audit";
 import { primaryTable } from "./domain";
@@ -63,20 +60,18 @@ const packIdOf = (id: string | null | undefined): PackId =>
   (PACK_IDS as readonly string[]).includes(id ?? "") ? (id as PackId) : "generic";
 
 /**
- * The pack run Ask answers with: the same pack as the audit, on the same columns (owner, 2026-11-29). There are
- * no column requirements: whatever the file allows runs, the rest is simply not offered, and nothing throws.
- * Every cube of the upload's set goes to key 1, which picks the one to compute from.
+ * The pack context Ask answers with: the same pack as the audit, on the same columns (owner, 2026-11-29). There
+ * are no column requirements: whatever the file allows runs, and nothing throws. The Ask key gets the column
+ * roles and the definitions of the pack's checks, so a question in a check's words follows its definition.
  */
 export function askPackContext(input: {
   dataset: Dataset;
   table: Table;
-  cubes?: PlanCube[];
   audit: StoredAudit | null;
   domain?: string | null;
   asOf: string;
 }) {
   const { dataset, table, audit } = input;
-  const cubeSet = input.cubes ?? [];
   const pack = getPack(packIdOf(audit?.domain?.pack ?? input.domain));
   const readings = audit?.packMap;
   const run = runPackWith(pack, dataset, {
@@ -84,14 +79,7 @@ export function askPackContext(input: {
     asOf: input.asOf,
     ...(readings ? { readings } : {}),
   });
-  return {
-    dataset,
-    table,
-    cubes: cubeSet,
-    metrics: run.metrics,
-    rules: auditRules(run, table),
-    privacy: pack.id === "hr" || cubeSet.some((c) => c.def.privacy),
-  };
+  return { roles: { ...run.map }, rules: auditRules(run, table) };
 }
 
 /** The audit stored for an upload: the sample's committed one, else the upload's latest finished run, if any. */
@@ -107,24 +95,19 @@ async function storedAudit(
 }
 
 async function context(database: Db, uploadId: string, asOf: string, samplesDir?: string) {
-  const [upload, dataset, cubes] = await Promise.all([
+  const [upload, dataset] = await Promise.all([
     getUpload(database, uploadId),
     loadDataset(database, uploadId),
-    listCubes(database, uploadId),
   ]);
   const table = primaryTable(dataset.tables);
   if (!table) throw new Error("the dataset has no tables");
-  const cubeSet = cubes.map((c) => ({ def: c.definition, cells: c.cells }));
   const audit = await storedAudit(database, upload, samplesDir);
-  return askPackContext({ dataset, table, cubes: cubeSet, audit, domain: upload.domain, asOf });
+  const pack = askPackContext({ dataset, table, audit, domain: upload.domain, asOf });
+  return { dataset, ...pack, ...(await describeFile(dataset)) };
 }
 
-/**
- * Only answers with a verified result are reused. Refusals and "can't answer" replies are re-asked, so an
- * improved guard, metric or prompt takes effect instead of a stale refusal being served forever.
- */
-const reusable = (answer: Pick<Answer, "verifiedBy">) =>
-  answer.verifiedBy === "two_keys" || answer.verifiedBy === "one_path";
+/** Only answered questions are reused; an outside-file or unanswered reply is asked again next time. */
+const reusable = (answer: Pick<Answer, "verdict">) => answer.verdict === "answered";
 
 export async function answerQuestion(database: Db, req: QuestionRequest): Promise<AnswerResponse> {
   const uploadId = await resolveUpload(database, req);
@@ -139,9 +122,7 @@ export async function answerQuestion(database: Db, req: QuestionRequest): Promis
   try {
     const ctx = await context(database, uploadId, req.now.toISOString().slice(0, 10), req.samplesDir);
     const call = createCaller({ models: req.models(), budget, onCall: (r) => void records.push(r) });
-    // The router's Jev cost goes on this question's budget; the typed judge's call is one of its records.
-    const s1 = createSystem1({ call, budget, gate: dbGate(database) });
-    const answer = await askPipeline(call, { question, ...ctx }, s1);
+    const answer = await askPipeline(call, { question, ...ctx });
     const response: AnswerResponse = { ...answer, usage: usageOf(records), cached: false, uploadId };
     if (!reusable(answer)) return response;
     await saveAnswer(database, {
@@ -149,8 +130,7 @@ export async function answerQuestion(database: Db, req: QuestionRequest): Promis
       normalized,
       visitor: req.visitor,
       result: response,
-      verifiedBy: answer.verifiedBy,
-      interpretation: answer.interpretation,
+      verdict: answer.verdict,
       costUsd: budget.spentUsd,
     });
     return response;

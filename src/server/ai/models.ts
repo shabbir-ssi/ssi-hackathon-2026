@@ -12,10 +12,8 @@ export const AGENT_ROLES = [
   "specialist",
   "skeptic",
   "reporter",
-  "question_guard",
-  "plan_key",
+  /** The Ask key: one SELECT, or the question is outside the file (owner, 2026-11-30: Haiku). */
   "sql_key",
-  "arbiter",
   "answer_writer",
   /** System 1's fallback answerer (spec §5.10.1): Haiku, low effort, the same request and schema as Jev. */
   "typed_judge",
@@ -67,10 +65,7 @@ export const ROLE_CONFIG: Record<AgentRole, RoleConfig> = {
   specialist: fast(),
   skeptic: fast(),
   reporter: fast(),
-  question_guard: fast("low"),
-  plan_key: fast("low"),
-  sql_key: fast(),
-  arbiter: strong(),
+  sql_key: fast("medium"),
   answer_writer: fast("low"),
   typed_judge: fast("low"),
   judge: strong(),

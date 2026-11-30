@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { parseFile } from "@/engine/parse";
 import { getPack, runPackAvailable } from "@/packs";
-import { askReplies } from "../../../evals/harness/ask-fixture";
+import { ASK_KEY_TASK, askReplies } from "../../../evals/harness/ask-fixture";
 import { recordedModels } from "../../../evals/harness/recorded";
 import { createCaller } from "../ai/provider";
 import { CAPS, RunBudget } from "../budget/run-budget";
 import { askPipeline } from "./ask";
+import { describeFile } from "./ask-input";
 import { auditRules, rulesForSql } from "./ask-rules";
 
-/** Audit-rule questions (spec §5.3 answer types): key 1 names the pack's rule, key 2 writes SQL from its definition. */
+/** Audit-rule questions (spec §5.3 answer types): the Ask key writes SQL from the pack rule's definition. */
 const rows = [
   "entry_no,line_no,posting_date,account,debit,credit,posted_by",
   ...Array.from({ length: 298 }, (_, i) => {
@@ -35,10 +36,9 @@ describe("audit rules for Ask", () => {
     );
   });
 
-  it("answers 'posted by an unusual user' with the entries, verified by two keys", async () => {
+  it("answers 'posted by an unusual user' with the entries, from the rule's definition", async () => {
     const models = recordedModels(
       askReplies({
-        plan: { kind: "rule", target: unusual?.id ?? "" },
         sql: `SELECT DISTINCT entry_no, posted_by FROM ${table.id} WHERE posted_by IN (SELECT posted_by FROM ${table.id} GROUP BY posted_by HAVING COUNT(*) < 0.01 * (SELECT COUNT(*) FROM ${table.id}))`,
       }),
     );
@@ -46,16 +46,13 @@ describe("audit rules for Ask", () => {
     const answer = await askPipeline(call, {
       question: "Which journal entries were posted by an unusual user?",
       dataset,
-      table,
-      cubes: [],
-      metrics: [],
-      privacy: false,
+      ...(await describeFile(dataset)),
+      roles: {},
       rules,
     });
-    expect(answer.verifiedBy).toBe("two_keys");
+    expect(answer.verdict).toBe("answered");
     expect(answer.result?.rows).toEqual([{ entry_no: "JE900", posted_by: "zz_temp" }]);
-    expect(answer.interpretation).toEqual({ rule: "Unusual users (under 1% of lines)" });
-    const sqlTurn = models.turns.find((t) => t.system.includes("Write exactly one SQLite SELECT"));
+    const sqlTurn = models.turns.find((t) => t.system.includes(ASK_KEY_TASK));
     expect(sqlTurn?.prompt).toContain("appears on fewer than 1% of all rows");
   });
 });

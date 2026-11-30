@@ -49,7 +49,7 @@ describe("hostile and odd files (no column requirements)", () => {
     for (const pack of PACK_IDS) {
       const audit = { domain: { pack }, packMap: { order: table.columns[0]?.id ?? "x", nope: "missing" } };
       const ctx = askPackContext({ dataset, table, audit, asOf: "2026-11-29" });
-      expect(Array.isArray(ctx.metrics)).toBe(true);
+      expect(typeof ctx.roles).toBe("object");
       expect(Array.isArray(ctx.rules)).toBe(true);
       expect(
         askPackContext({ dataset, table, audit: null, domain: "crypto", asOf: "2026-11-29" }),
@@ -68,6 +68,6 @@ describe("hostile and odd files (no column requirements)", () => {
       asOf: "2026-11-29",
     });
     expect(ctx.rules.map((r) => r.title)).toContain("Discount outliers");
-    expect(ctx.metrics.map((m) => m.id)).toEqual(expect.arrayContaining(["revenue", "orders"]));
+    expect(Object.values(ctx.roles)).toEqual(expect.arrayContaining(["orderid", "discount"]));
   });
 });

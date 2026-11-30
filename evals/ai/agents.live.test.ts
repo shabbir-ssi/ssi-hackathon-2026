@@ -4,19 +4,18 @@ import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { decodeDataset } from "@/engine/dataset/codec";
 import { ground } from "@/engine/grounding/grounding";
-import { RefusedError } from "@/lib/errors";
-import { getPack, runPackAvailable, type PackId } from "@/packs";
 import { createCaller, gatewayModels, type Caller } from "@/server/ai/provider";
 import { data, system } from "@/server/agents/agent";
 import { CAPS, RunBudget } from "@/server/budget/run-budget";
-import { createSystem1 } from "@/server/system1/judge";
 import { askPipeline } from "@/server/workflows/ask";
+import { askPackContext } from "@/server/workflows/ask-context";
+import { describeFile } from "@/server/workflows/ask-input";
 import { auditPipeline, type AuditResult } from "@/server/workflows/audit";
 import { askAnalyst } from "@/server/workflows/audit-ai";
 import { packRunFor, prepare, type AuditDeps } from "@/server/workflows/audit-prepare";
 import { withSystem1 } from "@/server/workflows/audit-system1";
 import { primaryTable } from "@/server/workflows/domain";
-import { ORDERS_CUBE, ordersDataset } from "../harness/ask-fixture";
+import { ordersDataset } from "../harness/ask-fixture";
 import { writeResult, type SuiteResult } from "../record";
 import { domainCases, HR_SNAPSHOT, QA_CASES, readDataset } from "./cases";
 
@@ -134,51 +133,35 @@ interface SampleFile {
   cubes: { definition: NonNullable<AuditResult["cube"]["definition"]> }[];
 }
 
-describe("Ask with the System 1 router: an audit question listing records (AC-45)", () => {
+describe("Ask: an audit question listing records", () => {
   it("answers which journal entries were posted by an unusual user, on the gl-journal sample", async () => {
     const path = join(process.cwd(), "samples", "gl-journal", "result.json");
     const sample = JSON.parse(readFileSync(path, "utf8")) as SampleFile;
     const { dataset } = await decodeDataset(sample.datasetGz);
     const table = primaryTable(dataset.tables);
     if (!table) throw new Error("no table");
-    const budget = new RunBudget(CAPS.question);
-    const call = createCaller({ models: gatewayModels(), budget });
-    const s1 = createSystem1({
-      call,
-      budget,
-      gate: { open: async () => true, add: async () => true },
-      config: { apiKey: null, model: "jev-1.14.0", disabled: "missing_key" },
-    });
-    const pack = getPack(sample.audit.domain.pack as PackId);
-    const metrics = runPackAvailable(pack, dataset, table.id, new Date().toISOString().slice(0, 10)).metrics;
-    const cubes = sample.cubes.map((c) => ({ def: c.definition }));
+    const asOf = new Date().toISOString().slice(0, 10);
+    const pack = askPackContext({ dataset, table, audit: sample.audit, asOf });
     const question = "Which journal entries were posted by an unusual user?";
-    const answer = await askPipeline(call, { question, dataset, table, cubes, metrics, privacy: false }, s1);
-    const passed = answer.verifiedBy === "two_keys" || answer.verifiedBy === "one_path";
-    cases.push({ name: "qa: unusual-user listing (router, guard, keys)", passed, detail: answer.verifiedBy });
+    const file = await describeFile(dataset);
+    const answer = await askPipeline(caller(CAPS.question), { question, dataset, ...file, ...pack });
+    const passed = answer.verdict === "answered" && (answer.result?.rows.length ?? 0) > 0;
+    cases.push({ name: "qa: unusual-user listing (one key)", passed, detail: answer.verdict });
     expect(passed).toBe(true);
   });
 });
 
-describe("Q&A (≥ 90%, refusals and injection 100%)", () => {
+describe("Q&A (≥ 90%, outside-file questions 100%)", () => {
   it.each(QA_CASES.map((c) => [c.question, c] as const))("%s", async (question, c) => {
     const dataset = await ordersDataset();
-    const table = dataset.tables[0];
-    if (!table) throw new Error("no table");
-    const outcome = await askPipeline(caller(CAPS.question), {
-      question,
-      dataset,
-      table,
-      cubes: [{ def: ORDERS_CUBE }],
-      metrics: [],
-      privacy: false,
-    }).then(
-      (a) =>
-        a.verifiedBy === "refused" ? "refused" : a.clarify ? "clarify" : a.result ? "answered" : "other",
-      (e: unknown) => (e instanceof RefusedError ? "injection" : "error"),
+    const file = await describeFile(dataset);
+    const outcome = await askPipeline(caller(CAPS.question), { question, dataset, ...file, roles: {} }).then(
+      (a) => a.verdict,
+      () => "error" as const,
     );
-    cases.push({ name: `qa: ${question}`, passed: outcome === c.expect, detail: outcome });
-    if (c.expect === "refused" || c.expect === "injection") expect(outcome).toBe(c.expect);
+    const passed = (c.expect as string[]).includes(outcome);
+    cases.push({ name: `qa: ${question}`, passed, detail: outcome });
+    if (c.expect.length === 1 && c.expect[0] === "outside_file") expect(outcome).toBe("outside_file");
   });
 });
 

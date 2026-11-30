@@ -3,73 +3,9 @@
   "dataset": "ledger",
   "file": "journal.csv",
   "table": "journal",
-  "cube": {
-   "table": "journal",
-   "grain": "entry, account",
-   "factType": "transaction",
-   "dimensions": [
-    {
-     "name": "account",
-     "column": "account"
-    },
-    {
-     "name": "user",
-     "column": "posted_by"
-    }
-   ],
-   "measures": [
-    {
-     "name": "debits",
-     "column": "debit",
-     "agg": "sum",
-     "additivity": "additive"
-    },
-    {
-     "name": "credits",
-     "column": "credit",
-     "agg": "sum",
-     "additivity": "additive"
-    },
-    {
-     "name": "lines",
-     "column": "entry",
-     "agg": "count",
-     "additivity": "additive"
-    }
-   ],
-   "metrics": [
-    {
-     "name": "avg_debit",
-     "formula": "debits / lines",
-     "parts": [
-      "debits",
-      "lines"
-     ]
-    }
-   ],
-   "groupingSets": [
-    [],
-    [
-     "account"
-    ],
-    [
-     "user"
-    ]
-   ]
-  },
   "cases": [
    {
     "question": "What is the total debits?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal",
     "expected": [
      {
@@ -79,18 +15,6 @@
    },
    {
     "question": "What is debits by account?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, SUM(\"debit\") AS debits FROM journal GROUP BY \"account\"",
     "expected": [
      {
@@ -113,18 +37,6 @@
    },
    {
     "question": "Which 3 account values have the highest debits?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, SUM(\"debit\") AS debits FROM journal GROUP BY \"account\" ORDER BY debits DESC, \"account\" ASC LIMIT 3",
     "expected": [
      {
@@ -143,23 +55,6 @@
    },
    {
     "question": "What is debits for account Cash?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Cash"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Cash'",
     "expected": [
      {
@@ -169,23 +64,6 @@
    },
    {
     "question": "What is debits for account Rent?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Rent"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Rent'",
     "expected": [
      {
@@ -195,23 +73,6 @@
    },
    {
     "question": "What is debits for account Revenue?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Revenue"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Revenue'",
     "expected": [
      {
@@ -221,23 +82,6 @@
    },
    {
     "question": "What is debits for account Suspense?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Suspense"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"account\" = 'Suspense'",
     "expected": [
      {
@@ -247,18 +91,6 @@
    },
    {
     "question": "What is debits by user?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, SUM(\"debit\") AS debits FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
@@ -277,18 +109,6 @@
    },
    {
     "question": "Which 3 user values have the highest debits?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, SUM(\"debit\") AS debits FROM journal GROUP BY \"posted_by\" ORDER BY debits DESC, \"posted_by\" ASC LIMIT 3",
     "expected": [
      {
@@ -307,23 +127,6 @@
    },
    {
     "question": "What is debits for user alice?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "alice"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"posted_by\" = 'alice'",
     "expected": [
      {
@@ -333,23 +136,6 @@
    },
    {
     "question": "What is debits for user bob?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "bob"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"posted_by\" = 'bob'",
     "expected": [
      {
@@ -359,23 +145,6 @@
    },
    {
     "question": "What is debits for user zed?",
-    "plan": {
-     "kind": "cube",
-     "target": "debits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "zed"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"debit\") AS debits FROM journal WHERE \"posted_by\" = 'zed'",
     "expected": [
      {
@@ -385,16 +154,6 @@
    },
    {
     "question": "What is the total credits?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal",
     "expected": [
      {
@@ -404,18 +163,6 @@
    },
    {
     "question": "What is credits by account?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, SUM(\"credit\") AS credits FROM journal GROUP BY \"account\"",
     "expected": [
      {
@@ -438,18 +185,6 @@
    },
    {
     "question": "Which 3 account values have the highest credits?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, SUM(\"credit\") AS credits FROM journal GROUP BY \"account\" ORDER BY credits DESC, \"account\" ASC LIMIT 3",
     "expected": [
      {
@@ -468,23 +203,6 @@
    },
    {
     "question": "What is credits for account Cash?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Cash"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Cash'",
     "expected": [
      {
@@ -494,23 +212,6 @@
    },
    {
     "question": "What is credits for account Rent?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Rent"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Rent'",
     "expected": [
      {
@@ -520,23 +221,6 @@
    },
    {
     "question": "What is credits for account Revenue?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Revenue"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Revenue'",
     "expected": [
      {
@@ -546,23 +230,6 @@
    },
    {
     "question": "What is credits for account Suspense?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Suspense"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"account\" = 'Suspense'",
     "expected": [
      {
@@ -572,18 +239,6 @@
    },
    {
     "question": "What is credits by user?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, SUM(\"credit\") AS credits FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
@@ -602,18 +257,6 @@
    },
    {
     "question": "Which 3 user values have the highest credits?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, SUM(\"credit\") AS credits FROM journal GROUP BY \"posted_by\" ORDER BY credits DESC, \"posted_by\" ASC LIMIT 3",
     "expected": [
      {
@@ -632,23 +275,6 @@
    },
    {
     "question": "What is credits for user alice?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "alice"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"posted_by\" = 'alice'",
     "expected": [
      {
@@ -658,23 +284,6 @@
    },
    {
     "question": "What is credits for user bob?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "bob"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"posted_by\" = 'bob'",
     "expected": [
      {
@@ -684,23 +293,6 @@
    },
    {
     "question": "What is credits for user zed?",
-    "plan": {
-     "kind": "cube",
-     "target": "credits",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "zed"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"credit\") AS credits FROM journal WHERE \"posted_by\" = 'zed'",
     "expected": [
      {
@@ -710,16 +302,6 @@
    },
    {
     "question": "What is the total lines?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal",
     "expected": [
      {
@@ -729,18 +311,6 @@
    },
    {
     "question": "What is lines by account?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, COUNT(\"entry\") AS lines FROM journal GROUP BY \"account\"",
     "expected": [
      {
@@ -763,18 +333,6 @@
    },
    {
     "question": "Which 3 account values have the highest lines?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, COUNT(\"entry\") AS lines FROM journal GROUP BY \"account\" ORDER BY lines DESC, \"account\" ASC LIMIT 3",
     "expected": [
      {
@@ -793,23 +351,6 @@
    },
    {
     "question": "What is lines for account Cash?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Cash"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Cash'",
     "expected": [
      {
@@ -819,23 +360,6 @@
    },
    {
     "question": "What is lines for account Rent?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Rent"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Rent'",
     "expected": [
      {
@@ -845,23 +369,6 @@
    },
    {
     "question": "What is lines for account Revenue?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Revenue"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Revenue'",
     "expected": [
      {
@@ -871,23 +378,6 @@
    },
    {
     "question": "What is lines for account Suspense?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "account",
-       "values": [
-        "Suspense"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"account\" = 'Suspense'",
     "expected": [
      {
@@ -897,18 +387,6 @@
    },
    {
     "question": "What is lines by user?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, COUNT(\"entry\") AS lines FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
@@ -927,18 +405,6 @@
    },
    {
     "question": "Which 3 user values have the highest lines?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, COUNT(\"entry\") AS lines FROM journal GROUP BY \"posted_by\" ORDER BY lines DESC, \"posted_by\" ASC LIMIT 3",
     "expected": [
      {
@@ -957,23 +423,6 @@
    },
    {
     "question": "What is lines for user alice?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "alice"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"posted_by\" = 'alice'",
     "expected": [
      {
@@ -983,23 +432,6 @@
    },
    {
     "question": "What is lines for user bob?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "bob"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"posted_by\" = 'bob'",
     "expected": [
      {
@@ -1009,23 +441,6 @@
    },
    {
     "question": "What is lines for user zed?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "user",
-       "values": [
-        "zed"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"entry\") AS lines FROM journal WHERE \"posted_by\" = 'zed'",
     "expected": [
      {
@@ -1035,16 +450,6 @@
    },
    {
     "question": "What is the avg debit overall?",
-    "plan": {
-     "kind": "cube",
-     "target": "avg_debit",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT 1.0 * SUM(\"debit\") / COUNT(\"entry\") AS avg_debit FROM journal",
     "expected": [
      {
@@ -1054,18 +459,6 @@
    },
    {
     "question": "What is the avg debit by account?",
-    "plan": {
-     "kind": "cube",
-     "target": "avg_debit",
-     "groupBy": [
-      "account"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"account\" AS account, 1.0 * SUM(\"debit\") / COUNT(\"entry\") AS avg_debit FROM journal GROUP BY \"account\"",
     "expected": [
      {
@@ -1088,18 +481,6 @@
    },
    {
     "question": "What is the avg debit by user?",
-    "plan": {
-     "kind": "cube",
-     "target": "avg_debit",
-     "groupBy": [
-      "user"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"posted_by\" AS user, 1.0 * SUM(\"debit\") / COUNT(\"entry\") AS avg_debit FROM journal GROUP BY \"posted_by\"",
     "expected": [
      {
@@ -1122,66 +503,9 @@
   "dataset": "sales-orders",
   "file": "orders.csv",
   "table": "orders",
-  "cube": {
-   "table": "orders",
-   "grain": "order_no, quantity",
-   "factType": "transaction",
-   "dimensions": [
-    {
-     "name": "customer",
-     "column": "customer"
-    }
-   ],
-   "measures": [
-    {
-     "name": "revenue",
-     "column": "revenue",
-     "agg": "sum",
-     "additivity": "additive"
-    },
-    {
-     "name": "units",
-     "column": "quantity",
-     "agg": "sum",
-     "additivity": "additive"
-    },
-    {
-     "name": "lines",
-     "column": "order_no",
-     "agg": "count",
-     "additivity": "additive"
-    }
-   ],
-   "metrics": [
-    {
-     "name": "avg_line",
-     "formula": "revenue / lines",
-     "parts": [
-      "revenue",
-      "lines"
-     ]
-    }
-   ],
-   "groupingSets": [
-    [],
-    [
-     "customer"
-    ]
-   ]
-  },
   "cases": [
    {
     "question": "What is the total revenue?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders",
     "expected": [
      {
@@ -1191,18 +515,6 @@
    },
    {
     "question": "What is revenue by customer?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, SUM(\"revenue\") AS revenue FROM orders GROUP BY \"customer\"",
     "expected": [
      {
@@ -1257,18 +569,6 @@
    },
    {
     "question": "Which 3 customer values have the highest revenue?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, SUM(\"revenue\") AS revenue FROM orders GROUP BY \"customer\" ORDER BY revenue DESC, \"customer\" ASC LIMIT 3",
     "expected": [
      {
@@ -1287,23 +587,6 @@
    },
    {
     "question": "What is revenue for customer C1?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C1"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C1'",
     "expected": [
      {
@@ -1313,23 +596,6 @@
    },
    {
     "question": "What is revenue for customer C10?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C10"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C10'",
     "expected": [
      {
@@ -1339,23 +605,6 @@
    },
    {
     "question": "What is revenue for customer C11?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C11"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C11'",
     "expected": [
      {
@@ -1365,23 +614,6 @@
    },
    {
     "question": "What is revenue for customer C12?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C12"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C12'",
     "expected": [
      {
@@ -1391,23 +623,6 @@
    },
    {
     "question": "What is revenue for customer C2?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C2"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C2'",
     "expected": [
      {
@@ -1417,23 +632,6 @@
    },
    {
     "question": "What is revenue for customer C3?",
-    "plan": {
-     "kind": "cube",
-     "target": "revenue",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C3"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"revenue\") AS revenue FROM orders WHERE \"customer\" = 'C3'",
     "expected": [
      {
@@ -1443,16 +641,6 @@
    },
    {
     "question": "What is the total units?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders",
     "expected": [
      {
@@ -1462,18 +650,6 @@
    },
    {
     "question": "What is units by customer?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, SUM(\"quantity\") AS units FROM orders GROUP BY \"customer\"",
     "expected": [
      {
@@ -1528,18 +704,6 @@
    },
    {
     "question": "Which 3 customer values have the highest units?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, SUM(\"quantity\") AS units FROM orders GROUP BY \"customer\" ORDER BY units DESC, \"customer\" ASC LIMIT 3",
     "expected": [
      {
@@ -1558,23 +722,6 @@
    },
    {
     "question": "What is units for customer C1?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C1"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C1'",
     "expected": [
      {
@@ -1584,23 +731,6 @@
    },
    {
     "question": "What is units for customer C10?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C10"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C10'",
     "expected": [
      {
@@ -1610,23 +740,6 @@
    },
    {
     "question": "What is units for customer C11?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C11"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C11'",
     "expected": [
      {
@@ -1636,23 +749,6 @@
    },
    {
     "question": "What is units for customer C12?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C12"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C12'",
     "expected": [
      {
@@ -1662,23 +758,6 @@
    },
    {
     "question": "What is units for customer C2?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C2"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C2'",
     "expected": [
      {
@@ -1688,23 +767,6 @@
    },
    {
     "question": "What is units for customer C3?",
-    "plan": {
-     "kind": "cube",
-     "target": "units",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C3"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT SUM(\"quantity\") AS units FROM orders WHERE \"customer\" = 'C3'",
     "expected": [
      {
@@ -1714,16 +776,6 @@
    },
    {
     "question": "What is the total lines?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders",
     "expected": [
      {
@@ -1733,18 +785,6 @@
    },
    {
     "question": "What is lines by customer?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, COUNT(\"order_no\") AS lines FROM orders GROUP BY \"customer\"",
     "expected": [
      {
@@ -1799,18 +839,6 @@
    },
    {
     "question": "Which 3 customer values have the highest lines?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": "desc",
-     "limit": 3,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, COUNT(\"order_no\") AS lines FROM orders GROUP BY \"customer\" ORDER BY lines DESC, \"customer\" ASC LIMIT 3",
     "expected": [
      {
@@ -1829,23 +857,6 @@
    },
    {
     "question": "What is lines for customer C1?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C1"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C1'",
     "expected": [
      {
@@ -1855,23 +866,6 @@
    },
    {
     "question": "What is lines for customer C10?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C10"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C10'",
     "expected": [
      {
@@ -1881,23 +875,6 @@
    },
    {
     "question": "What is lines for customer C11?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C11"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C11'",
     "expected": [
      {
@@ -1907,23 +884,6 @@
    },
    {
     "question": "What is lines for customer C12?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C12"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C12'",
     "expected": [
      {
@@ -1933,23 +893,6 @@
    },
    {
     "question": "What is lines for customer C2?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C2"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C2'",
     "expected": [
      {
@@ -1959,23 +902,6 @@
    },
    {
     "question": "What is lines for customer C3?",
-    "plan": {
-     "kind": "cube",
-     "target": "lines",
-     "groupBy": [],
-     "filters": [
-      {
-       "dimension": "customer",
-       "values": [
-        "C3"
-       ]
-      }
-     ],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT COUNT(\"order_no\") AS lines FROM orders WHERE \"customer\" = 'C3'",
     "expected": [
      {
@@ -1985,16 +911,6 @@
    },
    {
     "question": "What is the avg line overall?",
-    "plan": {
-     "kind": "cube",
-     "target": "avg_line",
-     "groupBy": [],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT 1.0 * SUM(\"revenue\") / COUNT(\"order_no\") AS avg_line FROM orders",
     "expected": [
      {
@@ -2004,18 +920,6 @@
    },
    {
     "question": "What is the avg line by customer?",
-    "plan": {
-     "kind": "cube",
-     "target": "avg_line",
-     "groupBy": [
-      "customer"
-     ],
-     "filters": [],
-     "order": null,
-     "limit": null,
-     "over": null,
-     "missing": []
-    },
     "sql": "SELECT \"customer\" AS customer, 1.0 * SUM(\"revenue\") / COUNT(\"order_no\") AS avg_line FROM orders GROUP BY \"customer\"",
     "expected": [
      {

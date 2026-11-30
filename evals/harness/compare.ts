@@ -1,10 +1,11 @@
-import type { Cell } from "../dataset/types";
-import { normalise } from "../tools/table";
+import type { Cell } from "@/engine/dataset/types";
+import { normalise } from "@/engine/tools/table";
 
 /**
- * The comparator (spec §5.3 Ask step 6): do two independently computed results say the same thing? Rows are
- * matched by their text cells (the labels); each plan value must appear in the matching SQL row within
- * rounding (0.01, or one part in a million for large numbers). Column names never matter.
+ * The golden eval's result check: does an Ask answer's rows say the same as the answer computed independently
+ * in fixtures/qa/build_qa.py? Rows are matched by their text cells (the labels); each expected value must
+ * appear in the matching row within rounding (0.01, or one part in a million for large numbers). Column names
+ * never matter.
  */
 type Row = Record<string, Cell>;
 
@@ -23,16 +24,16 @@ const key = (row: Row) =>
     .sort()
     .join("|");
 
-export function compareResults(plan: readonly Row[], sql: readonly Row[]): Comparison {
-  if (plan.length !== sql.length)
-    return { agree: false, detail: `plan has ${plan.length} rows, SQL has ${sql.length}` };
-  const byKey = new Map(sql.map((r) => [key(r), r]));
-  for (const [i, row] of plan.entries()) {
-    const other = key(row) ? byKey.get(key(row)) : sql[i];
-    if (!other) return { agree: false, detail: `no SQL row for "${key(row)}"` };
+export function compareResults(expected: readonly Row[], actual: readonly Row[]): Comparison {
+  if (expected.length !== actual.length)
+    return { agree: false, detail: `expected ${expected.length} rows, the answer has ${actual.length}` };
+  const byKey = new Map(actual.map((r) => [key(r), r]));
+  for (const [i, row] of expected.entries()) {
+    const other = key(row) ? byKey.get(key(row)) : actual[i];
+    if (!other) return { agree: false, detail: `no answer row for "${key(row)}"` };
     const missing = nums(row).filter((v) => !nums(other).some((w) => close(v, w)));
     if (missing.length > 0)
       return { agree: false, detail: `values differ for "${key(row) || `row ${i + 1}`}"` };
   }
-  return { agree: true, detail: `${plan.length} row(s) match` };
+  return { agree: true, detail: `${expected.length} row(s) match` };
 }

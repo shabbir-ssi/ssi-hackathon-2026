@@ -31,11 +31,11 @@ const REPORT = "Write the audit report";
 
 describe("effort per role (spec §5.2)", () => {
   it("runs classification and routing at low, Haiku's other roles at medium and Sonnet at high", () => {
-    for (const role of ["typed_judge", "question_guard", "plan_key", "answer_writer"] as const)
+    for (const role of ["typed_judge", "answer_writer"] as const)
       expect(ROLE_CONFIG[role].effort, role).toBe("low");
     for (const role of ["cube_architect", "specialist", "skeptic", "reporter", "sql_key"] as const)
       expect(ROLE_CONFIG[role], role).toMatchObject({ tier: "fast", effort: "medium" });
-    for (const role of ["ai_analyst", "arbiter"] as const)
+    for (const role of ["ai_analyst"] as const)
       expect(ROLE_CONFIG[role], role).toMatchObject({ tier: "strong", effort: "high" });
     expect(effortOf("cube_architect", "strong")).toBe("high");
   });

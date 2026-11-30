@@ -5,7 +5,7 @@ import { answers, questions } from "../db/schema";
 
 /**
  * Answer reuse (AC-27): the same question on the same upload, after normalising case, spacing and
- * punctuation, returns the stored answer with zero model calls.
+ * punctuation, returns the stored answer with zero model calls. The key carries the deploy (answer-key.ts).
  */
 export async function findCachedAnswer<T>(
   database: Db,
@@ -25,8 +25,8 @@ export interface SavedAnswer {
   normalized: string;
   visitor: string;
   result: unknown;
-  verifiedBy: string;
-  interpretation: Record<string, string>;
+  /** The answer's verdict; only `answered` is saved (stored in the `verified_by` column). */
+  verdict: string;
   costUsd: number;
 }
 
@@ -41,8 +41,8 @@ export async function saveAnswer(database: Db, saved: SavedAnswer): Promise<void
     await tx.insert(answers).values({
       questionId: question.id,
       result: saved.result,
-      verifiedBy: saved.verifiedBy,
-      interpretation: saved.interpretation,
+      verifiedBy: saved.verdict,
+      interpretation: {},
       costUsd: saved.costUsd.toFixed(6),
     });
   });
